@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import HomeCoverage from "../platform/HomeCoverage.jsx";
+import { COMPACT_DESCENT_QUERY } from "../platform/earth/home-descent.js";
 import { loadImage } from "../services/imageCache.js";
 
 vi.mock("../services/imageCache.js", () => ({ loadImage: vi.fn().mockResolvedValue(undefined) }));
@@ -110,7 +111,11 @@ it("preloads the same terrain tier that the frame and device pixel ratio select"
 
 it("preloads the desktop landscape and keeps the selected topic when resizing to mobile", async () => {
   const desktop = Object.assign(new EventTarget(), { matches: true });
-  vi.stubGlobal("matchMedia", (query) => query.includes("min-width: 781px") ? desktop : { matches: false });
+  const compact = { matches: false };
+  vi.stubGlobal("matchMedia", (query) => {
+    if (query === COMPACT_DESCENT_QUERY) return compact;
+    return query.includes("min-width: 781px") ? desktop : { matches: false };
+  });
   const measure = HTMLElement.prototype.getBoundingClientRect;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
     return this.classList.contains("pf-coverage-photos")
@@ -118,7 +123,10 @@ it("preloads the desktop landscape and keeps the selected topic when resizing to
       : measure.call(this);
   });
   const { container } = render(<MemoryRouter><HomeCoverage /></MemoryRouter>);
-  expect(container.querySelector(".pf-coverage-photo")).toHaveAttribute("src", expect.stringContaining("/desktop/glaciers-1080p.webp"));
+  const glacierPhoto = container.querySelector(".pf-coverage-photo");
+  expect(glacierPhoto).toHaveAttribute("src", expect.stringContaining("/desktop/glaciers-1080p.webp"));
+  expect(glacierPhoto).toHaveAttribute("loading", "eager");
+  expect(glacierPhoto.style.backgroundImage).toContain("data:image/webp;base64,");
 
   fireEvent.click(screen.getByRole("tab", { name: /Floods & wetlands/ }));
   expect(await screen.findByRole("heading", { name: "Sylhet haor basin, Bangladesh" })).toBeVisible();
@@ -129,11 +137,15 @@ it("preloads the desktop landscape and keeps the selected topic when resizing to
   expect(loadImage).toHaveBeenCalledWith(photo.getAttribute("src"));
 
   act(() => {
+    compact.matches = true;
     desktop.matches = false;
     desktop.dispatchEvent(new Event("change"));
   });
   expect(screen.getByRole("tab", { name: /Floods & wetlands/, selected: true })).toBeVisible();
-  expect(container.querySelector(".pf-coverage-photo")).toHaveAttribute("src", expect.stringContaining("/coverage/wetlands.webp"));
+  const mobilePhoto = container.querySelector(".pf-coverage-photo");
+  expect(mobilePhoto).toHaveAttribute("src", expect.stringContaining("/coverage/wetlands.webp"));
+  expect(mobilePhoto).toHaveAttribute("loading", "lazy");
+  expect(mobilePhoto.style.backgroundImage).toBe("");
 });
 
 it("uses the smallest landscape export that covers the full frame at the current density", async () => {

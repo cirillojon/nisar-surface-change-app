@@ -499,6 +499,7 @@ html[data-mode="workspace"] .pf-topbar-row {
   margin-bottom: 5px;
 }
 .pf-prose a {
+  overflow-wrap: anywhere;
   color: var(--pf-brand-strong);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--pf-brand) 40%, transparent);

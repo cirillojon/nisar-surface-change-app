@@ -125,8 +125,8 @@ export default function App() {
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                     <PageScroll scrollbars={scrollbars} />
+                    <Footer />
                   </Suspense>
-                  <Footer />
                 </div>
               )}
               <WorkspaceHost active={inWorkspace} />

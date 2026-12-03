@@ -10,6 +10,8 @@ import cropsCompact from "./media/coverage/crops-810.webp";
 import cropsWireframe from "./media/coverage/crops-wireframe.webp";
 import glaciers from "./media/coverage/glaciers.webp";
 import glaciersCompact from "./media/coverage/glaciers-810.webp";
+import glaciersPortraitPreview from "./media/coverage/glaciers-preview.webp?inline";
+import glaciersLandscapePreview from "./media/coverage/glaciers-landscape-preview.webp?inline";
 import glaciersWireframe from "./media/coverage/glaciers-wireframe.webp";
 import groundMotion from "./media/coverage/ground_motion.webp";
 import groundMotionCompact from "./media/coverage/ground_motion-810.webp";
@@ -238,13 +240,22 @@ function flightDirection(from, to) {
 function CoveragePhoto({ topic, art, phase, onAnimationEnd }) {
   const touch = window.matchMedia?.("(any-pointer: coarse)")?.matches;
   const compact = window.matchMedia?.(COMPACT_DESCENT_QUERY)?.matches;
-  const loading = phase === "fading" || (touch && !compact) ? "eager" : "lazy";
+  const loading = phase === "fading" || !compact ? "eager" : "lazy";
+  // Wide desktops reveal this scene even when the full image is still downloading.
+  const preview = !compact && !touch && topic.id === "ice"
+    ? (art.landscape ? glaciersLandscapePreview : glaciersPortraitPreview)
+    : null;
 
   return (
     <img className="pf-coverage-photo" data-topic={topic.id} data-phase={phase}
       data-art={art.landscape ? "landscape" : "portrait"} src={art.src}
       width={art.width} height={art.height}
-      style={{ objectPosition: art.position, "--coverage-art-width": art.displayWidth }}
+      style={{
+        objectPosition: art.position,
+        "--coverage-art-width": art.displayWidth,
+        backgroundImage: preview ? `url("${preview}")` : undefined,
+        backgroundPosition: preview ? art.position ?? "61% 42%" : undefined,
+      }}
       alt="" loading={loading} decoding="async" onAnimationEnd={onAnimationEnd} />
   );
 }

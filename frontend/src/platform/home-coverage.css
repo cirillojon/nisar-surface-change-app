@@ -202,6 +202,7 @@
   left: calc((100% - var(--coverage-art-width, 100%)) / 2);
   width: var(--coverage-art-width, 100%);
   height: 100%;
+  background-size: cover;
   object-fit: cover;
   object-position: var(--coverage-subject-x, 61%) var(--coverage-subject-y, 42%);
 }
