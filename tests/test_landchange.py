@@ -4,10 +4,18 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
+from app import auto
 from app.routes import api
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+
+@pytest.fixture(autouse=True)
+def no_auto_places(tmp_path, monkeypatch):
+    # The gallery appends NISAR Watch's committed places; these tests are about the curated file.
+    monkeypatch.setattr(auto, "PLACES_PATH", tmp_path / "no-auto-places.json")
 
 
 def test_landchange_endpoint_adds_image_urls(client, tmp_path, monkeypatch):
