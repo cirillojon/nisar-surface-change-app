@@ -1,5 +1,323 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit, except to retract a story (status: retracted, retracted_reason).",
- "generated_at": "2026-11-22T23:10:55+00:00",
- "stories": []
+ "generated_at": "2026-12-04T17:20:28+00:00",
+ "stories": [
+  {
+   "slug": "auto-nishinoshima",
+   "origin": "auto",
+   "source": "landchange",
+   "status": "active",
+   "status_label": "Auto-detected, not reviewed",
+   "theme": "ground",
+   "kind": "Volcano",
+   "title": "A 7.64 km² patch turns brighter at Nishinoshima",
+   "summary": "Between 19 Aug 2026 and 31 Aug 2026 (12 days apart), 7.64 km² about 3.8 km northwest of the window's centre turned brighter in HH, by 4.7 dB on average, after removing the 7.24 dB shift of the whole window. On 12 Sep 2026, 100% of the patch still differed. In this place's 11 pairs of passes the largest changed patch is usually 73 pixels; this one is 2621.",
+   "question": "What changed at Nishinoshima between 19 Aug 2026 and 31 Aug 2026?",
+   "place": "Nishinoshima, Ogasawara Islands, Japan. On the NISAR Watch list of places checked every day for change.",
+   "channel": "The change map (in the Layer menu) compares HH on 19 Aug 2026 and 31 Aug 2026: pixels past 4 dB, smoothed over 5 x 5 pixels, water on both dates left out.",
+   "key_limit": "A rule found this patch of change. Brightness alone can't tell what the surface became.",
+   "hypotheses": [],
+   "cant_see": [
+    "Whether new lava, ash, or steam made the difference: they can read alike.",
+    "Why it changed: this story was found by a rule, not reviewed by a person.",
+    "Anything between passes: passes are 12 or more days apart.",
+    "Soil moisture, rain, snow and wind on water all change brightness too."
+   ],
+   "next": {
+    "application": "Flagging change in new NISAR passes within days, anywhere on the watch list.",
+    "who": "Anyone following this place; a person still has to check what the change is.",
+    "needs": "Review by a person, optical images or field reports, and more passes."
+   },
+   "detector": "patch",
+   "detection": {
+    "kind": "patch",
+    "metric": "hh_db",
+    "start": "2026-08-19",
+    "end": "2026-08-31",
+    "status": "accepted",
+    "reason": null,
+    "score": 22.5,
+    "area_km2": 7.64,
+    "patch_px": 2621,
+    "changed_pct": 23.99,
+    "direction_db": "brighter",
+    "mean_change_db": 4.7,
+    "shift_db": 7.24,
+    "days_apart": 12,
+    "pairs": 11,
+    "usual_patch_px": 73,
+    "offset_km": 3.8,
+    "direction": "northwest",
+    "row": 0.109,
+    "col": 0.244,
+    "held_on": "2026-09-12",
+    "held_share": 1.0
+   },
+   "pair": [
+    "2026-08-19",
+    "2026-08-31"
+   ],
+   "period": {
+    "start": "2026-08-19",
+    "end": "2026-08-31"
+   },
+   "event": null,
+   "event_date": null,
+   "detected_at": "2026-12-04",
+   "updated_at": "2026-12-04",
+   "history": []
+  },
+  {
+   "slug": "auto-palm-jebel-ali",
+   "origin": "auto",
+   "source": "landchange",
+   "status": "active",
+   "status_label": "Auto-detected, not reviewed",
+   "theme": "ground",
+   "kind": "Construction",
+   "title": "A 0.85 km² patch turns brighter at Palm Jebel Ali",
+   "summary": "Between 28 Oct 2026 and 9 Nov 2026 (12 days apart), 0.85 km² about 2 km north of the window's centre turned brighter in HH, by 5.2 dB on average, after removing the −8.54 dB shift of the whole window. On 21 Nov 2026, 100% of the patch still differed. In this place's 11 pairs of passes the largest changed patch is usually 2 pixels; this one is 195.",
+   "question": "What changed at Palm Jebel Ali between 28 Oct 2026 and 9 Nov 2026?",
+   "place": "Palm Jebel Ali, Dubai, UAE. On the NISAR Watch list of places checked every day for change.",
+   "channel": "The change map (in the Layer menu) compares HH on 28 Oct 2026 and 9 Nov 2026: pixels past 4 dB, smoothed over 5 x 5 pixels, water on both dates left out.",
+   "key_limit": "A rule found this patch of change. Brightness alone can't tell what the surface became.",
+   "hypotheses": [],
+   "cant_see": [
+    "Why it changed: this story was found by a rule, not reviewed by a person.",
+    "Anything between passes: passes are 12 or more days apart.",
+    "Soil moisture, rain, snow and wind on water all change brightness too."
+   ],
+   "next": {
+    "application": "Flagging change in new NISAR passes within days, anywhere on the watch list.",
+    "who": "Anyone following this place; a person still has to check what the change is.",
+    "needs": "Review by a person, optical images or field reports, and more passes."
+   },
+   "detector": "patch",
+   "detection": {
+    "kind": "patch",
+    "metric": "hh_db",
+    "start": "2026-10-28",
+    "end": "2026-11-09",
+    "status": "accepted",
+    "reason": null,
+    "score": 24.23,
+    "area_km2": 0.85,
+    "patch_px": 195,
+    "changed_pct": 3.47,
+    "direction_db": "brighter",
+    "mean_change_db": 5.2,
+    "shift_db": -8.54,
+    "days_apart": 12,
+    "pairs": 11,
+    "usual_patch_px": 2,
+    "offset_km": 2.0,
+    "direction": "north",
+    "row": 0.296,
+    "col": 0.464,
+    "held_on": "2026-11-21",
+    "held_share": 1.0
+   },
+   "pair": [
+    "2026-10-28",
+    "2026-11-09"
+   ],
+   "period": {
+    "start": "2026-10-28",
+    "end": "2026-11-09"
+   },
+   "event": null,
+   "event_date": null,
+   "detected_at": "2026-12-04",
+   "updated_at": "2026-12-04",
+   "history": []
+  },
+  {
+   "slug": "auto-poyang",
+   "origin": "auto",
+   "source": "landchange",
+   "status": "active",
+   "status_label": "Auto-detected, not reviewed",
+   "theme": "water",
+   "kind": "Lake",
+   "title": "A 111.65 km² patch turns brighter at Poyang Lake",
+   "summary": "Between 14 Jul 2026 and 26 Jul 2026 (12 days apart), 111.65 km² about 14.3 km southeast of the window's centre turned brighter in HH, by 5 dB on average, after removing the 2.24 dB shift of the whole window. On 19 Aug 2026, 91% of the patch still differed. In this place's 11 pairs of passes the largest changed patch is usually 97 pixels; this one is 1578.",
+   "question": "What changed at Poyang Lake between 14 Jul 2026 and 26 Jul 2026?",
+   "place": "Poyang Lake, Jiangxi, China. On the NISAR Watch list of places checked every day for change.",
+   "channel": "The change map (in the Layer menu) compares HH on 14 Jul 2026 and 26 Jul 2026: pixels past 4 dB, smoothed over 5 x 5 pixels, water on both dates left out.",
+   "key_limit": "A rule found this patch of change. Brightness alone can't tell what the surface became.",
+   "hypotheses": [],
+   "cant_see": [
+    "Why it changed: this story was found by a rule, not reviewed by a person.",
+    "Anything between passes: passes are 12 or more days apart.",
+    "Soil moisture, rain, snow and wind on water all change brightness too."
+   ],
+   "next": {
+    "application": "Flagging change in new NISAR passes within days, anywhere on the watch list.",
+    "who": "Anyone following this place; a person still has to check what the change is.",
+    "needs": "Review by a person, optical images or field reports, and more passes."
+   },
+   "detector": "patch",
+   "detection": {
+    "kind": "patch",
+    "metric": "hh_db",
+    "start": "2026-07-14",
+    "end": "2026-07-26",
+    "status": "accepted",
+    "reason": null,
+    "score": 11.98,
+    "area_km2": 111.65,
+    "patch_px": 1578,
+    "changed_pct": 14.13,
+    "direction_db": "brighter",
+    "mean_change_db": 5.0,
+    "shift_db": 2.24,
+    "days_apart": 12,
+    "pairs": 11,
+    "usual_patch_px": 97,
+    "offset_km": 14.3,
+    "direction": "southeast",
+    "row": 0.723,
+    "col": 0.776,
+    "held_on": "2026-08-19",
+    "held_share": 0.91
+   },
+   "pair": [
+    "2026-07-14",
+    "2026-07-26"
+   ],
+   "period": {
+    "start": "2026-07-14",
+    "end": "2026-07-26"
+   },
+   "event": null,
+   "event_date": null,
+   "detected_at": "2026-12-04",
+   "updated_at": "2026-12-04",
+   "history": []
+  },
+  {
+   "slug": "auto-reykjanes",
+   "origin": "auto",
+   "source": "landchange",
+   "status": "active",
+   "status_label": "Auto-detected, not reviewed",
+   "theme": "ground",
+   "kind": "Volcano",
+   "title": "A 0.81 km² patch turns brighter at Sundhnúkur crater row",
+   "summary": "Between 5 Oct 2026 and 17 Oct 2026 (12 days apart), 0.81 km² about 5.9 km southwest of the window's centre turned brighter in HH, by 4.7 dB on average, after removing the 1.52 dB shift of the whole window. On 29 Oct 2026, 95% of the patch still differed. In this place's 11 pairs of passes the largest changed patch is usually 0 pixels; this one is 127.",
+   "question": "What changed at Sundhnúkur crater row between 5 Oct 2026 and 17 Oct 2026?",
+   "place": "Sundhnúkur crater row, Reykjanes Peninsula, Iceland. On the NISAR Watch list of places checked every day for change.",
+   "channel": "The change map (in the Layer menu) compares HH on 5 Oct 2026 and 17 Oct 2026: pixels past 4 dB, smoothed over 5 x 5 pixels, water on both dates left out.",
+   "key_limit": "A rule found this patch of change. Brightness alone can't tell what the surface became.",
+   "hypotheses": [],
+   "cant_see": [
+    "Whether new lava, ash, or steam made the difference: they can read alike.",
+    "Why it changed: this story was found by a rule, not reviewed by a person.",
+    "Anything between passes: passes are 12 or more days apart.",
+    "Soil moisture, rain, snow and wind on water all change brightness too."
+   ],
+   "next": {
+    "application": "Flagging change in new NISAR passes within days, anywhere on the watch list.",
+    "who": "Anyone following this place; a person still has to check what the change is.",
+    "needs": "Review by a person, optical images or field reports, and more passes."
+   },
+   "detector": "patch",
+   "detection": {
+    "kind": "patch",
+    "metric": "hh_db",
+    "start": "2026-10-05",
+    "end": "2026-10-17",
+    "status": "accepted",
+    "reason": null,
+    "score": 25.4,
+    "area_km2": 0.81,
+    "patch_px": 127,
+    "changed_pct": 1.05,
+    "direction_db": "brighter",
+    "mean_change_db": 4.7,
+    "shift_db": 1.52,
+    "days_apart": 12,
+    "pairs": 11,
+    "usual_patch_px": 0,
+    "offset_km": 5.9,
+    "direction": "southwest",
+    "row": 0.931,
+    "col": 0.259,
+    "held_on": "2026-10-29",
+    "held_share": 0.95
+   },
+   "pair": [
+    "2026-10-05",
+    "2026-10-17"
+   ],
+   "period": {
+    "start": "2026-10-05",
+    "end": "2026-10-17"
+   },
+   "event": null,
+   "event_date": null,
+   "detected_at": "2026-12-04",
+   "updated_at": "2026-12-04",
+   "history": []
+  },
+  {
+   "slug": "auto-sakurajima",
+   "origin": "auto",
+   "source": "landchange",
+   "status": "active",
+   "status_label": "Auto-detected, not reviewed",
+   "theme": "ground",
+   "kind": "Volcano",
+   "title": "Hv brightness rises at Sakurajima",
+   "summary": "The median HV backscatter rose from −23.2 dB on 8 Jul 2026 to −14.3 dB on 13 Aug 2026 (36 days apart), 16.5 times this place's usual change between passes (0.55 dB). On 25 Aug 2026 it read −14.81 dB.",
+   "question": "What changed at Sakurajima between 8 Jul 2026 and 13 Aug 2026?",
+   "place": "Sakurajima, Kagoshima, Japan. On the NISAR Watch list of places checked every day for change.",
+   "channel": "HV: brightens with vegetation volume and other rough, layered surfaces.",
+   "key_limit": "One number over the whole window: it can't show where in the window the change happened.",
+   "hypotheses": [],
+   "cant_see": [
+    "Whether new lava, ash, or steam made the difference: they can read alike.",
+    "Why it changed: this story was found by a rule, not reviewed by a person.",
+    "Anything between passes: passes are 12 or more days apart.",
+    "Soil moisture, rain, snow and wind on water all change brightness too."
+   ],
+   "next": {
+    "application": "Flagging change in new NISAR passes within days, anywhere on the watch list.",
+    "who": "Anyone following this place; a person still has to check what the change is.",
+    "needs": "Review by a person, optical images or field reports, and more passes."
+   },
+   "detector": "step",
+   "detection": {
+    "kind": "step",
+    "metric": "hv_db",
+    "start": "2026-07-08",
+    "end": "2026-08-13",
+    "status": "accepted",
+    "reason": null,
+    "score": 16.48,
+    "before": -23.2,
+    "after": -14.3,
+    "change": 8.9,
+    "unit": "dB",
+    "passes": 11,
+    "days_apart": 36,
+    "noise": 0.55,
+    "held_on": "2026-08-25",
+    "held_value": -14.81
+   },
+   "pair": [
+    "2026-07-08",
+    "2026-08-13"
+   ],
+   "period": {
+    "start": "2026-07-08",
+    "end": "2026-08-13"
+   },
+   "event": null,
+   "event_date": null,
+   "detected_at": "2026-12-04",
+   "updated_at": "2026-12-04",
+   "history": []
+  }
+ ]
 }
