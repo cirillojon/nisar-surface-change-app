@@ -58,27 +58,6 @@ Vercel preview deployments get their own URLs, which aren't in
 `ALLOWED_ORIGINS`, so previews render the UI but their API calls fail
 CORS. Add a preview's URL to the list if you need it to work.
 
-## Future (staging) backend
-
-Pushes to the `future` branch deploy to a separate Fly app,
-`nisar-surface-change-app-future` ([`fly.future.toml`](../fly.future.toml)),
-through [`fly-deploy-future.yml`](../.github/workflows/fly-deploy-future.yml).
-It has its own volume, secrets and `FLY_API_TOKEN_FUTURE`, so it never
-touches the production app. One-time setup:
-
-```bash
-fly apps create nisar-surface-change-app-future
-fly volumes create app_data -a nisar-surface-change-app-future --region sjc --size 3
-fly secrets set -a nisar-surface-change-app-future EARTHDATA_TOKEN=<token> \
-  ALLOWED_ORIGINS=https://<future-frontend-domain>
-fly tokens create deploy -a nisar-surface-change-app-future -x 999999h
-```
-
-Add the last command's output as the repo secret `FLY_API_TOKEN_FUTURE`.
-Until it exists the workflow skips itself. For the frontend, give the
-`future` branch its own Vercel domain and set `VITE_API_BASE_URL` to
-`https://nisar-surface-change-app-future.fly.dev` for that environment.
-
 ## How deploys work
 
 Push to `main`:
@@ -93,9 +72,8 @@ Push to `main`:
 - Vercel builds and publishes `frontend/`.
 
 [`nisar-watch.yml`](../.github/workflows/nisar-watch.yml) runs daily and
-opens a PR from `data/auto` into `future` (or `main` once `future` is
-merged into it; [AUTOMATION.md §6](AUTOMATION.md#6-setup)) with new passes and auto-detected stories
-([AUTOMATION.md](AUTOMATION.md)). It needs the `EARTHDATA_TOKEN`
+opens a PR from `data/auto` into `main` with new passes and auto-detected
+stories ([AUTOMATION.md](AUTOMATION.md)). It needs the `EARTHDATA_TOKEN`
 repository secret (separate from the Fly secret of the same name). A
 person merges the PR; it deploys through `fly-deploy.yml` once it reaches
 `main`, like any other change to `app/`. Auto-merge is off unless

@@ -30,20 +30,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           OVERRIDE: ${{ vars.NISAR_WATCH_BASE }}
-        # As in nisar-curated-refresh.yml: `future` while it holds work not
-        # yet in the default branch, else the default branch.
+        # As in nisar-curated-refresh.yml: the default branch unless
+        # NISAR_WATCH_BASE names another.
         run: |
           default=$(gh api "repos/$REPO" -q .default_branch)
           if [ -n "$OVERRIDE" ]; then
             base=$OVERRIDE
-          elif ! out=$(gh api "repos/$REPO/compare/$default...future" -q .ahead_by 2>&1); then
-            if echo "$out" | grep -q "HTTP 404"; then
-              base=$default
-            else
-              echo "::error::Couldn't compare future with $default: $out"; exit 1
-            fi
-          elif [ "$out" -gt 0 ]; then
-            base=future
           else
             base=$default
           fi
