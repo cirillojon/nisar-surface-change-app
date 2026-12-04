@@ -55,6 +55,8 @@ change types that chart them are defined in `app/change_types.py`.
 | `app/routes/assistant.py`  | AI assistant endpoints (only with `ENABLE_AI=1`).                                      |
 | `app/openapi.json`         | OpenAPI 3.1 description of the API, served at `/api/openapi.json`.                     |
 | `app/nisar.py`             | NASA CMR client: granule search, browse-image bounds per track/frame, 10-minute cache. |
+| `app/coverage_map.py`      | Global coverage heatmaps (passes, days per pass, days since the last pass, ascending share) from `app/data/coverage_map.npz`. |
+| `app/orbit.py`             | NISAR's ground track: TLE from CelesTrak (cached 6 h in memory and under `<DATA_DIR>/orbit/`), SGP4, TEME → WGS84. |
 | `app/nisar_render.py`      | Reads NISAR HDF5 pixels over a box through range requests and renders map images.      |
 | `app/sme2.py`              | SME2 soil-moisture images and values for a drawn area (needs `EARTHDATA_TOKEN`).       |
 | `app/profiles.py`          | Height change along a drawn line from every GUNW pair on the best frame (background jobs). |
@@ -72,6 +74,7 @@ change types that chart them are defined in `app/change_types.py`.
 | `app/migrations/versions/` | Alembic revisions.                                                                     |
 | `scripts/extract_nisar.py` | Offline NISAR pipeline (GCOV backscatter, GUNW displacement, images).                  |
 | `scripts/build_driver_data.py` | Fetches each site's related series into `app/data/drivers.json` (no login).        |
+| `scripts/build_coverage_map.py` | Pages every NISAR granule's name and footprint from CMR's KML listing and counts passes per 1° cell and month into `app/data/coverage_map.npz` (no login, ~2-5 min). |
 | `scripts/build_landchange.py` | Builds the land-change gallery (`app/data/landchange.json` and its images).         |
 | `scripts/shared_footprint.py` | The area every pass of a site imaged, used to compare open water like for like.     |
 | `scripts/chain_evidence.py` | Prints every number behind the site stories from the committed files; `--write` refreshes the tables in [`DATA_AND_METHODS.md`](DATA_AND_METHODS.md). |
@@ -103,9 +106,19 @@ through `GET /api/area-context` and have no moments.
 
 ```
 app/data/stories.json (hand-edited) ─┐
-site moments (app/chains.py) ────────┼─► app/stories.py ─► /api/stories, /api/findings, /api/coverage-check
-app/data/landchange.json ────────────┘                  └─► app/tools.py ─► /api/tools ─► mcp_server/
+site moments (app/chains.py) ────────┤
+app/data/landchange.json ────────────┼─► app/stories.py ─► /api/stories, /api/stories/feed, /api/findings, /api/coverage-check
+app/data/auto/ (NISAR Watch) ────────┘  (via app/auto.py) └─► app/tools.py ─► /api/tools ─► mcp_server/
 ```
+
+Auto-detected stories (`app/data/auto/stories.json`, written by the
+`pipeline/` package on a daily GitHub Actions schedule, see
+[AUTOMATION.md](AUTOMATION.md)) are gallery places with `origin: "auto"`.
+`app/auto.py` loads them (cached on the files' mtime) and `stories.py`
+merges them into the same content and gallery, so every endpoint, tool
+and finding card serves them with no special case beyond their
+"Auto-detected, not reviewed" label. A curated story with the same slug
+wins. Only `status: "active"` stories are shown.
 
 The workspace has three modes (`?mode=stories|investigate|findings`).
 What is on the map (a study site, a gallery place, a drawn area or line)
@@ -123,8 +136,12 @@ selection, or its list when it has none (`src/workspace/navigation.js`):
 
 The tabs:
 
-- **Stories** (`StoryList`, `StoryPanel`): twelve stories, each a study
-  site or gallery place, listed with one of the place's own NISAR passes
+- **Stories** (`StoryList`, `StoryPanel`): the curated stories plus
+  NISAR Watch's auto-detected ones, each a study site or gallery place,
+  shown by theme or as **Latest** (`?list=latest`: newest first by the
+  period shown, filtered by theme, origin and dates, from
+  `/api/stories/feed`). An auto story's panel shows what was measured and
+  that no person reviewed it, instead of hypotheses. Each is listed with one of the place's own NISAR passes
   as a thumbnail. `stories.json` holds the question, hypotheses
   (linked to the moments they address), limits and what the record
   points toward. The evidence is not repeated in the panel: a site's
@@ -167,7 +184,7 @@ The workspace has a separate inset toolbar for its
 selection title and map actions. Shared typography and button styling
 live in `frontend/src/index.css`; `frontend/src/platform/platform.css`
 adds platform layout and button variants. Use the bundled BDO Grotesk
-regular (400) and medium (500) weights, shared action colours and
+regular (400) and medium (500) weights, shared action colors and
 control sizing rather than introducing separate fonts or button styles.
 
 | Path                                 | Responsibility                                                     |
@@ -192,12 +209,15 @@ control sizing rather than introducing separate fonts or button styles.
 | `src/components/SitePending.jsx`     | A picked site while its passes load, or why they didn't, with a retry. |
 | `src/components/SiteDetail.jsx`      | Site notes, radar explainer, catalog search; charts if no story.   |
 | `src/components/ScenePlayer.jsx`     | Time-lapse controls, legend, before/after, docked under the map.   |
-| `src/components/LayerSelect.jsx`, `src/services/layers.js` | The shared **Layer** menu: colour, HH, HV, very dark pixels, change map, soil moisture, drawn in the browser. |
+| `src/components/LayerSelect.jsx`, `src/services/layers.js` | The shared **Layer** menu: color, HH, HV, very dark pixels, change map, soil moisture, drawn in the browser. |
 | `src/components/TimeSeriesChart.jsx` | Dependency-free multi-series SVG chart; click selects a date.      |
 | `src/components/LandChangePanel.jsx`, `LandPlayer.jsx`, `src/services/landchange.js` | The land-change gallery: the place in words (panel), and its passes, layers and change maps computed in the browser (the dock's player). |
 | `src/components/AoiPanel.jsx`        | Details of a drawn area.                                           |
 | `src/components/GranulePanel.jsx`    | NISAR granule search form + results.                               |
 | `src/components/DataExplorer.jsx`    | Time slider / mosaic of every image over an area.                  |
+| `src/components/CoveragePanel.jsx`, `src/services/coverageMap.js` | The global coverage heatmap: product, metric, period and month controls; decodes the grid and draws it for Leaflet (Web Mercator) or Cesium (plate carrée). |
+| `src/components/OrbitPanel.jsx`, `src/services/orbit.js`, `src/components/globe/GlobeOrbit.jsx` | NISAR's path: time slider, playback and follow; interpolation, antimeridian splits and the swath; the orbit at altitude on the globe. |
+| `src/workspace/useMapLayers.js`, `components/MapLayerToggles.jsx`, `components/MapLayerPanels.jsx` | The Coverage and Orbit buttons beside 2D / 3D, and their panels; the layers go to whichever map is shown. |
 | `src/components/ProfilePanel.jsx`, `SpaceTimeChart.jsx` | Height profile along a drawn line.              |
 | `src/components/ImpactChain.jsx`     | The NISAR story panel: the NISAR series, moments, one related series and the site's other NISAR series on one time axis. |
 | `src/components/tour/`               | First-visit welcome dialog and the guided tour.                    |

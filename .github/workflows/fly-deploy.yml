@@ -42,7 +42,7 @@ jobs:
   deploy:
     name: Deploy to Fly.io
     needs: check
-    if: needs.check.outputs.enabled == 'true'
+    if: needs.check.outputs.enabled == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

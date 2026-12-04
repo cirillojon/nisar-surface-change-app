@@ -42,6 +42,9 @@ cd frontend && npm run dev           # http://localhost:5173
 The Vite dev server proxies `/api/*` to the backend, so you can use
 relative URLs from the frontend.
 
+To try NISAR Watch (auto-detected stories) against this local setup, see
+[AUTOMATION.md §7](AUTOMATION.md#7-running-it-locally).
+
 ### Windows without WSL
 
 ```powershell
@@ -68,9 +71,16 @@ don't matter for single-user local dev.
 | Apply migrations         | `flask db upgrade`                                                   |
 | Schema drift check       | `flask nisar check-schema`                                           |
 | Reload site data         | `flask nisar load --force`                                           |
+| Rebuild coverage heatmap | `python scripts/build_coverage_map.py [--products GCOV,GUNW] [--cache DIR]` |
 | Recompute NISAR data     | `python scripts/extract_nisar.py [--site <slug>] [--refresh]`        |
 | Loader status            | `flask nisar status`                                                 |
 | Search NISAR (CLI)       | `flask nisar search --bbox=W,S,E,N --product GCOV`                   |
+| Import local SME2 HDF5   | `flask nisar sme2-import-local --file pass.h5 --bbox=W,S,E,N`        |
+
+The local SME2 import renders into the configured `DATA_DIR` cache, so the
+normal `/api/nisar/sme2/scene` endpoint can serve it without Earthdata access.
+Because a local file does not establish CMR processing status or collection,
+it is labeled `quality=unknown`. This command currently supports SME2 only.
 
 ## Adding a new endpoint
 
@@ -90,7 +100,7 @@ don't matter for single-user local dev.
 
 - **Change types** live in `app/change_types.py`. Each one sets its
   NISAR product (GCOV or GUNW), the metrics its charts show, the image
-  legend, and the map colour. `METRICS` defines each metric's label and
+  legend, and the map color. `METRICS` defines each metric's label and
   unit.
 - **Sites** (`Site`) are defined in `app/data/sites.json`: a point, a
   bbox, a story, and for GUNW a stable `reference` point.

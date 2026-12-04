@@ -1,7 +1,7 @@
 """NISAR Surface Change Explorer: MCP server.
 
 Gives any MCP client (Claude Code, Claude Desktop, Cursor, ...) the platform's
-tools: stories with labelled hypotheses, shareable findings, CSV export, a
+tools: stories with labeled hypotheses, shareable findings, CSV export, a
 coverage check for any area, study-site time series, NASA catalog search,
 rain for any area, soil moisture, height profiles, the land-change gallery
 and docs search.
@@ -37,7 +37,8 @@ INSTRUCTIONS = """Tools for NISAR (NASA–ISRO radar satellite) surface-change d
 Start with list_stories (curated places, each with a question and physical hypotheses) or
 list_sites / list_land_change. get_story gives the five chapters (question, what NISAR measured,
 hypotheses, what it can't see, future uses); build_finding turns one moment into a citable card;
-export_site_series returns CSV. For a new area, coverage_check says which products have passes and how
+export_site_series returns CSV. For a place named in words, find_place gives its coordinates and a
+search_bbox. For a new area, coverage_check says which products have passes and how
 often, then search_granules lists them. explain_site_change lines related series up in time (context,
 not causes). search_docs explains the science. NISAR products are provisional.
 Always present hypotheses as hypotheses, with their alternative and test; never state a cause as fact."""
@@ -101,9 +102,9 @@ PROMPTS = {
     "scout_area": types.Prompt(
         name="scout_area",
         title="Can NISAR answer my question here?",
-        description="Run the coverage check over a box and say what NISAR could and couldn't support.",
+        description="Run the coverage check over a box (or a named place) and say what NISAR could and couldn't support.",
         arguments=[
-            types.PromptArgument(name="bbox", description="min_lon,min_lat,max_lon,max_lat", required=True),
+            types.PromptArgument(name="bbox", description="min_lon,min_lat,max_lon,max_lat, or a place name", required=True),
             types.PromptArgument(name="question", description="What you want to know", required=False),
         ],
     ),
@@ -116,7 +117,7 @@ PROMPTS = {
     "check_my_area": types.Prompt(
         name="check_my_area",
         title="Check an area for change",
-        description="Find NISAR passes over a bounding box, add rain context, and summarise what changed.",
+        description="Find NISAR passes over a bounding box, add rain context, and summarize what changed.",
         arguments=[
             types.PromptArgument(name="bbox", description="min_lon,min_lat,max_lon,max_lat", required=True),
             types.PromptArgument(name="start", description="YYYY-MM-DD", required=False),
@@ -224,7 +225,7 @@ async def on_get_prompt(ctx, params: types.GetPromptRequestParams) -> types.GetP
         text = (
             f"Tell the NISAR story '{args.get('story', '')}'. Call get_story, then walk through its chapters: "
             "the question; what NISAR measured (quote moments with units and dates); each hypothesis with its "
-            "mechanism, polarization channel, what is consistent with it, its alternative and its test, labelled "
+            "mechanism, polarization channel, what is consistent with it, its alternative and its test, labeled "
             "as a hypothesis; what NISAR can't see there; and what a longer record could make possible. "
             "Read nisar://hypotheses first. End with the workspace link."
         )
@@ -233,13 +234,14 @@ async def on_get_prompt(ctx, params: types.GetPromptRequestParams) -> types.GetP
         text = (
             f"Call build_finding for the story '{args.get('story', '')}'{moment} and write a one-page brief for a "
             "decision maker: one-sentence finding (measured), the evidence (passes, dates, coverage), how "
-            "confident the record is, the hypotheses (labelled, with alternatives), what NISAR can't see, what "
+            "confident the record is, the hypotheses (labeled, with alternatives), what NISAR can't see, what "
             "an operational service would need, and the citation. No advice and no causal claims."
         )
     elif params.name == "scout_area":
         q = f" The question is: {args['question']}." if args.get("question") else ""
         text = (
-            f"Can NISAR help in the area {args.get('bbox', '')}?{q} Call coverage_check, then say which products "
+            f"Can NISAR help in the area {args.get('bbox', '')}?{q} If that is a place name rather than "
+            "coordinates, call find_place first and use its search_bbox. Call coverage_check, then say which products "
             "have passes, how often on one frame, the quality mix, and what kinds of change each could support. "
             "If a series is feasible, suggest the next tool (search_granules or the workspace). Be explicit "
             "about what NISAR could not tell."
@@ -255,7 +257,7 @@ async def on_get_prompt(ctx, params: types.GetPromptRequestParams) -> types.GetP
         when = f" between {args['start']} and {args['end']}" if args.get("start") and args.get("end") else ""
         text = (
             f"Check the area {args.get('bbox', '')}{when} for surface change. Call search_granules for GCOV "
-            "and GUNW, then area_rain for the same dates. Summarise which NISAR passes exist, what kinds of "
+            "and GUNW, then area_rain for the same dates. Summarize which NISAR passes exist, what kinds of "
             "change they could show, and whether rain could explain a change. Be explicit about uncertainty."
         )
     else:
@@ -269,7 +271,7 @@ async def on_get_prompt(ctx, params: types.GetPromptRequestParams) -> types.GetP
 def build_server() -> Server:
     return Server(
         "nisar-explorer",
-        version="1.1.0",
+        version="1.2.0",
         title="NISAR Surface Change Explorer",
         description="NISAR radar surface-change data, the NASA catalog and science docs.",
         instructions=INSTRUCTIONS,

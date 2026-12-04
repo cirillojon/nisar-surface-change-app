@@ -26,14 +26,14 @@ A _pass_ is one date on which NISAR imaged a site.
   still describes the data.
 - **It does not say why something changed.** The app gives no causes,
   no correlations and no verdicts. Rain and river flow are drawn
-  on the same time axis, labelled "Shown for comparison. Lining up in
+  on the same time axis, labeled "Shown for comparison. Lining up in
   time doesn't show that one affects the other."
-- **It offers hypotheses, labelled as such.** Each story
+- **It offers hypotheses, labeled as such.** Each story
   (`app/data/stories.json`) gives physical explanations the data
   raises, every one in the same shape: a driver, the mechanism, the
   radar channel that responds, what in the record fits it, what else
   would fit the same data, and a **test** that would tell them apart.
-  They are labelled as hypotheses wherever they appear (workspace, REST,
+  They are labeled as hypotheses wherever they appear (workspace, REST,
   MCP, printed briefs). A hypothesis is offered only for the moments it
   was written for, and a moment that may be an artifact (Sylhet's
   mode check, Mexico City's mid-April step) is explained as one.
@@ -48,23 +48,31 @@ A _pass_ is one date on which NISAR imaged a site.
 - **It does not give advice.** We are not qualified to recommend action
   on groundwater, farming or markets, and the data could not support it.
 - **Drawn rectangles are data only.** For an area you draw, the app
-  shows the NISAR passes and rain at the centre of the box side by
+  shows the NISAR passes and rain at the center of the box side by
   side, and says that nothing is tested.
 - **The record is short.** Each site has 10 to 29 passes from one year,
   most of them provisional.
+- **Some stories are found by a program, and say so.** Stories labeled
+  "Auto-detected, not reviewed" are written by NISAR Watch, a daily job
+  that checks new passes for lasting change. They hold only measured
+  numbers, no hypotheses, and no person has checked them
+  ([Section 12](#12-auto-detected-stories-nisar-watch)).
 
 ## 2. NISAR measurements
 
 ### Source
 
-NISAR is the NASA–ISRO L-band radar satellite. We use these products,
-distributed by NASA's Alaska Satellite Facility (ASF) data centre and
+NISAR carries NASA/ISRO L-band and S-band radars (the Handbook, 2nd edition,
+mission overview and product chapters: [JPL Dataverse DOI
+10.48577/jpl.UD4HV3](https://doi.org/10.48577/jpl.UD4HV3)). This app currently
+processes LSAR products only. We use these products,
+distributed by NASA's Alaska Satellite Facility (ASF) data center and
 found through NASA's Common Metadata Repository (CMR):
 
 | Product | What it holds | Collections used (DOI) |
 | --- | --- | --- |
-| GCOV | Radar brightness (backscatter) per pixel | `NISAR_L2_GCOV_V1`, validated ([10.5067/NIL2GCOV-V1](https://doi.org/10.5067/NIL2GCOV-V1)); `NISAR_L2_GCOV_PROVISIONAL_V1` ([10.5067/NIL2GCOV-P1](https://doi.org/10.5067/NIL2GCOV-P1)) |
-| GUNW | Ground motion between two dates (unwrapped interferogram) | `NISAR_L2_GUNW_V1`, validated ([10.5067/NIL2GUNW-V1](https://doi.org/10.5067/NIL2GUNW-V1)); `NISAR_L2_GUNW_PROVISIONAL_V1` ([10.5067/NIL1GUNW-P1](https://doi.org/10.5067/NIL1GUNW-P1)) |
+| GCOV | Geocoded polarimetric covariance data, with backscatter layers per polarization/frequency | `NISAR_L2_GCOV_V1`, validated ([10.5067/NIL2GCOV-V1](https://doi.org/10.5067/NIL2GCOV-V1)); `NISAR_L2_GCOV_PROVISIONAL_V1` ([10.5067/NIL2GCOV-P1](https://doi.org/10.5067/NIL2GCOV-P1)) |
+| GUNW | Geocoded unwrapped interferometric phase and ancillary layers; relative line-of-sight displacement is inferred from them | `NISAR_L2_GUNW_V1`, validated ([10.5067/NIL2GUNW-V1](https://doi.org/10.5067/NIL2GUNW-V1)); `NISAR_L2_GUNW_PROVISIONAL_V1` ([10.5067/NIL1GUNW-P1](https://doi.org/10.5067/NIL1GUNW-P1)) |
 | SME2 | Soil moisture (drawn areas only) | `NISAR_L3_SME2_PROVISIONAL_V1` ([10.5067/NIL3SME2-P1](https://doi.org/10.5067/NIL3SME2-P1)) |
 
 The DOIs are the ones registered for each collection in CMR.
@@ -89,15 +97,45 @@ The DOIs are the ones registered for each collection in CMR.
 
 | Value | Computation | Known limit |
 | --- | --- | --- |
-| HH and HV backscatter (dB) | Median over the valid pixels in the site's box, from GCOV frequency B (5 MHz, 80 m) gamma-naught. | One number for the whole box. Punjab's box includes the city of Ludhiana. |
+| HH and HV backscatter (dB) | Median over valid HH/HV pixels in the site's box, from GCOV frequency B where both layers are available; positive linear power is converted with 10 log10. Grid spacing and bandwidth vary with acquisition mode. | One number for the whole box. Punjab's box includes the city of Ludhiana. |
 | Open water (%) | Share of pixels with HH below −18 dB, over the part of the box that every pass of the site imaged (the shared footprint; `scripts/shared_footprint.py`). | A single threshold. It misses wind-roughened water and water under vegetation, so it understates flooding in the Okavango. |
-| Line-of-sight displacement (mm) | The longest unbroken chain of interferogram pairs on one frame. For each pair: unwrapped phase minus the ionosphere phase screen, converted to mm, taken relative to a stable reference point, then summed over the chain. Both points use the median of a ±0.01° box. | Motion along the radar's line of sight, not vertical. Relative to the reference point. No correction for the atmosphere, which adds noise to every step. |
+| Line-of-sight displacement (mm) | The longest unbroken chain of interferogram pairs on one frame. For each pair: unwrapped phase minus the ionosphere phase screen, converted to mm using the app's phase convention, referenced to a stable point, then summed. Both points use the median of a ±0.01° box. | One-dimensional motion along the radar's line of sight, not vertical or 3-D motion. Relative to the reference point. Tropospheric delay is not corrected. The sign is + toward, − away, checked against known subsidence (Mexico City) and uplift (Campi Flegrei); the Handbook's general phase equation does not by itself fix the product-specific sign. |
+
+For GCOV the pipeline reads the product's `HHHH` / `HVHV` layers where
+available, applies 10 log10 to positive linear power, and does not perform an
+additional sigma-zero/gamma-zero conversion or terrain flattening. It also
+masks the product's partially-focused and outside-swath flags and erodes
+swath edges; this is not a full layover/shadow or land/water quality mask.
 
 A GCOV date is skipped when under 60% of the box has valid pixels, and
 pixels within 8 pixels of the edge of the valid area are discarded. Most
 granules are provisional, early-mission products; the first table in
 [Section 5](#5-the-numbers) gives the count per site, and how many
 passes saw less than 95% of the box.
+
+SME2 is a Level-3 volumetric soil-moisture retrieval posted on a 200 m
+EASE-Grid 2.0; products from 5+5 MHz acquisitions are aggregated to 400 m but
+still posted at 200 m. Its accuracy goal is 0.06 m³/m³ over unflagged areas
+with vegetation water content below 5 kg/m², and retrievals over dense
+vegetation or during rain are flagged as potentially unreliable ([ASF NISAR
+SME2 guide](https://nisar-docs.asf.alaska.edu/sme2/)). The live renderer masks
+fill/non-finite values and swath edges, but does not read or apply SME2
+retrieval-quality flags, so flagged pixels are included; treat values as
+provisional. The mission's 12-day repeat cycle does not mean every place is
+observed twice every 12 days; local cadence depends on track and acquisition
+geometry.
+
+The app's GSLC search is catalog-only and no code path pairs GSLC images.
+Urgent-response (UR) products are processed with Forecast Orbit Ephemeris and
+without the ionospheric (TEC) geolocation and tropospheric corrections applied
+to standard (PR) products; they sit in separate per-level urgent-response
+collections that this app does not search, and are kept for only 30 days
+([ASF NISAR Urgent Response guide](https://nisar-docs.asf.alaska.edu/urgent-response/)).
+The observation that UR/PR GSLC pairs misalign and lose coherence comes from
+an external user report, not the Handbook. `app.nisar.require_gslc_pair_compatible`
+refuses UR/PR pairs outright and requires matching orbit/correction provenance
+and verified alignment for any other pair. The app does not process
+SSAR/S-band products.
 
 ## 3. Moments
 
@@ -159,7 +197,7 @@ are public and need no key.
 | --- | --- | --- | --- |
 | Daily rain | Open-Meteo archive API, `daily=precipitation_sum`, `models=ecmwf_ifs`, `timezone=UTC` | ECMWF's operational weather model (IFS) at 9 km, as archived by Open-Meteo from 2017, with no delay. | Not a rain gauge, and not a reanalysis. One grid cell stands in for the site. |
 | Seasonal normal (Punjab) | Same API, `models=era5` for the season and for every baseline year | ERA5 reanalysis, 0.25°. The normal is the mean of the season's total over 2001–2025. | Not comparable with the daily bars, which come from a different model. |
-| River flow | Open-Meteo flood API, `daily=river_discharge` | GloFAS version 4 modelled discharge at 0.05° (about 5 km). Open-Meteo lists its consolidated record as ending in July 2022 and joins forecast runs after that, so our 2025–26 values come from the forecast side. | Not a gauge reading. The level can be well off; only the shape should be read. |
+| River flow | Open-Meteo flood API, `daily=river_discharge` | GloFAS version 4 modeled discharge at 0.05° (about 5 km). Open-Meteo lists its consolidated record as ending in July 2022 and joins forecast runs after that, so our 2025–26 values come from the forecast side. | Not a gauge reading. The level can be well off; only the shape should be read. |
 
 **Why two rain datasets.** ERA5 is the standard record for comparing a
 season with past decades, but it runs about five days behind, so the
@@ -188,7 +226,7 @@ every series and writes
 [`app/data/drivers.json`](../app/data/drivers.json), including the grid
 cell each source returned. The app reads that file, so what you see does
 not change unless someone reruns the script. Drawn areas fetch daily rain
-live for the centre of the box.
+live for the center of the box.
 
 ## 5. The numbers
 
@@ -209,7 +247,7 @@ _Generated by `scripts/chain_evidence.py` from NISAR values dated 2026-11-14 and
 | Sylhet haor basin, Bangladesh | GCOV | `091_D_076` | 12 | 2026-06-20 to 2026-11-11 | 10 provisional, 2 validated | 6 (lowest 83%) | Open water (%): 13.7% to 53.3% |
 | Okavango Delta, Botswana | GCOV | `172_A_168` | 10 | 2026-06-26 to 2026-10-24 | 9 provisional, 1 validated | 0 | Open water (%): 1.7% to 11.0% |
 | Columbia Basin (Quincy–Moses Lake), Washington | GCOV | `071_D_065` | 11 | 2026-06-19 to 2026-10-29 | 10 provisional, 1 validated | 0 | HV backscatter (dB): −20.9 dB to −18.4 dB |
-| Mexico City | GUNW | `019_A_011` | 29 | 2025-10-30 to 2026-10-13 | 28 provisional | 0 | Line-of-sight displacement (mm): −204 mm in 11 months |
+| Mexico City | GUNW | `019_A_011` | 29 | 2025-10-30 to 2026-10-13 | 28 provisional | 0 | Relative LOS displacement: −204 mm (negative = away) in 11 months |
 
 **Moments: every number shown in the tiles**
 
@@ -275,7 +313,7 @@ Least-squares slope = −0.6585 mm/day × 30.44 days = −20.0 mm/month, shown a
 | Sylhet haor basin, Bangladesh | Surma flow (at Sunamganj) | GloFAS v4 via Open-Meteo | 25.070°N, 91.400°E | 25.075°N, 91.375°E | 175 days, 2026-05-21 to 2026-11-11 |
 | Okavango Delta, Botswana | Okavango inflow (at Mohembo) | GloFAS v4 via Open-Meteo | 18.280°S, 21.790°E | 18.275°S, 21.775°E | 301 days, 2025-12-28 to 2026-10-24 |
 | Okavango Delta, Botswana | Rain (over the delta) | ECMWF IFS (9 km) via Open-Meteo | 19.300°S, 22.900°E | 19.297°S, 22.901°E | 151 days, 2026-05-27 to 2026-10-24 |
-| Columbia Basin (Quincy–Moses Lake), Washington | Rain (centre of the box) | ECMWF IFS (9 km) via Open-Meteo | 47.100°N, 119.550°W | 47.065°N, 119.561°W | 163 days, 2026-05-20 to 2026-10-29 |
+| Columbia Basin (Quincy–Moses Lake), Washington | Rain (center of the box) | ECMWF IFS (9 km) via Open-Meteo | 47.100°N, 119.550°W | 47.065°N, 119.561°W | 163 days, 2026-05-20 to 2026-10-29 |
 | Mexico City | Rain (eastern Mexico City) | ECMWF IFS (9 km) via Open-Meteo | 19.420°N, 99.030°W | 19.438°N, 99.018°W | 379 days, 2025-09-30 to 2026-10-13 |
 
 **Seasonal normals**
@@ -340,7 +378,7 @@ leaves unsaid. The numbers are in [Section 5](#5-the-numbers).
 - **NISAR shows** open water under 0.5% from 19 June to 25 July, 9.6% by
   11 September and 8.1% on 29 October.
 - **Alongside:** Mekong flow near Tan Chau and local rain.
-- **Not claimed:** where the water came from. The modelled river peak
+- **Not claimed:** where the water came from. The modeled river peak
   (57,147 m³/s) looks high for this reach, so only its shape should be
   read.
 
@@ -359,7 +397,7 @@ leaves unsaid. The numbers are in [Section 5](#5-the-numbers).
 
 - **NISAR shows** open water at its highest on 8 July (11.0%), then
   falling or holding at every pass to 1.7% by 24 October.
-- **Alongside:** modelled inflow at Mohembo, and local rain (10 mm from
+- **Alongside:** modeled inflow at Mohembo, and local rain (10 mm from
   8 July to 24 October in the 9 km model).
 - **Not claimed:** where the flood came from. Open water is a low-HH
   threshold, and water under papyrus or grass brightens the radar
@@ -378,15 +416,15 @@ leaves unsaid. The numbers are in [Section 5](#5-the-numbers).
   pixels in field-shaped patches across the farmland, while the only
   pixels dark on both dates are the river channel. We don't know why
   those fields went dark, and the app doesn't say.
-- **Alongside:** rain at the centre of the box (36 mm from 19 June to
+- **Alongside:** rain at the center of the box (36 mm from 19 June to
   29 October).
 - **Not claimed:** what the fields grow or why their signal fell. The
   record starts in June 2026, so it has no spring.
 
 ### Mexico City
 
-- **NISAR shows** the ground at Nezahualcóyotl moving 204 mm away from
-  the satellite between 30 October 2025 and 13 October 2026, relative to
+- **NISAR shows** a relative LOS displacement of −204 mm (negative =
+  away) at Nezahualcóyotl between 30 October 2025 and 13 October 2026, relative to
   the reference point at Ciudad Universitaria. A straight line through
   the passes fits at −20.0 ± 1.2 mm a month from November to April and
   −14.1 ± 0.8 mm a month from May to October. The largest single step,
@@ -457,7 +495,7 @@ From the repository root, with the Python environment active:
   software]. Zenodo. <https://doi.org/10.5281/ZENODO.7970649>. API data
   are offered under CC BY 4.0.
 - ECMWF. Integrated Forecasting System (IFS) forecasts, open data under
-  a CC BY licence, as archived by Open-Meteo.
+  a CC BY license, as archived by Open-Meteo.
   <https://www.ecmwf.int/en/forecasts/datasets/open-data>
 - Hersbach, H., et al. (2023). _ERA5 hourly data on single levels from
   1940 to present_ [Data set]. ECMWF.
@@ -496,7 +534,7 @@ or DataCite) on 14 November 2026.
   - *Petermann Glacier.* The list of places checked said an ice island
     calved there in August 2026. No source for that could be found, so
     the entry now says only why there is nothing to show: NISAR's images
-    end just short of 77.7° N (NASA's catalogue held GCOV granules
+    end just short of 77.7° N (NASA's catalog held GCOV granules
     reaching 77.6° N and none reaching 77.7° N on 15 November 2026), and
     Petermann is at 81° N.
   - *Etna.* The 26 June 2026 lava flow is known here only from a
@@ -507,7 +545,7 @@ or DataCite) on 14 November 2026.
     valley as a debris flow. The NISAR patch is still graded "likely".
   - *Rio Branco.* A statement that HV fell "about half as much" as HH
     was removed. HH is read from the 8-bit dB layer; HV exists only in
-    the lossy colour images, so the app now says only that HV fell less
+    the lossy color images, so the app now says only that HV fell less
     than HH on the passes that have both.
   - *Headlines.* Gallery headlines that named a process ("glacier
     calving", "Floodwater spreads", "Sandbars surface") now describe
@@ -517,7 +555,7 @@ or DataCite) on 14 November 2026.
     at least one 24-day gap (Punjab also has a 36-day one), so the page
     now says the passes are 12 or more days apart.
   - *Height profiles.* The summary of a line now flags a largest drop
-    or rise that has no measured neighbour (a lone sample inside a
+    or rise that has no measured neighbor (a lone sample inside a
     gap), which the tour's line at Kīlauea has.
 - **14 November 2026, story hypotheses checked against the data.** The
   first version of the stories was reviewed against the committed data
@@ -569,7 +607,7 @@ or DataCite) on 14 November 2026.
 - **14 November 2026, Campi Flegrei removed.** Its nine passes had a
   step-to-step noise (14.1 mm) larger than the mean step (3.0 mm), so
   the record could not show a clear change.
-- **14 November 2026, rain source.** The app labelled daily rain "ERA5".
+- **14 November 2026, rain source.** The app labeled daily rain "ERA5".
   It is ECMWF's 9 km model, which Open-Meteo serves by default for dates
   from 2017. The label is corrected and every request now names its
   model. The values, and so every correlation, are unchanged.
@@ -580,3 +618,113 @@ or DataCite) on 14 November 2026.
 
 Earlier project notes or slides that quote "69% of normal", or "ERA5"
 for the daily rain, carry the same two errors.
+
+## 12. Auto-detected stories (NISAR Watch)
+
+Since November 2026 a daily job ([AUTOMATION.md](AUTOMATION.md)) renders
+new NISAR GCOV passes for a watch list of places and for places near
+recently reported events, and publishes lasting change it measures as
+**auto-detected stories** (`app/data/auto/`). They differ from the
+curated stories in four ways:
+
+- **Found by thresholds, not by a person.** A change is published only if
+  it passes one of three detectors (a step in median HH, HV or open
+  water; a steady pace; a compact changed patch in the HH change map),
+  each judged against the place's own noise, and only once the next pass
+  shows at least half of it still there. The thresholds and every
+  rejection reason are in [AUTOMATION.md, Section 4](AUTOMATION.md#4-detectors).
+- **Numbers only.** The text is a template filled with measured values:
+  dates, areas, decibels, percentages, paces. There are no hypotheses,
+  and `tests/test_pipeline.py` checks the wording and recomputes the
+  numbers from the committed data as `tests/test_stories.py` does for
+  curated stories.
+- **Events are context.** A place added because of a reported event names
+  it, with a link, as "Reported nearby", followed by "Shown for context;
+  the radar record alone doesn't show what drove any change." Event
+  sources: NASA EONET (<https://eonet.gsfc.nasa.gov>), the USGS
+  significant-earthquakes feed (<https://earthquake.usgs.gov/earthquakes/feed/>),
+  and GDACS (<https://www.gdacs.org>, a joint UN–European Commission
+  system).
+- **Not reviewed.** Every one is labeled "Auto-detected, not reviewed"
+  in the workspace, the API, the MCP tools and the evidence card. A
+  wrong one is retracted (it disappears from the app and is never
+  rewritten); a checked one can be promoted to a curated story.
+
+They can be fooled where a box-level radar measure can: wet snow,
+freezing, wind on water, farming, or a change of viewing geometry that
+the mode check misses.
+
+## 13. Coverage heatmap and orbit
+
+The workspace's **Coverage** and **Orbit** buttons (beside 2D / 3D)
+show where NISAR has imaged the Earth and where the satellite is. Both
+describe the mission, not a site, and draw no conclusion about the
+surface.
+
+### Coverage heatmap
+
+`scripts/build_coverage_map.py` lists every granule of the five
+products the app searches (GCOV, GUNW, GOFF, GSLC, SME2; validated and
+provisional collections) from NASA CMR's public KML listing, which gives
+each granule's name and footprint polygon. It writes
+`app/data/coverage_map.npz`, which `/api/nisar/coverage-map/grid`
+serves.
+
+- **A pass** is one track and orbit direction on one UTC day, read from
+  the granule name. For GUNW and GOFF it is one pair of dates, counted
+  on the later one. Adjacent frames, extra frequencies or modes, and
+  validated copies of provisional granules count once.
+- **Cells** are 1° of latitude and longitude. A pass counts for a cell
+  when one of its footprints covers the cell's center (or, for a
+  footprint smaller than a cell, the cell holding its center).
+- **Months** are calendar months (UTC). The latest month ends on the
+  day the counts were made.
+
+| Metric | Per cell |
+| --- | --- |
+| Passes (pairs) | Passes in the period. |
+| Days per pass | The period's length in days divided by its passes: an average revisit, not the gap between any two passes. |
+| Days since last pass | Days from the latest pass, in the period or any month before it, to the period's end. |
+| Ascending share | Share of the period's passes on ascending (south-to-north) orbits. |
+
+"Every month up to it" sums from the first month with data, so early
+cells' days per pass include months before NISAR first imaged them. The
+color scale tops out at the 98th percentile over all months, so stepping
+through months compares like with like.
+
+The heatmap shows where products exist, not their quality or whether
+they suit a question; the Investigate tab's coverage check does that for
+one area. At 1° the stripes between neighboring tracks are partly an
+effect of the grid. Coverage before June 2026 is a few calibration and
+validation regions; global acquisitions start then.
+
+### NISAR's path
+
+`/api/nisar/orbit` propagates NISAR's latest two-line elements (NORAD
+65053, from CelesTrak's copy of the US Space Force public catalog,
+refreshed at most every six hours) with SGP4 (Vallado et al., 2006),
+using the `sgp4` Python package. Positions are rotated from the TEME
+frame to Earth-fixed by Greenwich mean sidereal time (polar motion
+ignored) and converted to latitude, longitude and height on WGS84.
+
+- **Accuracy.** SGP4 is good to about a kilometer at the elements'
+  epoch and drifts a few kilometers a day; a maneuver after the epoch is
+  not in the elements. The app computes only times within 14 days of the
+  epoch and shows three days either side of now.
+- **The swath.** The dashed lines 430 km and 700 km to the left of the
+  track are measured, not assumed. Comparing 42 full GSLC frames from
+  20 November 2026 (ascending and descending, four modes) with the track
+  at their acquisition times put every frame between 416 and 704 km left
+  of the track; for five of them, checked one by one, the frame's center
+  was 2 to 8 km from the point 565 km left of the track at
+  mid-acquisition. `tests/test_orbit.py` checks one of those frames.
+- **It is a prediction.** The path says where the satellite is, not when
+  the radar was on: NISAR images mostly land and ice.
+
+**References**
+
+- Vallado, D., Crawford, P., Hujsak, R., & Kelso, T. S. (2006).
+  _Revisiting Spacetrack Report #3_. AIAA/AAS Astrodynamics Specialist
+  Conference. <https://doi.org/10.2514/6.2006-6753>
+- CelesTrak. _NISAR (NORAD 65053) general perturbations elements_.
+  <https://celestrak.org/NORAD/elements/gp.php?CATNR=65053&FORMAT=TLE>

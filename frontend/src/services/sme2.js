@@ -14,7 +14,7 @@ export const SME2_METRICS = [
 export const SME2_LAYERS = {
   backscatter: {
     label: "Backscatter",
-    note: "SME2's HH/HV layers, coloured like the crop sites.",
+    note: "SME2's HH/HV layers, colored like the crop sites.",
   },
   soil_moisture: {
     label: "Soil moisture",
@@ -23,6 +23,6 @@ export const SME2_LAYERS = {
       className: "ramp-soil-moisture",
       labels: ["0 (dry)", "0.25", "0.5 m³/m³ (wet)"],
     },
-    legend: "Soil moisture on a 200 m grid. Gaps: water, cities, dense forest, frozen ground. Provisional; accuracy goal ±0.06 m³/m³.",
+    legend: "Soil moisture on a 200 m grid. Gaps: water, cities, dense forest, frozen ground. Provisional; accuracy goal ±0.06 m³/m³; retrieval-quality flags are not applied here.",
   },
 };

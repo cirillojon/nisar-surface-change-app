@@ -1,121 +1,165 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { assetUrl, fetchSite, fetchSites } from "../services/api.js";
+import { assetUrl } from "../services/api.js";
+import { siteQuery, sitesQuery } from "../services/queries.js";
+import { useStableCallback } from "../services/useStableCallback.js";
+import { useRadarMotion } from "./useRadarMotion.js";
 import { workspaceHref } from "./workspaceContext.js";
 
 const HERO_SITE = "sylhet-haor-floods";
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)");
+const OPENING_PASS = "2026-07-14";
+const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+const RADAR_TILES = [
+  { id: "columbia", directory: "columbia-basin-crops", date: "2026-08-18", name: "Columbia Basin", detail: "2.6 dB drop by October" },
+  { id: "ice", directory: "landchange/jakobshavn", date: "2026-10-28", place: "jakobshavn", name: "Jakobshavn Glacier" },
+  { id: "krakatau", directory: "landchange/anak-krakatau", date: "2026-11-05", place: "anak-krakatau", name: "Anak Krakatau", detail: "Volcanic island" },
+  { id: "mexico", directory: "mexico-city-subsidence", date: "2026-10-13", name: "Mexico City", detail: "−204 mm relative LOS (negative = away)" },
+  { id: "langtang", directory: "landchange/langtang", date: "2026-11-11", place: "langtang", name: "Langtang Lirung" },
+];
 
-export default function HeroObservatory() {
-  const figure = useRef(null);
-  const [site, setSite] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [frame, setFrame] = useState(null);
-  const [playing, setPlaying] = useState(() => !reducedMotion().matches);
-  const [visible, setVisible] = useState(true);
+function RadarTile({ id, directory, date, place, name, detail }) {
+  return (
+    <Link className={`pf-hero-tile pf-hero-tile-${id}`}
+      to={workspaceHref({ mode: "stories", site: place ? undefined : directory, place, date })}
+      aria-label={detail ? undefined : name} title={detail ? undefined : name}>
+      <span className="pf-hero-tile-media">
+        <img src={assetUrl(`/api/scenes/${directory}/${date}.webp`)}
+          loading={id === "mexico" ? "lazy" : undefined} alt="" draggable="false" />
+      </span>
+        <span className="pf-hero-tile-label">
+          <span><strong>{name}</strong>{detail && <small>{detail}</small>}</span>
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </span>
+    </Link>
+  );
+}
+
+/** The Sylhet record (fetched once the hero is on screen): its imaged passes and open water per date. */
+function useHeroSite(visible) {
+  const sites = useQuery({ ...sitesQuery(), enabled: visible });
+  const siteId = sites.data?.find((row) => row.slug === HERO_SITE)?.id;
+  const passes = useQuery({ ...siteQuery(siteId ?? null), enabled: visible && siteId != null });
+  const site = passes.data ?? null;
+  const failed = sites.isError || passes.isError || (sites.isSuccess && siteId == null);
   const scenes = useMemo(() => (site?.scenes ?? []).filter((scene) => scene.image_url), [site]);
   const water = useMemo(() => Object.fromEntries((site?.observations ?? [])
     .filter((observation) => observation.metric === "water_pct")
     .map((observation) => [observation.observed_on, observation.value])), [site]);
-  const scene = scenes[frame?.index];
-  const showPlayback = frame !== null && scenes.length > 1;
-  const frameReady = frame?.index === index;
-  const pct = scene ? water[scene.date] : null;
-  const maxPct = Math.max(1, ...Object.values(water));
-  // Keep the displayed image and date together while the next pass loads.
-  const imagePositions = frameReady ? [index] : [frame?.index, index];
-  const unavailable = failed || (site !== null && scenes.length === 0) || frame?.failed;
+  return { site, scenes, water, failed };
+}
 
+/**
+ * Whether the hero is on screen in a visible tab (`figure`); stops playback
+ * (`onReduceMotion`) when the viewer asks for reduced motion.
+ */
+function useHeroVisibility(figure, onReduceMotion) {
+  const [visible, setVisible] = useState(false);
+  const reduceMotion = useStableCallback(onReduceMotion);
   useEffect(() => {
-    let cancelled = false;
-    fetchSites()
-      .then((rows) => rows.find((row) => row.slug === HERO_SITE))
-      .then((row) => row ? fetchSite(row.id) : Promise.reject(new Error("Site unavailable")))
-      .then((result) => {
-        if (!cancelled) {
-          setSite(result);
-          setIndex(Math.floor((result.scenes ?? []).filter((pass) => pass.image_url).length / 2));
-        }
-      })
-      .catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    let inView = true;
+    let inView = false;
     const update = () => setVisible(inView && !document.hidden);
     const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; update(); });
     observer.observe(figure.current);
     document.addEventListener("visibilitychange", update);
-    const preference = reducedMotion();
-    const onPreference = () => { if (preference.matches) setPlaying(false); };
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onPreference = () => { if (preference.matches) reduceMotion(); };
     preference.addEventListener("change", onPreference);
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", update);
       preference.removeEventListener("change", onPreference);
     };
-  }, []);
+  }, [figure, reduceMotion]);
+  return visible;
+}
+
+/** The pass on show, with the next one loading underneath until it can replace it. */
+function HeroFrame({ scenes, frame, positions, description, onFrame }) {
+  return (
+    <div className="pf-hero-tile-media pf-hero-frame">
+      {positions.map((position) => {
+        const pass = scenes[position];
+        const displayed = position === frame?.index;
+        if (!pass || (displayed && frame.failed)) return null;
+        return (
+          <img key={pass.date} src={assetUrl(pass.image_url)}
+            alt={displayed ? description : ""}
+            className={displayed ? "is-on" : ""}
+            onLoad={displayed ? undefined : () => onFrame({ index: position, failed: false })}
+            onError={displayed ? undefined : () => onFrame({ index: position, failed: true })} />
+        );
+      })}
+    </div>
+  );
+}
+
+/** The pass's date and open water (or why there is none), and the time-lapse button. */
+function HeroCaption({ labelId, scene, pct, unavailable, showPlayback, playing, onTogglePlay, count }) {
+  const PlaybackIcon = playing ? Pause : Play;
+  return (
+    <figcaption className="pf-hero-tile-label">
+      <span id={labelId}>
+        <strong>Sylhet haor basin</strong>
+        {scene ? (
+          <small role={unavailable ? "status" : undefined}>
+            <time dateTime={scene.date}>{shortDate.format(new Date(scene.date))}</time>
+            {unavailable ? " · Image unavailable" : pct != null && ` · ${pct.toFixed(1)}% open water`}
+          </small>
+        ) : (
+          <small role="status">{unavailable ? "Radar image unavailable" : "Loading radar imagery…"}</small>
+        )}
+      </span>
+      {showPlayback ? (
+        <button type="button" className="pf-hero-play" onClick={onTogglePlay}
+          aria-label={playing ? "Pause radar time-lapse" : `Play all ${count} radar passes`}>
+          <PlaybackIcon size={15} aria-hidden="true" />
+        </button>
+      ) : <ArrowUpRight size={14} aria-hidden="true" />}
+    </figcaption>
+  );
+}
+
+export default function HeroObservatory() {
+  const field = useRef(null);
+  const figure = useRef(null);
+  const sceneLabel = useId();
+  useRadarMotion(field);
+  const [selectedIndex, setSelectedIndex] = useState(null);
+  const [frame, setFrame] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  const visible = useHeroVisibility(figure, () => setPlaying(false));
+  const { site, scenes, water, failed } = useHeroSite(visible);
+  const openingIndex = scenes.findIndex((pass) => pass.date === OPENING_PASS);
+  const index = selectedIndex ?? (openingIndex < 0 ? Math.floor(scenes.length / 2) : openingIndex);
+  const scene = scenes[frame?.index];
+  const showPlayback = frame !== null && scenes.length > 1;
+  const frameReady = frame?.index === index;
+  const pct = scene ? water[scene.date] : null;
+  const unavailable = failed || (site !== null && scenes.length === 0) || frame?.failed;
 
   useEffect(() => {
     if (!playing || !visible || !showPlayback || !frameReady) return undefined;
-    const timer = setTimeout(() => setIndex((value) => (value + 1) % scenes.length), 1800);
+    const timer = setTimeout(() => setSelectedIndex((index + 1) % scenes.length), 1800);
     return () => clearTimeout(timer);
-  }, [playing, visible, showPlayback, frameReady, scenes.length]);
+  }, [index, playing, visible, showPlayback, frameReady, scenes.length]);
 
   const imageDescription = scene
     ? `NISAR radar image of ${site.name} on ${scene.date}${pct != null ? `, ${pct.toFixed(1)} percent open water` : ""}`
     : "";
 
   return (
-    <figure ref={figure} className="pf-hero-visual">
-      <div className="pf-hero-frame">
-        {imagePositions.map((position) => {
-          const pass = scenes[position];
-          const displayed = position === frame?.index;
-          if (!pass || (displayed && frame.failed)) return null;
-          return (
-            <img key={pass.date} src={assetUrl(pass.image_url)}
-              alt={displayed ? imageDescription : ""}
-              className={displayed ? "is-on" : ""}
-              onLoad={displayed ? undefined : () => setFrame({ index: position, failed: false })}
-              onError={displayed ? undefined : () => setFrame({ index: position, failed: true })} />
-          );
-        })}
-        {(!scene || unavailable) && (
-          <p className="pf-hero-placeholder" role="status">
-            {unavailable ? "Radar images unavailable" : "Loading radar imagery…"}
-          </p>
-        )}
-      </div>
-      <div className="pf-hero-hud">
-        {scene && <time dateTime={scene.date}>{scene.date}</time>}
-        {scene && !unavailable && pct != null && <span>{pct.toFixed(1)}% open water</span>}
-      </div>
-      <div className="pf-hero-footer">
-        <div className="pf-hero-strip" role={showPlayback ? "group" : undefined} aria-label={showPlayback ? "Radar passes" : undefined}>
-          {showPlayback && <>
-            <button type="button" className="pf-hero-play" onClick={() => setPlaying((value) => !value)} aria-label={playing ? "Pause radar time-lapse" : "Play radar time-lapse"}>
-              <svg viewBox="0 0 20 20" aria-hidden="true">{playing ? <path d="M7 5v10M13 5v10" /> : <path d="m7 4 8 6-8 6Z" />}</svg>
-            </button>
-            <div className="pf-hero-bars">
-              {scenes.map((pass, position) => (
-                <button key={pass.date} type="button" className={position === frame.index ? "is-on" : ""}
-                  style={{ "--h": `${Math.max(18, ((water[pass.date] ?? 0) / maxPct) * 100)}%` }}
-                  onClick={() => { setIndex(position); setPlaying(false); }} aria-pressed={position === frame.index}
-                  aria-label={`${pass.date}${water[pass.date] != null ? `, ${water[pass.date].toFixed(1)}% open water` : ""}`}>
-                  <span />
-                </button>
-              ))}
-            </div>
-          </>}
-        </div>
-        <figcaption>
-          <Link to={workspaceHref({ site: HERO_SITE })}>{site?.name ?? "Sylhet haor basin, Bangladesh"} <span aria-hidden="true">↗</span></Link>
-          <span>{scenes.length > 0 ? `NISAR L-band radar · ${scenes.length} passes` : "NISAR L-band imagery"}</span>
-        </figcaption>
-      </div>
-    </figure>
+    <div ref={field} className="pf-hero-field" onDragStart={(event) => event.preventDefault()}>
+      {RADAR_TILES.map((tile) => <RadarTile key={tile.id} {...tile} />)}
+      <figure ref={figure} className="pf-hero-tile pf-hero-tile-sylhet">
+        <HeroFrame scenes={scenes} frame={frame} positions={frameReady ? [index] : [frame?.index, index]}
+          description={imageDescription} onFrame={setFrame} />
+        <Link className="pf-hero-tile-link" aria-labelledby={sceneLabel}
+          to={workspaceHref({ mode: "stories", site: HERO_SITE, date: scene?.date })} />
+        <HeroCaption labelId={sceneLabel} scene={scene} pct={pct} unavailable={unavailable}
+          showPlayback={showPlayback} playing={playing} onTogglePlay={() => setPlaying((value) => !value)} count={scenes.length} />
+      </figure>
+    </div>
   );
 }

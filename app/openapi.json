@@ -3,7 +3,7 @@
   "info": {
     "title": "NISAR Surface Change Explorer API",
     "version": "1.1.0",
-    "summary": "Read-only access to NISAR radar measurements, study sites, stories with labelled hypotheses, shareable findings, the NASA catalog, soil moisture and height profiles.",
+    "summary": "Read-only access to NISAR radar measurements, study sites, stories with labeled hypotheses, shareable findings, the NASA catalog, soil moisture and height profiles.",
     "description": "All endpoints are public, need no key and return JSON. They are rate-limited per IP (limits are listed on each operation). Dates are ISO `YYYY-MM-DD`; bounding boxes are `min_lon,min_lat,max_lon,max_lat` in WGS84 degrees. NISAR products are PROVISIONAL until NASA finishes reprocessing.",
     "license": {
       "name": "MIT",
@@ -23,7 +23,7 @@
     },
     {
       "name": "Stories & findings",
-      "description": "Curated stories with labelled physical hypotheses, the evidence card behind each story (with its limits, a printable brief and CSV export), and a coverage check that says whether NISAR can answer a question over any area."
+      "description": "Curated stories with labeled physical hypotheses, the evidence card behind each story (with its limits, a printable brief and CSV export), and a coverage check that says whether NISAR can answer a question over any area."
     },
     {
       "name": "Change types",
@@ -48,6 +48,10 @@
     {
       "name": "Profiles",
       "description": "Ground motion along a line, over NISAR's full interferogram record. Runs as a background job."
+    },
+    {
+      "name": "Orbit",
+      "description": "Where NISAR is: its ground track computed from public orbital elements."
     },
     {
       "name": "Land change",
@@ -181,7 +185,7 @@
         ],
         "operationId": "listChangeTypes",
         "summary": "List change types",
-        "description": "Each change type with its colour, NISAR product, image legend and the metrics it is measured by (id, label, unit, description).",
+        "description": "Each change type with its color, NISAR product, image legend and the metrics it is measured by (id, label, unit, description).",
         "x-rate-limit": "120 per minute",
         "responses": {
           "200": {
@@ -212,7 +216,7 @@
         ],
         "operationId": "getSiteChain",
         "summary": "Impact chain for a site",
-        "description": "The NISAR series for a site, the moments that sum it up, and related physical series (rain, river flow, earthquakes) summarised over the window before each pass. Open water is compared over the area every pass imaged (`footprint`). Shown for comparison only: lining up in time doesn't show that one affects the other.",
+        "description": "The NISAR series for a site, the moments that sum it up, and related physical series (rain, river flow, earthquakes) summarized over the window before each pass. Open water is compared over the area every pass imaged (`footprint`). Shown for comparison only: lining up in time doesn't show that one affects the other.",
         "x-rate-limit": "120 per minute",
         "parameters": [
           {
@@ -245,7 +249,7 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "description": "One driver: id, label, note, series (daily), per_pass values (summarised over the window before each pass)."
+                        "description": "One driver: id, label, note, series (daily), per_pass values (summarized over the window before each pass)."
                       }
                     },
                     "moments": {
@@ -280,7 +284,7 @@
         ],
         "operationId": "getAreaContext",
         "summary": "Rain over a drawn area",
-        "description": "Daily rain (a weather model's estimate at the area's centre) between two dates, for comparing with NISAR passes over the area.",
+        "description": "Daily rain (a weather model's estimate at the area's center) between two dates, for comparing with NISAR passes over the area.",
         "x-rate-limit": "30 per minute",
         "parameters": [
           {
@@ -305,6 +309,95 @@
                       "type": "array",
                       "items": {
                         "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "502": {
+            "$ref": "#/components/responses/Upstream"
+          }
+        }
+      }
+    },
+    "/api/geocode": {
+      "get": {
+        "tags": [
+          "Areas"
+        ],
+        "operationId": "geocodePlace",
+        "summary": "Find a place by name",
+        "description": "Places matching a name, best first, from OpenStreetMap's Nominatim (cached for a day; © OpenStreetMap contributors). Search on submit, not as the user types.",
+        "x-rate-limit": "30 per minute",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "A place name, 2 to 120 characters.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching places.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "query": {
+                      "type": "string"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "latitude": {
+                            "type": "number"
+                          },
+                          "longitude": {
+                            "type": "number"
+                          },
+                          "bbox": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 4,
+                            "maxItems": 4
+                          }
+                        }
+                      }
+                    },
+                    "attribution": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
                       }
                     }
                   }
@@ -522,6 +615,460 @@
         }
       }
     },
+    "/api/nisar/coverage-map": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "getCoverageMapInfo",
+        "summary": "What the global coverage heatmap can show",
+        "description": "Products, metrics and months available for `/api/nisar/coverage-map/grid`, and when the counts were made. The counts come from every NISAR granule in NASA CMR, rebuilt offline by `scripts/build_coverage_map.py` (1° cells, calendar months).",
+        "x-rate-limit": "120 per minute",
+        "responses": {
+          "200": {
+            "description": "Heatmap options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "cell_deg": {
+                      "type": "number",
+                      "example": 1
+                    },
+                    "months": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "2026-10",
+                        "2026-11"
+                      ]
+                    },
+                    "windows": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "month",
+                          "cumulative"
+                        ]
+                      }
+                    },
+                    "products": {
+                      "type": "array",
+                      "description": "In the order to offer them.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "GCOV"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "granules": {
+                            "type": "integer"
+                          },
+                          "passes": {
+                            "type": "integer"
+                          },
+                          "cells": {
+                            "type": "integer"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "passes",
+                              "pairs"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "metrics": {
+                      "type": "array",
+                      "description": "In the order to offer them.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "passes"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The coverage map hasn't been built.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/nisar/coverage-map/grid": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "getCoverageMapGrid",
+        "summary": "One global NISAR coverage heatmap",
+        "description": "A metric per 1° cell over the whole Earth for one product and month. `passes`: passes (pairs, for GUNW and GOFF) over the cell; `days_per_pass`: the period's length divided by its passes; `days_since`: days from the latest pass (in any earlier month too) to the period's end; `ascending_pct`: share of passes on ascending orbits. `values` is base64 of little-endian uint16, `height` rows of `width` cells, north row and west column first; a cell's value is `raw * scale`, empty where `raw == nodata`. `color_max` is the 98th percentile over every month, for a color scale that stays fixed while stepping through months. Gzipped when the client accepts it.",
+        "x-rate-limit": "600 per minute",
+        "parameters": [
+          {
+            "name": "product",
+            "in": "query",
+            "description": "NISAR product.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GCOV",
+                "GUNW",
+                "GOFF",
+                "GSLC",
+                "SME2"
+              ],
+              "default": "GCOV"
+            }
+          },
+          {
+            "name": "metric",
+            "in": "query",
+            "description": "What each cell shows.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "passes",
+                "days_per_pass",
+                "days_since",
+                "ascending_pct"
+              ],
+              "default": "passes"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "description": "`YYYY-MM` (default: the latest).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "description": "`month`: that month alone; `cumulative`: every month up to it.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "month",
+                "cumulative"
+              ],
+              "default": "month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The grid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product": {
+                      "type": "string"
+                    },
+                    "metric": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "unit": {
+                      "type": "string"
+                    },
+                    "month": {
+                      "type": "string"
+                    },
+                    "window": {
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "end": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "cell_deg": {
+                      "type": "number"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "example": 360
+                    },
+                    "height": {
+                      "type": "integer",
+                      "example": 180
+                    },
+                    "bbox": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "scale": {
+                      "type": "number"
+                    },
+                    "nodata": {
+                      "type": "integer",
+                      "example": 65535
+                    },
+                    "encoding": {
+                      "type": "string"
+                    },
+                    "values": {
+                      "type": "string",
+                      "contentEncoding": "base64"
+                    },
+                    "stats": {
+                      "type": "object",
+                      "properties": {
+                        "cells": {
+                          "type": "integer"
+                        },
+                        "min": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "max": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "color_max": {
+                      "type": "number"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "503": {
+            "description": "The coverage map hasn't been built.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/nisar/orbit": {
+      "get": {
+        "tags": [
+          "Orbit"
+        ],
+        "operationId": "getOrbit",
+        "summary": "NISAR's computed ground track",
+        "description": "NISAR's sub-satellite point every `step` seconds, propagated with SGP4 from its latest two-line elements (NORAD 65053, from CelesTrak, cached for 6 hours). Accurate to about a kilometer near the elements' epoch and drifting a few kilometers a day away from it, so windows must lie within 14 days of the epoch. The radar images a swath about 430-700 km to the left of the track. Gzipped when the client accepts it.",
+        "x-rate-limit": "60 per minute",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "description": "ISO 8601 time, UTC unless an offset is given (default: 12 hours ago).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "ISO 8601 time (default: 24 hours after `start`); at most 7 days after `start`.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "description": "Seconds between points (10-600).",
+            "schema": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 600,
+              "default": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The track.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "satellite": {
+                      "type": "string",
+                      "example": "NISAR"
+                    },
+                    "norad_id": {
+                      "type": "integer",
+                      "example": 65053
+                    },
+                    "start": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "end": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "step_s": {
+                      "type": "integer"
+                    },
+                    "period_min": {
+                      "type": "number",
+                      "example": 99.83
+                    },
+                    "inclination_deg": {
+                      "type": "number",
+                      "example": 98.406
+                    },
+                    "epoch_offset_days": {
+                      "type": "number"
+                    },
+                    "elements": {
+                      "type": "object",
+                      "properties": {
+                        "line1": {
+                          "type": "string"
+                        },
+                        "line2": {
+                          "type": "string"
+                        },
+                        "epoch": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "fetched_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "stale": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "points": {
+                      "type": "array",
+                      "description": "`[seconds after start, longitude, latitude, altitude km]`",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "example": [
+                        [
+                          0,
+                          96.4987,
+                          9.2592,
+                          752.3
+                        ]
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "502": {
+            "description": "The orbital elements couldn't be fetched.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/nisar/browse-bounds": {
       "get": {
         "tags": [
@@ -722,7 +1269,7 @@
         ],
         "operationId": "getLandChange",
         "summary": "Land-change gallery",
-        "description": "Places where NISAR saw change (volcanoes, glaciers, floods, landslides, fires, construction), each with every GCOV pass on one track and frame so images line up. Each pass has a false-colour `image_url` and an 8-bit HH layer (`hh_url`) for computing change maps in the browser.",
+        "description": "Places where NISAR saw change (volcanoes, glaciers, floods, landslides, fires, construction), each with every GCOV pass on one track and frame so images line up. Each pass has a false-color `image_url` and an 8-bit HH layer (`hh_url`) for computing change maps in the browser.",
         "x-rate-limit": "120 per minute",
         "responses": {
           "200": {
@@ -1078,7 +1625,7 @@
         ],
         "operationId": "listStories",
         "summary": "List stories",
-        "description": "The themes and every story with its question. Each story also names its place (`name`) and one of that place's own NISAR passes to picture it (`thumb_url`, a path under `/api/scenes`, and `thumb_date`).",
+        "description": "The themes and every story with its question. Each story also names its place (`name`) and one of that place's own NISAR passes to picture it (`thumb_url`, a path under `/api/scenes`, and `thumb_date`). The list also holds auto-detected stories (`origin: \"auto\"`): templated, numbers-only changes the daily NISAR Watch job found in new passes, labeled `status_label` and not reviewed by a person. Every story has a `date`, the pass it is about, to filter on.",
         "x-rate-limit": "120 per minute",
         "parameters": [
           {
@@ -1094,6 +1641,53 @@
                 "ice",
                 "forest"
               ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Only stories whose `date` is on or after this day.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Only stories whose `date` is on or before this day.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "description": "Curated or auto-detected stories only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "curated",
+                "auto"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "`newest` sorts by `date`, newest first.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default",
+                "newest"
+              ],
+              "default": "default"
             }
           }
         ],
@@ -1124,6 +1718,149 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stories/feed": {
+      "get": {
+        "tags": [
+          "Stories & findings"
+        ],
+        "operationId": "storyFeed",
+        "summary": "Latest stories",
+        "description": "Every story (curated and auto-detected) newest first by `date`, a page at a time: the workspace's Latest view. `latest_detection` is when the watch job last published or updated a story.",
+        "x-rate-limit": "120 per minute",
+        "parameters": [
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "water",
+                "food",
+                "ground",
+                "ice",
+                "forest"
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Only stories whose `date` is on or after this day.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Only stories whose `date` is on or before this day.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "description": "Curated or auto-detected stories only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "curated",
+                "auto"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of stories.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    },
+                    "next_offset": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "latest_detection": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad filter or page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1135,7 +1872,7 @@
         ],
         "operationId": "getStory",
         "summary": "Get a story",
-        "description": "One story in five chapters: the question and place; what NISAR saw (a study site's moments, or a gallery place's passes); labelled hypotheses; what NISAR can't see there; and what a longer record could make possible.",
+        "description": "One story in five chapters: the question and place; what NISAR saw (a study site's moments, or a gallery place's passes); labeled hypotheses; what NISAR can't see there; and what a longer record could make possible.",
         "x-rate-limit": "120 per minute",
         "parameters": [
           {
@@ -1238,6 +1975,65 @@
           },
           "404": {
             "description": "No such study site."
+          }
+        }
+      }
+    },
+    "/api/stories/{slug}/export.geojson": {
+      "get": {
+        "tags": [
+          "Stories & findings"
+        ],
+        "operationId": "exportStoryGeoJson",
+        "summary": "Download a story finding as GeoJSON",
+        "description": "A GeoJSON feature collection containing the study site's bounding-box polygon (not a NISAR pixel footprint) and claim, evidence and citation metadata.",
+        "x-rate-limit": "60 per minute",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Story slug, from `/api/stories`.",
+            "example": "okavango-flood-pulse"
+          },
+          {
+            "name": "moment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Moment index; default is the story's key moment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GeoJSON feature collection.",
+            "content": {
+              "application/geo+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "FeatureCollection"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such story."
           }
         }
       }
@@ -1839,7 +2635,10 @@
           },
           "imagery_pair": {
             "type": "array",
-            "items": { "type": "string", "format": "date" },
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
             "minItems": 2,
             "maxItems": 2,
             "description": "Before and after pass dates when a gallery hypothesis uses a specific comparison."

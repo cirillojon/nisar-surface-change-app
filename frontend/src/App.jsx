@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import AssistantDrawer from "./platform/assistant/AssistantDrawer.jsx";
@@ -10,19 +11,22 @@ import DocsLayout from "./platform/docs/DocsLayout.jsx";
 import Footer from "./platform/Footer.jsx";
 import Home from "./platform/Home.jsx";
 import NotFound from "./platform/NotFound.jsx";
+import { watchScrollbars } from "./platform/scrollbars.js";
 import TopBar from "./platform/TopBar.jsx";
 import WorkspaceHost from "./platform/WorkspaceHost.jsx";
 import { isTyping, modalOpen } from "./services/keys.js";
+import { createQueryClient } from "./services/queryClient.js";
 
 const TITLE = "NISAR Surface Change Explorer";
 
-function PageScroll() {
+function PageScroll({ scrollbars }) {
   const { pathname, hash } = useLocation();
   useLayoutEffect(() => {
     const anchor = hash && document.getElementById(hash.slice(1));
     if (anchor) anchor.scrollIntoView();
     else window.scrollTo({ top: 0 });
-  }, [pathname, hash]);
+    scrollbars.current?.resetViewport();
+  }, [pathname, hash, scrollbars]);
   return null;
 }
 
@@ -34,6 +38,9 @@ export default function App() {
   const { pathname } = useLocation();
   const inWorkspace = pathname === "/workspace" || pathname.startsWith("/workspace/");
   const [searchOpen, setSearchOpen] = useState(false);
+  // Server data shared by the pages (one cache per app).
+  const [queryClient] = useState(createQueryClient);
+  const scrollbars = useRef(null);
   const navigate = useNavigate();
 
   // Plain <a href="/docs/..."> links (in MDX, the spec, assistant replies)
@@ -83,39 +90,52 @@ export default function App() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.mode = inWorkspace ? "workspace" : "docs";
+    // Browser chrome / status bar matches the top bar: --bg in the workspace, --paper elsewhere.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", inWorkspace ? "#101012" : "#19191c");
     if (inWorkspace) document.title = `Workspace · ${TITLE}`;
     else if (pathname === "/") document.title = TITLE;
   }, [inWorkspace, pathname]);
 
+  useLayoutEffect(() => {
+    const watcher = watchScrollbars();
+    scrollbars.current = watcher;
+    return () => {
+      watcher.stop();
+      scrollbars.current = null;
+    };
+  }, [pathname]);
+
   return (
-    <AssistantProvider>
-      <div className="pf-root">
-        <a className="pf-skip" href="#pf-main">Skip to content</a>
-        <TopBar inWorkspace={inWorkspace} onSearch={() => setSearchOpen(true)} />
-        <div className="pf-stage">
-          <div className="pf-main-col">
-            {!inWorkspace && (
-              <div id="pf-main" className="pf-page">
-                <Suspense fallback={<p className="pf-loading" role="status">Loading documentation…</p>}>
-                  <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/docs" element={<Navigate to="/docs/get-started/what-is-nisar" replace />} />
-                    <Route path="/docs/:tabId" element={<DocsLayout />} />
-                    <Route path="/docs/:tabId/:slug" element={<DocsLayout />} />
-                    <Route path="/brief/:slug" element={<BriefPage />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                  <PageScroll />
-                </Suspense>
-                <Footer />
-              </div>
-            )}
-            <WorkspaceHost active={inWorkspace} />
+    <QueryClientProvider client={queryClient}>
+      <AssistantProvider>
+        <div className="pf-root">
+          <a className="pf-skip" href="#pf-main">Skip to content</a>
+          <TopBar inWorkspace={inWorkspace} onSearch={() => setSearchOpen(true)} />
+          <div className="pf-stage">
+            <div className="pf-main-col">
+              {!inWorkspace && (
+                <div id="pf-main" className="pf-page">
+                  <Suspense fallback={<p className="pf-loading" role="status">Loading documentation…</p>}>
+                    <Routes>
+                      <Route path="/" element={<Home />} />
+                      <Route path="/docs" element={<Navigate to="/docs/get-started/what-is-nisar" replace />} />
+                      <Route path="/docs/:tabId" element={<DocsLayout />} />
+                      <Route path="/docs/:tabId/:slug" element={<DocsLayout />} />
+                      <Route path="/brief/:slug" element={<BriefPage />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                    <PageScroll scrollbars={scrollbars} />
+                    <Footer />
+                  </Suspense>
+                </div>
+              )}
+              <WorkspaceHost active={inWorkspace} />
+            </div>
+            {AI_ENABLED && <AssistantDrawer />}
           </div>
-          {AI_ENABLED && <AssistantDrawer />}
+          <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
         </div>
-        <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
-      </div>
-    </AssistantProvider>
+      </AssistantProvider>
+    </QueryClientProvider>
   );
 }

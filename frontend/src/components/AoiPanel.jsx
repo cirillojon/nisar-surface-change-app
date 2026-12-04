@@ -18,18 +18,10 @@ export default function AoiPanel({
   changeTypes,
   imagery = null,
   products,
-  granules,
-  onGranuleResults,
   onBack,
   overlayOpacity,
   onOverlayOpacityChange,
-  onMapLayers,
-  backscatterLegend,
-  onAreaSeries,
-  onAreaRange,
-  areaFocus,
   timelineHost,
-  lockedProduct,
   children = null,
 }) {
   const product = changeTypes[0]?.product ?? "GCOV";
@@ -43,6 +35,11 @@ export default function AoiPanel({
         {aoi.latitude.toFixed(3)}°, {aoi.longitude.toFixed(3)}° ·{" "}
         {sizeKm(aoi.bbox)} · box {aoi.bbox.map((v) => v.toFixed(2)).join(", ")}
       </p>
+      {aoi.clipped && (
+        <p className="muted small">
+          {aoi.label} is larger than one search, so this box is its center. Use Draw area to search another part of it.
+        </p>
+      )}
       {!aoi.drawn && (
         <p className="muted small">
           Use Draw area to choose a larger or more precise region.
@@ -52,21 +49,10 @@ export default function AoiPanel({
 
       <GranulePanel
         key={`${aoi.bbox.join(",")}:${product}:${imagery?.slug ?? ""}`}
-        bbox={aoi.bbox}
-        imagery={imagery}
-        defaultProduct={product}
         products={products}
-        granules={granules}
-        onResults={onGranuleResults}
         overlayOpacity={overlayOpacity}
         onOverlayOpacityChange={onOverlayOpacityChange}
-        onMapLayers={onMapLayers}
-        backscatterLegend={backscatterLegend}
-        onAreaSeries={onAreaSeries}
-        onAreaRange={onAreaRange}
-        areaFocus={areaFocus}
         timelineHost={timelineHost}
-        lockedProduct={lockedProduct}
       />
     </article>
   );

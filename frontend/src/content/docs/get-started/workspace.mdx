@@ -46,20 +46,24 @@ Compare passes from one track and frame only. The viewing angle is then the same
 
 ### Draw area
 
-Drag a rectangle (**Cancel** or Escape stops), then pick a product in the panel. Products with no granules there are greyed out.
+Drag a rectangle (**Cancel** or Escape stops), then pick a product in the panel. Products with no granules there are grayed out.
 
 | Product | Shows |
 | --- | --- |
 | GCOV | Backscatter browse images |
-| GUNW | Interferogram browse images |
+| GUNW | Interferogram browse images; phase is not a direct 3-D displacement product |
 | GOFF, GSLC | Listed for download |
 | SME2 | Soil moisture, with values per day (needs a server Earthdata token) |
+
+The app does not pair GSLCs. Urgent-response GSLCs use a forecast orbit and skip
+corrections that standard GSLCs get, and users report that mixed pairs don't line up.
+Before pairing any geocoded images, verify orbit/correction provenance and alignment.
 
 **Time slider** steps by day; **Mosaic** shows the newest data everywhere.
 
 ### Draw line
 
-Click to add points. A bar over the map counts them and has **Undo**, **Finish line** and **Cancel**; double-click or Enter also finishes, and Escape cancels. A line needs two points and can be up to 100 km long. It shows terrain and ground motion every ~200 m at every date, plus a space–time chart (red sank, blue rose). A new line takes 1–4 minutes and needs a server Earthdata token. Values are relative to the line's median and assume vertical motion. A largest drop or rise that stands alone between gaps is flagged: treat it with caution.
+Click to add points. A bar over the map counts them and has **Undo**, **Finish line** and **Cancel**; double-click or Enter also finishes, and Escape cancels. A line needs two points and can be up to 100 km long. It shows terrain and ground motion every ~200 m at every date, plus a space–time chart (red sank, blue rose). A new line takes 1–4 minutes and needs a server Earthdata token. Values are relative to the line's median. **Height change** (the default) assumes purely vertical motion (line of sight ÷ cos of the incidence angle); switch to **Along the radar's view** for the measured line-of-sight component. A largest drop or rise that stands alone between gaps is flagged: treat it with caution.
 
 ## My findings
 
@@ -69,7 +73,7 @@ A finding is one moment of a story as a card. Opening one moves the map to its p
 - **What this rests on**: passes in the period, gaps between them, provisional passes, passes that saw only part of the box, and the record's length.
 - **Evidence**: every pass with its value, quality and coverage, and granule IDs.
 - **Possible explanations**: only the hypotheses written for this moment.
-- **Share**: a link, a printable brief and a citation. Under **Data & code**: the site's series as CSV, and the REST and MCP calls that rebuild the same card.
+- **Share**: a link, a printable brief and a citation. Under **Data & code**: the site's series as CSV, a GeoJSON bounding-box feature with evidence metadata, and the REST and MCP calls that rebuild the same card.
 
 Saved findings live in this browser.
 
@@ -80,13 +84,15 @@ Saved findings live in this browser.
 Time, layer and opacity for whatever is on the map are in the dock under it, on every tab.
 
 - **Play**, drag the slider, or click a chart point to step through passes. **Compare** sets two dates side by side.
-- **Layer** switches between colour (red = HH, green = HV), HH, HV and very dark pixels (HH below −18 dB). Where HV wasn't collected on every pass, a place opens in HH.
-- For a before & after place, **Change map** colours what got brighter or darker since a date you pick, and says what share of the land changed by more than 4 dB.
+- **Layer** switches between color (red = HH, green = HV), HH, HV and very dark pixels (HH below −18 dB). Where HV wasn't collected on every pass, a place opens in HH.
+- For a before & after place, **Change map** colors what got brighter or darker since a date you pick, and says what share of the land changed by more than 4 dB.
 - Hollow chart points are passes that saw under 95% of the box.
+- **Coverage** (beside 2D / 3D) colors the whole Earth by how NISAR has covered it, in 1° cells: passes, days per pass, days since the last pass, or the share of ascending passes, for any product and month. Press play to watch coverage build up month by month, and point at the map to read a cell.
+- **Orbit** shows NISAR's computed path: the last orbit, the next one, the strip its radar can image (430–700 km to the left of the track), and where it is. Drag the slider or press play to see where it was or will be, up to three days either way; **Follow** keeps it centered. On the 3D globe it flies at its real height. See [Data and methods §13](/docs/data/methods#13-coverage-heatmap-and-orbit).
 - The URL keeps where you are: `/workspace?mode=stories&site=sylhet-haor-floods&date=2026-07-14`, `?mode=stories&place=jakobshavn`, `?mode=findings&finding=okavango-flood-pulse:1`.
 
 ## What it is not
 
 - **Not a warning system.** Products are provisional and arrive days after a pass.
-- **Not a cause-finder.** Hypotheses are labelled, and none is tested here. Rain and river flow are drawn for comparison only: see [Drivers, not verdicts](/docs/science/change-types#drivers-not-verdicts).
+- **Not a cause-finder.** Hypotheses are labeled, and none is tested here. Rain and river flow are drawn for comparison only: see [Drivers, not verdicts](/docs/science/change-types#drivers-not-verdicts).
 - **Not advice.** Nothing here recommends action on water, farming, markets or infrastructure.

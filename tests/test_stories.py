@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from app import stories
+from app import auto, stories
 from app.stories import STORIES_PATH
 
 CONTENT = json.loads(STORIES_PATH.read_text(encoding="utf-8"))
@@ -63,7 +63,9 @@ def test_story_slugs_exist_in_their_sources():
 
 def test_list_stories(client):
     body = client.get("/api/stories").get_json()
-    assert body["count"] == len(CONTENT["stories"])
+    curated = [s for s in body["stories"] if s["origin"] == "curated"]
+    assert [s["slug"] for s in curated] == [s["slug"] for s in CONTENT["stories"]]
+    assert body["count"] == len(curated) + len([s for s in auto.all_stories() if s["status"] == "active"])
     water = client.get("/api/stories?theme=water").get_json()
     assert water["stories"] and all(s["theme"] == "water" for s in water["stories"])
 
@@ -138,8 +140,31 @@ def test_finding_is_reproducible_and_honest(client, loaded):
     assert [h["id"] for h in f["hypotheses"]] == ["dry-season-loss"]
     assert f["hypothesis_label"].startswith("Hypothesis")
     assert f["links"]["workspace"] == "/workspace?mode=stories&finding=okavango-flood-pulse:1"
+    assert f["links"]["geojson"] == "/api/stories/okavango-flood-pulse/export.geojson?moment=1"
     assert f["links"]["mcp"] == {"tool": "build_finding", "arguments": {"story": "okavango-flood-pulse", "moment": 1}}
     assert "ASF DAAC" in f["citation"]
+
+
+def test_story_geojson_download_has_bbox_and_reproducibility_metadata(client, loaded):
+    response = client.get("/api/stories/okavango-flood-pulse/export.geojson")
+    assert response.status_code == 200
+    assert response.mimetype == "application/geo+json"
+    assert response.headers["Content-Disposition"].endswith(
+        'filename="nisar-okavango-flood-pulse.geojson"'
+    )
+    body = response.get_json()
+    feature = body["features"][0]
+    assert body["type"] == "FeatureCollection"
+    assert feature["geometry"]["type"] == "Polygon"
+    assert feature["properties"]["geometry_basis"] == "site bounding box; not the NISAR pixel footprint"
+    assert feature["properties"]["evidence"]["passes"]
+
+    # The download matches the card it came from, not just the key moment.
+    card = client.get("/api/findings/okavango-flood-pulse?moment=1").get_json()
+    moment_feature = client.get(card["links"]["geojson"]).get_json()["features"][0]
+    assert moment_feature["properties"]["moment"] == 1
+    assert moment_feature["properties"]["claim"] == card["claim"]
+    assert client.get("/api/stories/okavango-flood-pulse/export.geojson?moment=99").status_code == 400
 
 
 def test_finding_defaults_to_the_key_moment_and_rejects_bad_ones(client, loaded):
@@ -347,7 +372,7 @@ def test_langtang_change_appears_only_between_the_passes_either_side_of_the_even
     km_x = (e - w) * 111.32 * np.cos(np.radians((s + n) / 2)) / cols
     km_y = (n - s) * 110.57 / rows
     sx, sy = (85.5271 - w) / (e - w) * cols, (n - 28.2921) / (n - s) * rows
-    assert np.min(np.hypot((xs - sx) * km_x, (ys - sy) * km_y)) < 1.0   # "about half a kilometre"
+    assert np.min(np.hypot((xs - sx) * km_x, (ys - sy) * km_y)) < 1.0   # "about half a kilometer"
     assert xs.mean() < sx and ys.mean() < sy                             # "runs northwest"
 
 
@@ -394,7 +419,7 @@ def test_stories_name_only_the_polarizations_a_place_has(client):
         ch = client.get(f"/api/stories/{slug}").get_json()["site"]["channels"]
         assert 0 < ch["hv_passes"] < ch["passes"], slug
     assert "only some passes" in _story("rio-branco")["channel"]
-    # HV there exists only in the lossy colour images: no ratio to HH is claimed.
+    # HV there exists only in the lossy color images: no ratio to HH is claimed.
     forest = _story("rio-branco")["hypotheses"][0]["consistent_with"]
     assert "fell less than HH" in forest and "half" not in forest
     assert LAND["etna"]["passes"][0]["polarizations"] == "HH"            # "the first pass ... is HH only"

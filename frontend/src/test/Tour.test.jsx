@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "./render.jsx";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Tour from "../components/tour/Tour.jsx";
@@ -42,7 +42,7 @@ describe("the tour's script", () => {
     const opened = new Set(a.openStory.mock.calls.map(([slug]) => slug));
     expect(opened).toEqual(new Set([SYLHET, LANGTANG]));
     // Langtang opens on the radar image before the event, then its change map; Sylhet on the open-water layer.
-    expect(a.openStory).toHaveBeenCalledWith(LANGTANG, expect.objectContaining({ layer: "colour", date: "2026-08-19" }));
+    expect(a.openStory).toHaveBeenCalledWith(LANGTANG, expect.objectContaining({ layer: "color", date: "2026-08-19" }));
     expect(a.openStory).toHaveBeenCalledWith(LANGTANG, expect.objectContaining({ layer: "change" }));
     expect(a.openStory).toHaveBeenCalledWith(SYLHET, expect.objectContaining({ layer: "water" }));
   });
@@ -152,7 +152,7 @@ describe("<Tour />", () => {
 
     show({ drawing: "area" });
     expect(screen.getByRole("heading", { name: "Drag a box around the summit" })).toBeInTheDocument();
-    // Cancelling the drawing (Escape) goes back a step; Escape doesn't end the tour.
+    // Canceling the drawing (Escape) goes back a step; Escape doesn't end the tour.
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onEnd).not.toHaveBeenCalled();
     show({ drawing: null });
@@ -250,7 +250,7 @@ describe("<Tour />", () => {
     act(() => vi.advanceTimersByTime(300));
     expect(screen.getByRole("heading", { name: "All together: Langtang, Nepal" })).toBeInTheDocument();
     expect(within(screen.getByRole("dialog")).getByText(/Click the two yellow lines to see NISAR's radar image before and after/)).toBeInTheDocument();
-    expect(a.openStory).toHaveBeenLastCalledWith(LANGTANG, { date: "2026-08-19", layer: "colour", panel: true });
+    expect(a.openStory).toHaveBeenLastCalledWith(LANGTANG, { date: "2026-08-19", layer: "color", panel: true });
     expect(a.setGuide).toHaveBeenLastCalledWith(["2026-08-19", "2026-08-31"]);
     // Yellow lines on the bar: the frame before, then the frame after (a date left over from earlier doesn't count).
     expect(screen.queryByRole("button", { name: /Next/ })).toBeNull();
@@ -428,6 +428,16 @@ describe("<Tour />", () => {
     }
   });
 
+  it("leaves the header's End tour button clickable through the shade", () => {
+    const place = onPage('<button type="button" class="tour-button">End tour</button>', "button");
+    place(900, 70);
+    render(<Tour state={idle} actions={actions()} onEnd={() => {}} />);
+    act(() => vi.advanceTimersByTime(100));
+    // Clipped out of the shade (and the glass), so the click reaches the button.
+    expect(screen.getByTestId("tour-shade").getAttribute("clip-path")).toMatch(/^url/);
+    expect(document.querySelector(".tour-dim clipPath path").getAttribute("d")).toContain("M900 70H1000V100H900Z");
+  });
+
   it("shields the page from stray clicks and nudges the bubble instead", () => {
     render(<Tour state={idle} actions={actions()} onEnd={() => {}} />);
     fireEvent.pointerDown(screen.getByTestId("tour-shade"));
@@ -441,6 +451,22 @@ describe("<Tour />", () => {
     expect(screen.getByRole("status")).toHaveTextContent(`Tour step 1 of ${STEPS.length}: A data repository, turned into Google Maps`);
     act(() => vi.advanceTimersByTime(5000));
     expect(screen.queryByText(/\d:\d\d/)).toBeNull();
+  });
+
+  it("on a phone, Hide docks the bubble to a screen edge and Show puts it back", () => {
+    const original = window.matchMedia;
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    try {
+      render(<Tour state={idle} actions={actions()} onEnd={() => {}} />);
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).not.toHaveAttribute("data-dock");
+      fireEvent.click(screen.getByRole("button", { name: /hide the tour text/i }));
+      expect(dialog).toHaveAttribute("data-dock", "bottom");
+      fireEvent.click(screen.getByRole("button", { name: /show the tour text/i }));
+      expect(dialog).not.toHaveAttribute("data-dock");
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it("names the pitch part on every step but the opening and the radar diagram", () => {

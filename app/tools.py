@@ -9,7 +9,7 @@
 Each tool has a name, a title, a description written for a model to read,
 a JSON Schema for its arguments, and a handler. Handlers run inside a
 Flask app context and return plain JSON-able data, trimmed so a model can
-read it: daily series are summarised, long lists capped.
+read it: daily series are summarized, long lists capped.
 """
 from __future__ import annotations
 
@@ -20,7 +20,9 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
-from app import chains, db, nisar, stories
+import requests
+
+from app import auto, chains, db, geocode, nisar, stories
 from app.change_types import change_type_list
 from app.models import Site
 from app.validators import validate_bbox, validate_optional_date
@@ -281,7 +283,11 @@ def soil_moisture_scene(granule: str, bbox) -> dict:
     except sme2.Sme2Error as exc:
         raise ToolError(str(exc)) from None
     return {k: v for k, v in scene.items() if k != "images"} | {
-        "note": "soil_moisture is volumetric (m³/m³); accuracy goal 0.06 where vegetation is light."
+        "note": (
+            "soil_moisture is volumetric (m³/m³) on a 200 m grid (5+5 MHz passes aggregated to "
+            "400 m); accuracy goal 0.06 where unflagged and vegetation is light. Retrieval-quality "
+            "flags are not applied by this app."
+        )
     }
 
 
@@ -289,8 +295,9 @@ def list_land_change(kind: str | None = None) -> dict:
     if not LANDCHANGE_PATH.is_file():
         return {"sites": []}
     data = json.loads(LANDCHANGE_PATH.read_text(encoding="utf-8"))
+    curated = {s["slug"] for s in data.get("sites", [])}
     rows = []
-    for s in data.get("sites", []):
+    for s in data.get("sites", []) + [p for p in auto.gallery_places() if p["slug"] not in curated]:
         if s.get("hidden"):
             continue
         if kind and kind.lower() not in (s.get("kind") or "").lower():
@@ -300,7 +307,8 @@ def list_land_change(kind: str | None = None) -> dict:
             "slug": s.get("slug"), "name": s.get("name"), "kind": s.get("kind"),
             "region": s.get("region"), "headline": s.get("headline"),
             "status": {"visible": "clearly visible", "likely": "likely, verify",
-                       "not_visible": "nothing visible yet"}.get(s.get("status"), s.get("status")),
+                       "not_visible": "nothing visible yet",
+                       auto.STATUS: auto.STATUS_LABEL.lower()}.get(s.get("status"), s.get("status")),
             "look_for": s.get("look_for"), "reason": s.get("reason"), "bbox": s.get("bbox"),
             "passes": len(passes),
             "first_date": passes[0].get("date") if passes else None,
@@ -396,15 +404,16 @@ def search_docs(query: str, limit: int = 4) -> dict:
 
 # ─── stories, findings, coverage (the workspace's three modes) ────────────
 
-def _story_call(fn, *args):
+def _story_call(fn, *args, **kwargs):
     try:
-        return fn(*args)
+        return fn(*args, **kwargs)
     except stories.StoryError as exc:
         raise ToolError(str(exc)) from None
 
 
-def list_stories_tool(theme: str | None = None) -> dict:
-    return stories.list_stories(theme)
+def list_stories_tool(theme: str | None = None, since: str | None = None, until: str | None = None,
+                      origin: str | None = None, sort: str = "default") -> dict:
+    return _story_call(stories.list_stories, theme, since=since, until=until, origin=origin, sort=sort)
 
 
 def get_story_tool(story: str) -> dict:
@@ -433,6 +442,56 @@ def coverage_check_tool(bbox, start: str | None = None, end: str | None = None) 
         raise ToolError(str(exc)) from None
     start_d, end_d = _story_call(stories.default_window, start_d, end_d)
     return stories.coverage_check(box, start_d, end_d)
+
+
+# A searched place larger than this (degrees a side) is searched as a box
+# this size around its center, as the workspace's place search does
+# (PLACE_MAX_SPAN_DEG and AOI_HALF_DEG in frontend/src/workspace/mapLayers.js).
+PLACE_MAX_SPAN_DEG = 3.0
+PLACE_MIN_SPAN_DEG = 0.5
+
+
+def search_box(place: dict) -> tuple[list[float], bool]:
+    """The box to search NISAR over for a place, and whether it was cut down to fit."""
+    lon, lat = place["longitude"], max(-89.5, min(89.5, place["latitude"]))
+    west, south, east, north = place["bbox"]
+    lon_span = east - west if west <= east else 360.0
+    lat_span = north - south
+    clipped = lon_span > PLACE_MAX_SPAN_DEG or lat_span > PLACE_MAX_SPAN_DEG
+    c_lon = lon if clipped or west > east else (west + east) / 2
+    c_lat = lat if clipped else (south + north) / 2
+    def half(span):
+        return min(PLACE_MAX_SPAN_DEG, max(PLACE_MIN_SPAN_DEG, span)) / 2
+    box = [
+        round(max(c_lon - half(lon_span), -180), 3), round(max(c_lat - half(lat_span), -90), 3),
+        round(min(c_lon + half(lon_span), 180), 3), round(min(c_lat + half(lat_span), 90), 3),
+    ]
+    return box, clipped
+
+
+def find_place(query: str) -> dict:
+    try:
+        q = geocode.clean_query(query)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from None
+    try:
+        places = geocode.search(q)
+    except requests.RequestException:
+        raise ToolError("Place search is temporarily unavailable; try again in a moment.") from None
+    if not places:
+        raise ToolError(f"No places match {q!r}. Try a fuller name, e.g. 'Lake Chad, Chad'.")
+    results = []
+    for p in places:
+        box, clipped = search_box(p)
+        results.append({**p, "search_bbox": box, "search_bbox_clipped": clipped})
+    return {
+        "query": q,
+        "results": results,
+        "note": ("search_bbox is the box to pass to coverage_check, search_granules or area_rain: the place's "
+                 f"own box, or a {PLACE_MAX_SPAN_DEG:g}° box around its center when the place is larger "
+                 "(search_bbox_clipped)."),
+        "attribution": geocode.ATTRIBUTION,
+    }
 
 
 def open_in_workspace(site: str | None = None, date: str | None = None) -> dict:
@@ -486,7 +545,7 @@ TOOLS: list[Tool] = [
              "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10}}},
          search_granules),
     Tool("area_rain", "Rain over an area",
-         "Rain at the centre of a bounding box between two dates (a weather model's estimate, not a gauge): "
+         "Rain at the center of a bounding box between two dates (a weather model's estimate, not a gauge): "
          "total, wettest day and monthly totals. Use it to compare rain with change NISAR saw; lining up "
          "in time does not show cause.",
          {"type": "object", "required": ["bbox", "start", "end"], "properties": {
@@ -522,10 +581,16 @@ TOOLS: list[Tool] = [
     Tool("list_stories", "List stories",
          "The workspace's curated stories (floods, crops, subsidence, the Amazon, Greenland ice, volcanoes, "
          "landslides), grouped by theme. Each story asks a question "
-         "and offers labelled physical hypotheses.",
-         {"type": "object", "properties": {"theme": {
-             "type": "string", "enum": ["water", "food", "ground", "ice", "forest"],
-             "description": "Only stories of this theme."}}},
+         "and offers labeled physical hypotheses. Also lists auto-detected stories (origin 'auto'): "
+         "templated, numbers-only changes the daily watch job found in new passes, not reviewed by a person "
+         "and with no hypotheses. Each story's 'date' is the pass it is about; filter with since/until.",
+         {"type": "object", "properties": {
+             "theme": {"type": "string", "enum": ["water", "food", "ground", "ice", "forest"],
+                       "description": "Only stories of this theme."},
+             "since": {"type": "string", "format": "date", "description": "Only stories about passes on or after this date."},
+             "until": {"type": "string", "format": "date", "description": "Only stories about passes on or before this date."},
+             "origin": {"type": "string", "enum": ["curated", "auto"], "description": "Curated or auto-detected stories only."},
+             "sort": {"type": "string", "enum": ["default", "newest"], "description": "'newest' sorts by date, newest first."}}},
          list_stories_tool),
     Tool("get_story", "Get a story",
          "One story in five chapters: the question, what NISAR measured (moments with numbers and dates), "
@@ -556,6 +621,15 @@ TOOLS: list[Tool] = [
          {"type": "object", "required": ["bbox"], "properties": {
              "bbox": BBOX_SCHEMA, "start": DATE_SCHEMA, "end": DATE_SCHEMA}},
          coverage_check_tool),
+    Tool("find_place", "Find a place by name",
+         "Look up a town, region, lake, volcano or country by name (OpenStreetMap) and get its position, "
+         "its bounding box and a search_bbox ready for coverage_check, search_granules or area_rain. "
+         "Use it whenever someone names a place instead of giving coordinates. Up to 6 matches, best first; "
+         "if several fit, say which one you used.",
+         {"type": "object", "required": ["query"], "properties": {"query": {
+             "type": "string", "minLength": 2, "maxLength": 120,
+             "description": "A place name, e.g. 'Lake Chad', 'Mount Etna', 'Jakarta, Indonesia'."}}},
+         find_place),
     Tool("open_in_workspace", "Link to the map workspace",
          "Build a link that opens the interactive map workspace on a study site (and optionally a pass date).",
          {"type": "object", "properties": {"site": SITE_SCHEMA, "date": DATE_SCHEMA}},

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "./render.jsx";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,9 +8,33 @@ import * as docs from "../platform/docs/content.js";
 import { TABS, allPages, findPage } from "../platform/docs/nav.js";
 import Markdown from "../platform/assistant/Markdown.jsx";
 import { AssistantProvider } from "../platform/assistant/assistantStore.jsx";
+import CommandPalette from "../platform/CommandPalette.jsx";
 import TopBar from "../platform/TopBar.jsx";
 import { workspaceHref } from "../platform/workspaceContext.js";
 import * as api from "../services/api.js";
+
+describe("<CommandPalette />", () => {
+  it("keeps what was typed when the pages' full text arrives", async () => {
+    let finish;
+    const load = vi.spyOn(docs, "loadAllRaw").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    try {
+      render(
+        <MemoryRouter>
+          <AssistantProvider>
+            <CommandPalette open onClose={() => {}} />
+          </AssistantProvider>
+        </MemoryRouter>,
+      );
+      const field = screen.getByRole("combobox", { name: "Search" });
+      fireEvent.change(field, { target: { value: "polarization" } });
+      await act(async () => finish([]));
+      expect(field).toHaveValue("polarization");
+      expect(load).toHaveBeenCalledOnce();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
 
 describe("<TopBar />", () => {
   it("marks the current workspace without an opening arrow and keeps global actions usable", () => {
@@ -56,6 +80,28 @@ describe("<TopBar />", () => {
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveClass("is-active");
   });
+
+  it("puts landing navigation and actions in the same menu and closes it on search", () => {
+    const onSearch = vi.fn();
+    const { container } = render(
+      <MemoryRouter>
+        <AssistantProvider>
+          <TopBar inWorkspace={false} onSearch={onSearch} />
+        </AssistantProvider>
+      </MemoryRouter>,
+    );
+    const toggle = screen.getByRole("button", { name: "Site menu" });
+    const panel = container.querySelector(`#${toggle.getAttribute("aria-controls")}`);
+    expect(panel).toHaveAttribute("data-open", "false");
+    fireEvent.click(toggle);
+    expect(panel).toHaveAttribute("data-open", "true");
+    expect(within(panel).getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "Open Workspace" })).toHaveAttribute("href", "/workspace");
+    fireEvent.click(within(panel).getByRole("button", { name: "Search documentation" }));
+    expect(onSearch).toHaveBeenCalledOnce();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
 });
 
 describe("docs navigation", () => {
@@ -85,7 +131,7 @@ describe("docs navigation", () => {
     }
   });
 
-  it("finds neighbours for the pager", () => {
+  it("finds neighbors for the pager", () => {
     const found = findPage("science", "polarization");
     expect(found.prev.slug).toBe("how-sar-works");
     expect(found.next.slug).toBe("interferometry");

@@ -3,7 +3,7 @@
 // Matches DB_LO / DB_HI in scripts/build_landchange.py.
 export const DB_RANGE = [-30, 5];
 export const NODATA = 255;
-// Colour limit (dB) and smoothing radius (pixels) of the change map.
+// Color limit (dB) and smoothing radius (pixels) of the change map.
 export const CHANGE_LIMIT_DB = 6;
 export const BLUR_RADIUS = 2;
 // A pixel counts as "changed" past this many dB.
@@ -190,6 +190,8 @@ export const STATUS_LABEL = {
   visible: "Clearly visible",
   likely: "Likely: verify",
   not_visible: "Nothing visible yet",
+  // Found and written by NISAR Watch (docs/AUTOMATION.md); no person has checked it.
+  auto: "Auto-detected, not reviewed",
 };
 
 /** The pass a gallery place is pictured by: its suggested "after" date, else its last. */
