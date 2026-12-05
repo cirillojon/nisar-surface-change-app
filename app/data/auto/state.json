@@ -2,7 +2,7 @@
  "_note": "NISAR Watch cursor: granules processed per target, and event targets. Written by python -m pipeline.",
  "targets": {
   "auto-mayon": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "104_D_082",
    "processed": {
     "NISAR_L2_PR_GCOV_023_104_D_082_4005_DHDH_A_20260621T101615_20260621T101650_P05023_N_F_J_001": "ok",
@@ -77,7 +77,7 @@
    ]
   },
   "auto-fournaise": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "041_A_167",
    "processed": {
     "NISAR_L2_PR_GCOV_034_041_A_167_4005_DHDH_A_20261027T021156_20261027T021213_P05036_N_P_J_001": "ok",
@@ -87,7 +87,7 @@
    "candidates": []
   },
   "auto-nishinoshima": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "089_D_075",
    "processed": {
     "NISAR_L2_PR_GCOV_024_089_D_075_2005_DHDH_A_20260702T091402_20260702T091438_P05023_N_F_J_001": "ok",
@@ -101,62 +101,72 @@
     "NISAR_L2_PR_GCOV_033_089_D_075_2005_DHDH_A_20261018T091408_20261018T091435_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_089_D_075_2005_DHDH_A_20261030T091408_20261030T091417_P05036_N_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_089_D_075_2005_DHDH_A_20261111T091409_20261111T091418_P05036_N_P_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_089_D_075_2005_DHDH_A_20261123T091410_20261123T091419_P05036_N_P_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_089_D_075_2005_DHDH_A_20261123T091410_20261123T091419_P05036_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_089_D_075_2005_DHDH_A_20260620T091411_20260620T091439_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
      "kind": "step",
      "metric": "hh_db",
-     "start": "2026-08-19",
-     "end": "2026-08-31",
+     "start": "2026-06-20",
+     "end": "2026-07-02",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 2.4)",
-     "score": 2.4
+     "reason": "within the series' own noise (z = 3.1)",
+     "score": 3.13
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-07-02",
+     "start": "2026-06-20",
      "end": "2026-11-23",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.18)",
-     "score": 1.49
+     "reason": "a straight line explains too little of the series (R² = 0.36)",
+     "score": 2.49
     },
     {
      "kind": "step",
      "metric": "hv_db",
-     "start": "2026-08-19",
-     "end": "2026-08-31",
-     "status": "rejected",
-     "reason": "within the series' own noise (z = 2.1)",
-     "score": 2.07
-    },
-    {
-     "kind": "trend",
-     "metric": "hv_db",
-     "start": "2026-07-02",
-     "end": "2026-11-23",
-     "status": "rejected",
-     "reason": "total change 0.72 dB is under 1.5",
-     "score": 1.01
-    },
-    {
-     "kind": "step",
-     "metric": "water_pct",
-     "start": "2026-08-19",
-     "end": "2026-08-31",
+     "start": "2026-06-20",
+     "end": "2026-07-02",
      "status": "rejected",
      "reason": "within the series' own noise (z = 2.3)",
      "score": 2.32
     },
     {
      "kind": "trend",
-     "metric": "water_pct",
-     "start": "2026-07-02",
+     "metric": "hv_db",
+     "start": "2026-06-20",
      "end": "2026-11-23",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.17)",
-     "score": 1.41
+     "reason": "total change 0.44 dB is under 1.5",
+     "score": 0.46
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-08-19",
+     "end": "2026-08-31",
+     "status": "rejected",
+     "reason": "within the series' own noise (z = 2.2)",
+     "score": 2.24
+    },
+    {
+     "kind": "trend",
+     "metric": "water_pct",
+     "start": "2026-06-20",
+     "end": "2026-11-23",
+     "status": "rejected",
+     "reason": "a straight line explains too little of the series (R² = 0.32)",
+     "score": 2.29
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-06-20",
+     "end": "2026-07-02",
+     "status": "accepted",
+     "reason": null,
+     "score": 14.0
     },
     {
      "kind": "patch",
@@ -165,7 +175,7 @@
      "end": "2026-08-19",
      "status": "rejected",
      "reason": "only 4% of the patch still differed on 2026-08-31: a passing change",
-     "score": 15.57
+     "score": 12.27
     },
     {
      "kind": "patch",
@@ -174,7 +184,7 @@
      "end": "2026-08-31",
      "status": "accepted",
      "reason": null,
-     "score": 22.5
+     "score": 17.79
     },
     {
      "kind": "patch",
@@ -183,12 +193,12 @@
      "end": "2026-09-24",
      "status": "rejected",
      "reason": "only 20% of the patch still differed on 2026-10-06: a passing change",
-     "score": 7.9
+     "score": 6.15
     }
    ]
   },
   "auto-home-reef": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "058_D_098",
    "processed": {
     "NISAR_L2_PR_GCOV_024_058_D_098_2005_DHDH_A_20260630T055029_20260630T055104_P05023_N_F_J_001": "ok",
@@ -202,7 +212,8 @@
     "NISAR_L2_PR_GCOV_033_058_D_098_2005_SHSH_M_20261016T055026_20261016T055101_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_058_D_098_2005_DHDH_A_20261028T055027_20261028T055101_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_058_D_098_2005_SHSH_A_20261109T055027_20261109T055102_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_058_D_098_2005_DHDH_A_20261121T055028_20261121T055102_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_058_D_098_2005_DHDH_A_20261121T055028_20261121T055102_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_058_D_098_2005_SHSH_M_20260618T055030_20260618T055104_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -211,8 +222,8 @@
      "start": "2026-08-17",
      "end": "2026-08-29",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 3.4)",
-     "score": 3.39
+     "reason": "within the series' own noise (z = 2.0)",
+     "score": 1.96
     },
     {
      "kind": "step",
@@ -229,8 +240,8 @@
      "start": "2026-08-17",
      "end": "2026-08-29",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 3.0)",
-     "score": 3.01
+     "reason": "within the series' own noise (z = 1.9)",
+     "score": 1.87
     },
     {
      "kind": "patch",
@@ -244,7 +255,7 @@
    ]
   },
   "auto-sakurajima": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "003_D_073",
    "processed": {
     "NISAR_L2_PR_GCOV_025_003_D_073_4005_DHDH_A_20260708T100252_20260708T100306_P05023_N_P_J_001": "ok",
@@ -258,62 +269,72 @@
     "NISAR_L2_PR_GCOV_034_003_D_073_4005_DHDH_A_20261024T100250_20261024T100305_P05036_N_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_003_D_073_4005_DHDH_A_20261105T100251_20261105T100306_P05036_N_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_036_003_D_073_4005_DHDH_A_20261117T100251_20261117T100306_P05036_N_P_J_001": "ok",
-    "NISAR_L2_PR_GCOV_037_003_D_073_4005_DHDH_A_20261129T100252_20261129T100307_P05036_N_P_J_001": "ok"
+    "NISAR_L2_PR_GCOV_037_003_D_073_4005_DHDH_A_20261129T100252_20261129T100307_P05036_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_024_003_D_073_4005_DHDH_A_20260626T100253_20260626T100307_P05023_N_P_J_001": "ok"
    },
    "candidates": [
     {
      "kind": "step",
      "metric": "hh_db",
-     "start": "2026-07-08",
-     "end": "2026-08-13",
-     "status": "accepted",
-     "reason": null,
-     "score": 16.1
+     "start": "2026-06-26",
+     "end": "2026-07-08",
+     "status": "rejected",
+     "reason": "did not hold on the next pass (2026-08-13)",
+     "score": 15.03
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-07-08",
+     "start": "2026-06-26",
      "end": "2026-11-29",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.44)",
-     "score": 2.64
+     "reason": "a straight line explains too little of the series (R² = 0.26)",
+     "score": 1.88
     },
     {
      "kind": "step",
      "metric": "hv_db",
-     "start": "2026-07-08",
-     "end": "2026-08-13",
-     "status": "accepted",
-     "reason": null,
-     "score": 16.48
+     "start": "2026-06-26",
+     "end": "2026-07-08",
+     "status": "rejected",
+     "reason": "did not hold on the next pass (2026-08-13)",
+     "score": 15.07
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-07-08",
+     "start": "2026-06-26",
      "end": "2026-11-29",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.43)",
-     "score": 2.61
+     "reason": "a straight line explains too little of the series (R² = 0.22)",
+     "score": 1.69
     },
     {
      "kind": "step",
      "metric": "water_pct",
-     "start": "2026-07-08",
-     "end": "2026-08-13",
+     "start": "2026-06-26",
+     "end": "2026-07-08",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 2.8)",
-     "score": 2.84
+     "reason": "within the series' own noise (z = 3.6)",
+     "score": 3.59
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-07-08",
+     "start": "2026-06-26",
      "end": "2026-11-29",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.37)",
-     "score": 2.28
+     "reason": "a straight line explains too little of the series (R² = 0.22)",
+     "score": 1.67
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-06-26",
+     "end": "2026-07-08",
+     "status": "rejected",
+     "reason": "41% of the area changed: an area-wide change (season, soil moisture or snow), not a place",
+     "score": 198.57
     },
     {
      "kind": "patch",
@@ -322,12 +343,12 @@
      "end": "2026-08-13",
      "status": "rejected",
      "reason": "40% of the area changed: an area-wide change (season, soil moisture or snow), not a place",
-     "score": 205.5
+     "score": 196.43
     }
    ]
   },
   "auto-merapi": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "154_A_174",
    "processed": {
     "NISAR_L2_PR_GCOV_024_154_A_174_4005_DHDH_A_20260706T222242_20260706T222317_P05023_N_F_J_001": "ok",
@@ -341,7 +362,8 @@
     "NISAR_L2_PR_GCOV_033_154_A_174_4005_DHDH_A_20261022T222239_20261022T222314_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_154_A_174_4005_DHDH_A_20261103T222240_20261103T222314_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_154_A_174_4005_DHDH_A_20261115T222240_20261115T222315_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_154_A_174_4005_DHDH_A_20261127T222241_20261127T222315_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_154_A_174_4005_DHDH_A_20261127T222241_20261127T222315_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_154_A_174_4005_DHDH_A_20260624T222243_20260624T222317_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -351,16 +373,16 @@
      "end": "2026-11-03",
      "status": "rejected",
      "reason": "largest step 1.06 dB is under 1.5",
-     "score": 3.87
+     "score": 3.9
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-07-06",
+     "start": "2026-06-24",
      "end": "2026-11-27",
      "status": "rejected",
-     "reason": "total change 0.16 dB is under 1.5",
-     "score": 0.43
+     "reason": "total change 0.48 dB is under 1.5",
+     "score": 1.3
     },
     {
      "kind": "step",
@@ -369,16 +391,16 @@
      "end": "2026-11-03",
      "status": "rejected",
      "reason": "largest step 0.79 dB is under 1.5",
-     "score": 2.93
+     "score": 2.97
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-07-06",
+     "start": "2026-06-24",
      "end": "2026-11-27",
      "status": "rejected",
-     "reason": "total change 0.03 dB is under 1.5",
-     "score": 0.11
+     "reason": "total change 0.17 dB is under 1.5",
+     "score": 0.62
     },
     {
      "kind": "step",
@@ -392,16 +414,16 @@
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-07-06",
+     "start": "2026-06-24",
      "end": "2026-11-27",
      "status": "rejected",
-     "reason": "total change 0.05 % is under 5",
-     "score": 0.36
+     "reason": "total change 0.10 % is under 5",
+     "score": 0.8
     }
    ]
   },
   "auto-fuego": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "062_A_009",
    "processed": {
     "NISAR_L2_PR_GCOV_024_062_A_009_4005_DHDH_A_20260630T113935_20260630T114010_P05023_N_F_J_001": "ok",
@@ -415,7 +437,8 @@
     "NISAR_L2_PR_GCOV_033_062_A_009_4005_DHDH_A_20261016T113933_20261016T114007_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_062_A_009_4005_DHDH_A_20261028T113933_20261028T114007_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_062_A_009_4005_DHDH_A_20261109T113933_20261109T114008_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_062_A_009_4005_DHDH_A_20261121T113934_20261121T114008_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_062_A_009_4005_DHDH_A_20261121T113934_20261121T114008_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_062_A_009_4005_DHDH_A_20260618T113936_20260618T114011_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -425,16 +448,16 @@
      "end": "2026-10-28",
      "status": "rejected",
      "reason": "largest step 1.21 dB is under 1.5",
-     "score": 3.5
+     "score": 2.63
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-06-30",
+     "start": "2026-06-18",
      "end": "2026-11-21",
      "status": "rejected",
-     "reason": "total change 0.29 dB is under 1.5",
-     "score": 0.55
+     "reason": "total change 0.34 dB is under 1.5",
+     "score": 0.71
     },
     {
      "kind": "step",
@@ -443,16 +466,16 @@
      "end": "2026-10-28",
      "status": "rejected",
      "reason": "largest step 0.89 dB is under 1.5",
-     "score": 2.52
+     "score": 2.2
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-06-30",
+     "start": "2026-06-18",
      "end": "2026-11-21",
      "status": "rejected",
-     "reason": "total change 0.09 dB is under 1.5",
-     "score": 0.22
+     "reason": "total change 0.13 dB is under 1.5",
+     "score": 0.36
     },
     {
      "kind": "step",
@@ -461,21 +484,21 @@
      "end": "2026-08-17",
      "status": "rejected",
      "reason": "largest step 2.60 % is under 5",
-     "score": 2.23
+     "score": 2.45
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-06-30",
+     "start": "2026-06-18",
      "end": "2026-11-21",
      "status": "rejected",
-     "reason": "total change 0.19 % is under 5",
-     "score": 0.19
+     "reason": "total change 0.27 % is under 5",
+     "score": 0.3
     }
    ]
   },
   "auto-popocatepetl": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "019_A_011",
    "processed": {
     "NISAR_L2_PR_GCOV_025_019_A_011_4005_DHDH_A_20260709T120540_20260709T120615_P05023_N_F_J_001": "ok",
@@ -489,7 +512,19 @@
     "NISAR_L2_PR_GCOV_034_019_A_011_4005_DHDH_A_20261025T120538_20261025T120613_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_019_A_011_4005_DHDH_A_20261106T120539_20261106T120613_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_036_019_A_011_4005_DHDH_A_20261118T120539_20261118T120614_P05036_N_F_J_002": "ok",
-    "NISAR_L2_PR_GCOV_037_019_A_011_4005_DHDH_A_20261130T120540_20261130T120614_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_037_019_A_011_4005_DHDH_A_20261130T120540_20261130T120614_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_013_019_A_011_4005_DHDH_A_20260215T120544_20260215T120618_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_014_019_A_011_4005_DHDH_A_20260227T120544_20260227T120618_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_015_019_A_011_4005_DHDH_A_20260311T120544_20260311T120619_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_016_019_A_011_4005_DHDH_A_20260323T120544_20260323T120619_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_017_019_A_011_4005_DHDH_A_20260404T120545_20260404T120619_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_018_019_A_011_4005_DHDH_A_20260416T120544_20260416T120619_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_019_019_A_011_4005_DHDH_A_20260428T120544_20260428T120619_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_020_019_A_011_4005_DHDH_A_20260510T120543_20260510T120618_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_021_019_A_011_4005_DHDH_A_20260522T120543_20260522T120617_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_022_019_A_011_4005_DHDH_A_20260603T120542_20260603T120617_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_019_A_011_4005_DHDH_A_20260615T120541_20260615T120616_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_024_019_A_011_4005_DHDH_A_20260627T120541_20260627T120615_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -499,16 +534,16 @@
      "end": "2026-08-14",
      "status": "rejected",
      "reason": "largest step 1.28 dB is under 1.5",
-     "score": 1.72
+     "score": 1.95
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-07-09",
+     "start": "2026-02-15",
      "end": "2026-11-30",
      "status": "rejected",
-     "reason": "total change 0.95 dB is under 1.5",
-     "score": 1.68
+     "reason": "total change 1.17 dB is under 1.5",
+     "score": 2.29
     },
     {
      "kind": "step",
@@ -517,39 +552,39 @@
      "end": "2026-09-19",
      "status": "rejected",
      "reason": "largest step 1.26 dB is under 1.5",
-     "score": 1.34
+     "score": 2.4
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-07-09",
+     "start": "2026-02-15",
      "end": "2026-11-30",
      "status": "rejected",
-     "reason": "total change 0.76 dB is under 1.5",
-     "score": 1.56
+     "reason": "total change 1.23 dB is under 1.5",
+     "score": 2.7
     },
     {
      "kind": "step",
      "metric": "water_pct",
-     "start": "2026-10-25",
-     "end": "2026-11-06",
+     "start": "2026-03-11",
+     "end": "2026-03-23",
      "status": "rejected",
-     "reason": "largest step 0.20 % is under 5",
-     "score": 0.2
+     "reason": "largest step 0.30 % is under 5",
+     "score": 0.3
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-07-09",
+     "start": "2026-02-15",
      "end": "2026-11-30",
      "status": "rejected",
-     "reason": "total change 0.13 % is under 5",
-     "score": 1.39
+     "reason": "total change 0.37 % is under 5",
+     "score": 3.35
     }
    ]
   },
   "auto-reykjanes": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "082_D_056",
    "processed": {
     "NISAR_L2_PR_GCOV_024_082_D_056_4005_DHDH_A_20260701T212401_20260701T212427_P05023_N_P_J_001": "ok",
@@ -563,62 +598,137 @@
     "NISAR_L2_PR_GCOV_033_082_D_056_4005_DHDH_A_20261017T212358_20261017T212425_P05023_N_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_082_D_056_4005_DHDH_A_20261029T212358_20261029T212425_P05036_N_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_082_D_056_4005_DHDH_A_20261110T212359_20261110T212426_P05036_N_P_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_082_D_056_4005_DHDH_A_20261122T212400_20261122T212426_P05036_N_P_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_082_D_056_4005_DHDH_A_20261122T212400_20261122T212426_P05036_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_010_082_D_056_4005_DHDH_A_20260114T212402_20260114T212429_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_011_082_D_056_4005_DHDH_A_20260126T212403_20260126T212430_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_012_082_D_056_4005_DHDH_A_20260207T212403_20260207T212430_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_013_082_D_056_4005_DHDH_A_20260219T212404_20260219T212431_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_015_082_D_056_4005_DHDH_A_20260315T212405_20260315T212431_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_017_082_D_056_4005_DHDH_A_20260408T212405_20260408T212431_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_018_082_D_056_4005_DHDH_A_20260420T212405_20260420T212431_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_019_082_D_056_4005_DHDH_A_20260502T212404_20260502T212430_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_020_082_D_056_4005_DHDH_A_20260514T212404_20260514T212430_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_021_082_D_056_4005_DHDH_A_20260526T212403_20260526T212429_P05023_F_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_022_082_D_056_4005_DHDH_A_20260607T212402_20260607T212432_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_082_D_056_4005_DHDH_A_20260619T212402_20260619T212431_P05023_N_F_J_002": "ok"
    },
    "candidates": [
     {
      "kind": "step",
      "metric": "hh_db",
-     "start": "2026-10-05",
-     "end": "2026-10-17",
+     "start": "2026-02-19",
+     "end": "2026-03-15",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 2.0)",
-     "score": 1.96
+     "reason": "within the series' own noise (z = 2.5)",
+     "score": 2.48
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-07-01",
+     "start": "2026-01-14",
      "end": "2026-11-22",
      "status": "rejected",
-     "reason": "total change 1.33 dB is under 1.5",
-     "score": 2.59
+     "reason": "a straight line explains too little of the series (R² = 0.50)",
+     "score": 4.69
     },
     {
      "kind": "step",
      "metric": "hv_db",
-     "start": "2026-10-05",
-     "end": "2026-10-17",
+     "start": "2026-02-19",
+     "end": "2026-03-15",
      "status": "rejected",
-     "reason": "largest step 1.31 dB is under 1.5",
-     "score": 2.01
+     "reason": "within the series' own noise (z = 1.9)",
+     "score": 1.89
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-07-01",
+     "start": "2026-01-14",
      "end": "2026-11-22",
      "status": "rejected",
-     "reason": "total change 0.16 dB is under 1.5",
-     "score": 0.32
+     "reason": "a straight line explains too little of the series (R² = 0.38)",
+     "score": 3.68
     },
     {
      "kind": "step",
      "metric": "water_pct",
-     "start": "2026-10-05",
-     "end": "2026-10-17",
+     "start": "2026-06-19",
+     "end": "2026-07-01",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 3.2)",
-     "score": 3.19
+     "reason": "within the series' own noise (z = 4.2)",
+     "score": 4.25
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-07-01",
+     "start": "2026-01-14",
      "end": "2026-11-22",
      "status": "rejected",
-     "reason": "total change 2.02 % is under 5",
-     "score": 1.14
+     "reason": "total change 4.94 % is under 5",
+     "score": 1.88
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-01-26",
+     "end": "2026-02-07",
+     "status": "rejected",
+     "reason": "only 2% of the patch still differed on 2026-02-19: a passing change",
+     "score": 101.8
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-02-07",
+     "end": "2026-02-19",
+     "status": "accepted",
+     "reason": null,
+     "score": 71.8
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-02-19",
+     "end": "2026-03-15",
+     "status": "accepted",
+     "reason": null,
+     "score": 7.2
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-04-08",
+     "end": "2026-04-20",
+     "status": "rejected",
+     "reason": "only 0% of the patch still differed on 2026-05-02: a passing change",
+     "score": 148.4
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-04-20",
+     "end": "2026-05-02",
+     "status": "accepted",
+     "reason": null,
+     "score": 122.0
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-06-07",
+     "end": "2026-06-19",
+     "status": "rejected",
+     "reason": "only 0% of the patch still differed on 2026-07-01: a passing change",
+     "score": 375.4
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2026-06-19",
+     "end": "2026-07-01",
+     "status": "accepted",
+     "reason": null,
+     "score": 610.6
     },
     {
      "kind": "patch",
@@ -632,7 +742,7 @@
    ]
   },
   "auto-palm-jebel-ali": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "056_A_014",
    "processed": {
     "NISAR_L2_PR_GCOV_024_056_A_014_4005_DHDH_A_20260630T014305_20260630T014335_P05023_N_F_J_001": "ok",
@@ -646,7 +756,8 @@
     "NISAR_L2_PR_GCOV_033_056_A_014_4005_DHDH_A_20261016T014302_20261016T014333_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_056_A_014_4005_DHDH_A_20261028T014300_20261028T014333_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_056_A_014_4005_DHDH_A_20261109T014301_20261109T014334_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_056_A_014_4005_DHDH_A_20261121T014301_20261121T014334_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_056_A_014_4005_DHDH_A_20261121T014301_20261121T014334_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_056_A_014_4005_DHDH_A_20260618T014305_20260618T014336_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -656,34 +767,34 @@
      "end": "2026-11-09",
      "status": "rejected",
      "reason": "a one-pass spike on 2026-10-28: the passes either side agree",
-     "score": 15.0
+     "score": 11.36
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-06-30",
+     "start": "2026-06-18",
      "end": "2026-11-21",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.08)",
-     "score": 0.96
+     "reason": "a straight line explains too little of the series (R² = 0.05)",
+     "score": 0.78
     },
     {
      "kind": "step",
      "metric": "hv_db",
-     "start": "2026-10-16",
-     "end": "2026-10-28",
-     "status": "rejected",
-     "reason": "did not hold on the next pass (2026-11-09)",
-     "score": 17.85
+     "start": "2026-06-18",
+     "end": "2026-06-30",
+     "status": "accepted",
+     "reason": null,
+     "score": 19.2
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-06-30",
+     "start": "2026-06-18",
      "end": "2026-11-21",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.06)",
-     "score": 0.78
+     "reason": "a straight line explains too little of the series (R² = 0.05)",
+     "score": 0.75
     },
     {
      "kind": "step",
@@ -691,17 +802,17 @@
      "start": "2026-10-28",
      "end": "2026-11-09",
      "status": "rejected",
-     "reason": "a one-pass spike on 2026-10-28: the passes either side agree",
-     "score": 6.24
+     "reason": "within the series' own noise (z = 4.6)",
+     "score": 4.59
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-06-30",
+     "start": "2026-06-18",
      "end": "2026-11-21",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.05)",
-     "score": 0.75
+     "reason": "total change 4.22 % is under 5",
+     "score": 0.33
     },
     {
      "kind": "patch",
@@ -710,7 +821,7 @@
      "end": "2026-10-28",
      "status": "rejected",
      "reason": "only 0% of the patch still differed on 2026-11-09: a passing change",
-     "score": 21.09
+     "score": 23.33
     },
     {
      "kind": "patch",
@@ -719,12 +830,12 @@
      "end": "2026-11-09",
      "status": "accepted",
      "reason": null,
-     "score": 24.23
+     "score": 26.79
     }
    ]
   },
   "auto-great-salt-lake": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "048_A_022",
    "processed": {
     "NISAR_L2_PR_GCOV_024_048_A_022_4005_DHDH_A_20260629T122830_20260629T122904_P05023_N_F_J_001": "ok",
@@ -738,7 +849,8 @@
     "NISAR_L2_PR_GCOV_033_048_A_022_4005_DHDH_A_20261015T122827_20261015T122902_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_048_A_022_4005_DHDH_A_20261027T122827_20261027T122902_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_048_A_022_4005_DHDH_A_20261108T122828_20261108T122903_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_048_A_022_4005_DHDH_A_20261120T122828_20261120T122903_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_048_A_022_4005_DHDH_A_20261120T122828_20261120T122903_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_048_A_022_4005_DHDH_A_20260617T122830_20260617T122905_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -747,17 +859,17 @@
      "start": "2026-11-08",
      "end": "2026-11-20",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 2.9)",
-     "score": 2.94
+     "reason": "within the series' own noise (z = 2.6)",
+     "score": 2.57
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-06-29",
+     "start": "2026-06-17",
      "end": "2026-11-20",
      "status": "rejected",
-     "reason": "total change 1.21 dB is under 1.5",
-     "score": 0.85
+     "reason": "total change 1.46 dB is under 1.5",
+     "score": 1.12
     },
     {
      "kind": "step",
@@ -766,16 +878,16 @@
      "end": "2026-11-20",
      "status": "rejected",
      "reason": "largest step 1.14 dB is under 1.5",
-     "score": 2.23
+     "score": 1.94
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-06-29",
+     "start": "2026-06-17",
      "end": "2026-11-20",
      "status": "rejected",
-     "reason": "total change 0.19 dB is under 1.5",
-     "score": 0.54
+     "reason": "total change 0.23 dB is under 1.5",
+     "score": 0.7
     },
     {
      "kind": "step",
@@ -784,16 +896,16 @@
      "end": "2026-11-20",
      "status": "pending",
      "reason": "pending: waiting for the next pass to check the change holds",
-     "score": 11.61
+     "score": 8.94
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-06-29",
+     "start": "2026-06-17",
      "end": "2026-11-20",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.19)",
-     "score": 1.52
+     "reason": "a straight line explains too little of the series (R² = 0.20)",
+     "score": 1.67
     },
     {
      "kind": "patch",
@@ -802,12 +914,12 @@
      "end": "2026-11-20",
      "status": "pending",
      "reason": "pending: waiting for the next pass to check the change holds",
-     "score": 407.09
+     "score": 302.93
     }
    ]
   },
   "auto-poyang": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "090_D_074",
    "processed": {
     "NISAR_L2_PR_GCOV_024_090_D_074_2005_DHDH_A_20260702T105323_20260702T105358_P05023_N_F_J_001": "ok",
@@ -821,12 +933,31 @@
     "NISAR_L2_PR_GCOV_033_090_D_074_2005_DHDH_A_20261018T105320_20261018T105355_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_090_D_074_2005_DHDH_A_20261030T105321_20261030T105355_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_090_D_074_2005_DHDH_A_20261111T105321_20261111T105356_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_090_D_074_2005_DHDH_A_20261123T105322_20261123T105356_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_090_D_074_2005_DHDH_A_20261123T105322_20261123T105356_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_090_D_074_2005_DHDH_A_20260620T105324_20260620T105358_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
      "kind": "step",
      "metric": "hh_db",
+     "start": "2026-07-14",
+     "end": "2026-07-26",
+     "status": "accepted",
+     "reason": null,
+     "score": 5.2
+    },
+    {
+     "kind": "trend",
+     "metric": "hh_db",
+     "start": "2026-06-20",
+     "end": "2026-11-23",
+     "status": "rejected",
+     "reason": "a straight line explains too little of the series (R² = 0.29)",
+     "score": 2.11
+    },
+    {
+     "kind": "step",
+     "metric": "hv_db",
      "start": "2026-07-14",
      "end": "2026-07-26",
      "status": "rejected",
@@ -835,62 +966,35 @@
     },
     {
      "kind": "trend",
-     "metric": "hh_db",
-     "start": "2026-07-02",
+     "metric": "hv_db",
+     "start": "2026-06-20",
+     "end": "2026-11-23",
+     "status": "rejected",
+     "reason": "total change 0.80 dB is under 1.5",
+     "score": 0.82
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-07-14",
+     "end": "2026-07-26",
+     "status": "accepted",
+     "reason": null,
+     "score": 6.3
+    },
+    {
+     "kind": "trend",
+     "metric": "water_pct",
+     "start": "2026-06-20",
      "end": "2026-11-23",
      "status": "rejected",
      "reason": "a straight line explains too little of the series (R² = 0.17)",
-     "score": 1.43
-    },
-    {
-     "kind": "step",
-     "metric": "hv_db",
-     "start": "2026-07-14",
-     "end": "2026-07-26",
-     "status": "rejected",
-     "reason": "within the series' own noise (z = 3.5)",
-     "score": 3.54
-    },
-    {
-     "kind": "trend",
-     "metric": "hv_db",
-     "start": "2026-07-02",
-     "end": "2026-11-23",
-     "status": "rejected",
-     "reason": "total change 0.11 dB is under 1.5",
-     "score": 0.11
-    },
-    {
-     "kind": "step",
-     "metric": "water_pct",
-     "start": "2026-07-14",
-     "end": "2026-07-26",
-     "status": "accepted",
-     "reason": null,
-     "score": 5.6
-    },
-    {
-     "kind": "trend",
-     "metric": "water_pct",
-     "start": "2026-07-02",
-     "end": "2026-11-23",
-     "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.06)",
-     "score": 0.83
-    },
-    {
-     "kind": "patch",
-     "metric": "hh_db",
-     "start": "2026-07-14",
-     "end": "2026-07-26",
-     "status": "accepted",
-     "reason": null,
-     "score": 11.98
+     "score": 1.52
     }
    ]
   },
   "auto-manchar": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "092_D_075",
    "processed": {
     "NISAR_L2_PR_GCOV_024_092_D_075_4005_DHDH_A_20260702T141343_20260702T141417_P05023_N_F_J_001": "ok",
@@ -904,7 +1008,8 @@
     "NISAR_L2_PR_GCOV_033_092_D_075_2005_QPDH_A_20261018T141340_20261018T141415_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_092_D_075_4005_DHDH_A_20261030T141340_20261030T141415_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_092_D_075_2005_QPDH_A_20261111T141341_20261111T141415_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_092_D_075_4005_DHDH_A_20261123T141341_20261123T141416_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_092_D_075_4005_DHDH_A_20261123T141341_20261123T141416_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_092_D_075_2005_QPDH_A_20260620T141344_20260620T141418_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -914,7 +1019,7 @@
      "end": "2026-10-06",
      "status": "rejected",
      "reason": "largest step 0.73 dB is under 1.5",
-     "score": 3.03
+     "score": 2.93
     },
     {
      "kind": "step",
@@ -923,7 +1028,7 @@
      "end": "2026-11-23",
      "status": "rejected",
      "reason": "largest step 0.89 dB is under 1.5",
-     "score": 1.19
+     "score": 0.95
     },
     {
      "kind": "step",
@@ -931,13 +1036,13 @@
      "start": "2026-09-24",
      "end": "2026-10-06",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 1.9)",
-     "score": 1.87
+     "reason": "within the series' own noise (z = 2.2)",
+     "score": 2.18
     }
    ]
   },
   "auto-lake-chad": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "094_D_082",
    "processed": {
     "NISAR_L2_PR_GCOV_024_094_D_082_4005_DHDH_A_20260702T173724_20260702T173758_P05023_N_F_J_001": "ok",
@@ -951,7 +1056,8 @@
     "NISAR_L2_PR_GCOV_033_094_D_082_4005_DHDH_A_20261018T173721_20261018T173755_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_094_D_082_4005_DHDH_A_20261030T173721_20261030T173756_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_094_D_082_4005_DHDH_A_20261111T173722_20261111T173756_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_094_D_082_4005_DHDH_A_20261123T173722_20261123T173757_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_094_D_082_4005_DHDH_A_20261123T173722_20261123T173757_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_023_094_D_082_4005_DHDH_A_20260620T173724_20260620T173759_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -961,16 +1067,16 @@
      "end": "2026-07-26",
      "status": "rejected",
      "reason": "largest step 0.65 dB is under 1.5",
-     "score": 2.15
+     "score": 2.1
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-07-02",
+     "start": "2026-06-20",
      "end": "2026-11-23",
      "status": "rejected",
-     "reason": "total change 0.20 dB is under 1.5",
-     "score": 1.04
+     "reason": "total change 0.16 dB is under 1.5",
+     "score": 0.88
     },
     {
      "kind": "step",
@@ -979,16 +1085,16 @@
      "end": "2026-07-14",
      "status": "rejected",
      "reason": "largest step 0.39 dB is under 1.5",
-     "score": 1.6
+     "score": 1.67
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-07-02",
+     "start": "2026-06-20",
      "end": "2026-11-23",
      "status": "rejected",
-     "reason": "total change 0.38 dB is under 1.5",
-     "score": 2.59
+     "reason": "total change 0.37 dB is under 1.5",
+     "score": 2.75
     },
     {
      "kind": "step",
@@ -996,44 +1102,128 @@
      "start": "2026-07-02",
      "end": "2026-07-14",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 1.9)",
-     "score": 1.91
+     "reason": "within the series' own noise (z = 1.8)",
+     "score": 1.79
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-07-02",
+     "start": "2026-06-20",
      "end": "2026-11-23",
      "status": "rejected",
-     "reason": "total change 4.57 % is under 5",
-     "score": 1.92
+     "reason": "total change 2.97 % is under 5",
+     "score": 1.21
     }
    ]
   },
   "auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
+   "last_checked": "2026-12-05T06:04:05+00:00",
    "frame": "055_D_073",
    "processed": {
     "NISAR_L2_PR_GCOV_035_055_D_073_4005_DHDH_A_20261109T003649_20261109T003725_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_055_D_073_4005_DHDH_A_20261121T003649_20261121T003726_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_055_D_073_4005_DHDH_A_20261121T003649_20261121T003726_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_033_055_D_073_4005_DHDH_A_20261016T003648_20261016T003724_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_055_D_073_4005_DHDH_A_20261028T003648_20261028T003724_P05036_N_F_J_001": "ok"
    },
    "candidates": []
   },
   "auto-wildfire-wildfire-in-australia-1034210-2026-12": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
-   "frame": "046_D_097"
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "046_D_097",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_046_D_097_2005_DHDH_A_20261015T095116_20261015T095150_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_046_D_097_2005_DHDH_A_20261027T095116_20261027T095151_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_046_D_097_2005_DHDH_A_20261108T095117_20261108T095151_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_046_D_097_2005_DHDH_A_20261120T095117_20261120T095152_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
   },
   "auto-wildfire-prescribed-fire-ruby-springs-rx-harney": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
-   "frame": "042_D_067"
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "042_D_067",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_042_D_067_4005_DHDH_A_20261015T025457_20261015T025532_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_042_D_067_4005_DHDH_A_20261027T025457_20261027T025527_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_042_D_067_4005_DHDH_A_20261108T025458_20261108T025533_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_042_D_067_4005_DHDH_A_20261120T025458_20261120T025528_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
   },
   "auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
-   "frame": "062_A_016"
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "062_A_016",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_062_A_016_4005_DHDH_A_20261016T114324_20261016T114402_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_062_A_016_4005_DHDH_A_20261028T114328_20261028T114402_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_062_A_016_4005_DHDH_A_20261109T114325_20261109T114403_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_062_A_016_4005_DHDH_A_20261121T114329_20261121T114403_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
   },
   "auto-wildfire-wildfire-in-australia-1034197-2026-11": {
-   "last_checked": "2026-12-04T17:03:05+00:00",
-   "frame": "081_A_170"
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "081_A_170",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_081_A_170_2005_DHDH_A_20261017T204852_20261017T204926_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_081_A_170_2005_DHDH_A_20261029T204852_20261029T204927_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_081_A_170_2005_DHDH_A_20261110T204853_20261110T204927_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_081_A_170_2005_DHDH_A_20261122T204853_20261122T204928_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
+  },
+  "auto-wildfire-wildfire-in-australia-1034213-2026-12": {
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "074_D_098",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_074_D_098_2005_DHDH_A_20261017T082835_20261017T082910_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_074_D_098_2005_DHDH_A_20261029T082835_20261029T082910_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_074_D_098_2005_DHDH_A_20261110T082836_20261110T082910_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_074_D_098_2005_DHDH_A_20261122T082836_20261122T082911_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
+  },
+  "auto-wildfire-wildfire-in-australia-1034218-2026-12": {
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "081_A_167",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_081_A_167_2005_DHDH_A_20261017T204711_20261017T204746_P05023_N_F_J_001": "skipped: only 45% of the window imaged",
+    "NISAR_L2_PR_GCOV_034_081_A_167_2005_DHDH_A_20261029T204712_20261029T204746_P05036_N_F_J_001": "skipped: only 45% of the window imaged",
+    "NISAR_L2_PR_GCOV_035_081_A_167_2005_DHDH_A_20261110T204712_20261110T204747_P05036_N_F_J_001": "skipped: only 45% of the window imaged",
+    "NISAR_L2_PR_GCOV_036_081_A_167_2005_DHDH_A_20261122T204713_20261122T204747_P05036_N_F_J_001": "skipped: only 46% of the window imaged"
+   }
+  },
+  "auto-wildfire-wildfire-in-australia-1034225-2026-12": {
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "095_A_169",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_095_A_169_2005_DHDH_A_20261018T200641_20261018T200716_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_095_A_169_2005_DHDH_A_20261030T200642_20261030T200716_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_095_A_169_2005_DHDH_A_20261111T200642_20261111T200717_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_095_A_169_2005_DHDH_A_20261123T200643_20261123T200717_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
+  },
+  "auto-wildfire-wildfire-in-nigeria-1034226-2026-12": {
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "087_A_008",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_087_A_008_4005_DHDH_A_20261018T051604_20261018T051640_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_087_A_008_4005_DHDH_A_20261030T051604_20261030T051645_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_087_A_008_4005_DHDH_A_20261111T051605_20261111T051641_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_087_A_008_4005_DHDH_A_20261123T051606_20261123T051642_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
+  },
+  "auto-wildfire-wildfire-in-australia-1034198-2026-11": {
+   "last_checked": "2026-12-05T06:04:05+00:00",
+   "frame": "161_D_096",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_161_D_096_2005_DHDH_A_20261023T091725_20261023T091759_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_161_D_096_2005_DHDH_A_20261104T091725_20261104T091759_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_161_D_096_2005_DHDH_A_20261116T091725_20261116T091800_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_161_D_096_2005_DHDH_A_20261128T091726_20261128T091800_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
   }
  },
  "events": [
@@ -1140,6 +1330,111 @@
     "date": "2026-11-30",
     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034197",
     "magnitude": 6937.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034213-2026-12",
+   "name": "Wildfire in Australia 1034213",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 145.6998,
+   "lat": -18.7703,
+   "half_km": 10,
+   "start": "2026-10-15",
+   "expires": "2027-01-31",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26871",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034213",
+    "date": "2026-12-02",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034213",
+    "magnitude": 9509.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034218-2026-12",
+   "name": "Wildfire in Australia 1034218",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 134.8273,
+   "lat": -20.4165,
+   "half_km": 10,
+   "start": "2026-10-14",
+   "expires": "2027-01-30",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26872",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034218",
+    "date": "2026-12-01",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034218",
+    "magnitude": 7804.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034225-2026-12",
+   "name": "Wildfire in Australia 1034225",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 144.5386,
+   "lat": -16.4003,
+   "half_km": 10,
+   "start": "2026-10-14",
+   "expires": "2027-01-30",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26873",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034225",
+    "date": "2026-12-01",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034225",
+    "magnitude": 8084.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-nigeria-1034226-2026-12",
+   "name": "Wildfire in Nigeria 1034226",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 4.9791,
+   "lat": 11.813,
+   "half_km": 10,
+   "start": "2026-10-14",
+   "expires": "2027-01-30",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26874",
+    "source": "NASA EONET",
+    "title": "Wildfire in Nigeria 1034226",
+    "date": "2026-12-01",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034226",
+    "magnitude": 6154.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034198-2026-11",
+   "name": "Wildfire in Australia 1034198",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 133.574,
+   "lat": -14.7121,
+   "half_km": 10,
+   "start": "2026-10-13",
+   "expires": "2027-01-29",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26838",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034198",
+    "date": "2026-11-30",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034198",
+    "magnitude": 8074.0
    }
   }
  ]
