@@ -1,6 +1,6 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit.",
- "generated_at": "2026-12-04T17:20:28+00:00",
+ "generated_at": "2026-12-06T06:10:06+00:00",
  "sites": [
   {
    "slug": "auto-fournaise",
@@ -99,6 +99,21 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-06-18",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_062_A_009_4005_DHDH_A_20260618T113936_20260618T114011_P05023_N_F_J_001",
+     "image": "auto/auto-fuego/2026-06-18.webp",
+     "hh": "auto/auto-fuego/2026-06-18.hh.png",
+     "stats": {
+      "hh_db": -8.16,
+      "water_pct": 3.6,
+      "hv_db": -13.43
+     }
+    },
     {
      "date": "2026-06-30",
      "quality": "provisional",
@@ -278,6 +293,21 @@
       "water_pct": 3.3,
       "hv_db": -13.63
      }
+    },
+    {
+     "date": "2026-12-03",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_037_062_A_009_4005_DHDH_A_20261203T113935_20261203T114009_P05036_N_F_J_001",
+     "image": "auto/auto-fuego/2026-12-03.webp",
+     "hh": "auto/auto-fuego/2026-12-03.hh.png",
+     "stats": {
+      "hh_db": -9.46,
+      "water_pct": 5.9,
+      "hv_db": -14.26
+     }
     }
    ]
   },
@@ -306,6 +336,21 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-06-17",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 97.3,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_048_A_022_4005_DHDH_A_20260617T122830_20260617T122905_P05023_N_F_J_001",
+     "image": "auto/auto-great-salt-lake/2026-06-17.webp",
+     "hh": "auto/auto-great-salt-lake/2026-06-17.hh.png",
+     "stats": {
+      "hh_db": -23.58,
+      "water_pct": 93.7,
+      "hv_db": -24.61
+     }
+    },
     {
      "date": "2026-06-29",
      "quality": "provisional",
@@ -514,6 +559,20 @@
    },
    "passes": [
     {
+     "date": "2026-06-18",
+     "quality": "provisional",
+     "polarizations": "HH",
+     "valid_pct": 100.0,
+     "mode": "2005_SHSH",
+     "granule": "NISAR_L2_PR_GCOV_023_058_D_098_2005_SHSH_M_20260618T055030_20260618T055104_P05023_N_F_J_001",
+     "image": "auto/auto-home-reef/2026-06-18.webp",
+     "hh": "auto/auto-home-reef/2026-06-18.hh.png",
+     "stats": {
+      "hh_db": -18.99,
+      "water_pct": 72.1
+     }
+    },
+    {
      "date": "2026-06-30",
      "quality": "provisional",
      "polarizations": "HH+HV",
@@ -715,6 +774,21 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-06-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_094_D_082_4005_DHDH_A_20260620T173724_20260620T173759_P05023_N_F_J_001",
+     "image": "auto/auto-lake-chad/2026-06-20.webp",
+     "hh": "auto/auto-lake-chad/2026-06-20.hh.png",
+     "stats": {
+      "hh_db": -11.43,
+      "water_pct": 24.2,
+      "hv_db": -17.86
+     }
+    },
     {
      "date": "2026-07-02",
      "quality": "provisional",
@@ -922,6 +996,21 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-06-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_QPDH",
+     "granule": "NISAR_L2_PR_GCOV_023_092_D_075_2005_QPDH_A_20260620T141344_20260620T141418_P05023_N_F_J_001",
+     "image": "auto/auto-manchar/2026-06-20.webp",
+     "hh": "auto/auto-manchar/2026-06-20.hh.png",
+     "stats": {
+      "hh_db": -16.16,
+      "water_pct": 34.0,
+      "hv_db": -22.06
+     }
+    },
     {
      "date": "2026-07-02",
      "quality": "provisional",
@@ -1352,6 +1441,21 @@
    },
    "passes": [
     {
+     "date": "2026-06-24",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 99.7,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_154_A_174_4005_DHDH_A_20260624T222243_20260624T222317_P05023_N_F_J_001",
+     "image": "auto/auto-merapi/2026-06-24.webp",
+     "hh": "auto/auto-merapi/2026-06-24.hh.png",
+     "stats": {
+      "hh_db": -6.74,
+      "water_pct": 0.4,
+      "hv_db": -12.81
+     }
+    },
+    {
      "date": "2026-07-06",
      "quality": "provisional",
      "polarizations": "HH+HV",
@@ -1558,6 +1662,21 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-06-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_089_D_075_2005_DHDH_A_20260620T091411_20260620T091439_P05023_N_F_J_001",
+     "image": "auto/auto-nishinoshima/2026-06-20.webp",
+     "hh": "auto/auto-nishinoshima/2026-06-20.hh.png",
+     "stats": {
+      "hh_db": -27.51,
+      "water_pct": 92.6,
+      "hv_db": -29.19
+     }
+    },
     {
      "date": "2026-07-02",
      "quality": "provisional",
@@ -1766,6 +1885,21 @@
    },
    "passes": [
     {
+     "date": "2026-06-18",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_056_A_014_4005_DHDH_A_20260618T014305_20260618T014336_P05023_N_F_J_001",
+     "image": "auto/auto-palm-jebel-ali/2026-06-18.webp",
+     "hh": "auto/auto-palm-jebel-ali/2026-06-18.hh.png",
+     "stats": {
+      "hh_db": -16.26,
+      "water_pct": 29.5,
+      "hv_db": -13.17
+     }
+    },
+    {
      "date": "2026-06-30",
      "quality": "provisional",
      "polarizations": "HH+HV",
@@ -1972,6 +2106,186 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-02-15",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_013_019_A_011_4005_DHDH_A_20260215T120544_20260215T120618_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-02-15.webp",
+     "hh": "auto/auto-popocatepetl/2026-02-15.hh.png",
+     "stats": {
+      "hh_db": -7.92,
+      "water_pct": 0.7,
+      "hv_db": -14.07
+     }
+    },
+    {
+     "date": "2026-02-27",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_014_019_A_011_4005_DHDH_A_20260227T120544_20260227T120618_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-02-27.webp",
+     "hh": "auto/auto-popocatepetl/2026-02-27.hh.png",
+     "stats": {
+      "hh_db": -8.1,
+      "water_pct": 0.8,
+      "hv_db": -14.22
+     }
+    },
+    {
+     "date": "2026-03-11",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_015_019_A_011_4005_DHDH_A_20260311T120544_20260311T120619_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-03-11.webp",
+     "hh": "auto/auto-popocatepetl/2026-03-11.hh.png",
+     "stats": {
+      "hh_db": -7.68,
+      "water_pct": 0.7,
+      "hv_db": -13.88
+     }
+    },
+    {
+     "date": "2026-03-23",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_016_019_A_011_4005_DHDH_A_20260323T120544_20260323T120619_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-03-23.webp",
+     "hh": "auto/auto-popocatepetl/2026-03-23.hh.png",
+     "stats": {
+      "hh_db": -7.04,
+      "water_pct": 0.4,
+      "hv_db": -13.59
+     }
+    },
+    {
+     "date": "2026-04-04",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_017_019_A_011_4005_DHDH_A_20260404T120545_20260404T120619_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-04-04.webp",
+     "hh": "auto/auto-popocatepetl/2026-04-04.hh.png",
+     "stats": {
+      "hh_db": -6.46,
+      "water_pct": 0.3,
+      "hv_db": -12.89
+     }
+    },
+    {
+     "date": "2026-04-16",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_018_019_A_011_4005_DHDH_A_20260416T120544_20260416T120619_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-04-16.webp",
+     "hh": "auto/auto-popocatepetl/2026-04-16.hh.png",
+     "stats": {
+      "hh_db": -6.18,
+      "water_pct": 0.3,
+      "hv_db": -12.68
+     }
+    },
+    {
+     "date": "2026-04-28",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_019_019_A_011_4005_DHDH_A_20260428T120544_20260428T120619_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-04-28.webp",
+     "hh": "auto/auto-popocatepetl/2026-04-28.hh.png",
+     "stats": {
+      "hh_db": -6.25,
+      "water_pct": 0.2,
+      "hv_db": -12.8
+     }
+    },
+    {
+     "date": "2026-05-10",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_020_019_A_011_4005_DHDH_A_20260510T120543_20260510T120618_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-05-10.webp",
+     "hh": "auto/auto-popocatepetl/2026-05-10.hh.png",
+     "stats": {
+      "hh_db": -5.62,
+      "water_pct": 0.2,
+      "hv_db": -11.91
+     }
+    },
+    {
+     "date": "2026-05-22",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_021_019_A_011_4005_DHDH_A_20260522T120543_20260522T120617_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-05-22.webp",
+     "hh": "auto/auto-popocatepetl/2026-05-22.hh.png",
+     "stats": {
+      "hh_db": -5.81,
+      "water_pct": 0.2,
+      "hv_db": -12.31
+     }
+    },
+    {
+     "date": "2026-06-03",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_022_019_A_011_4005_DHDH_A_20260603T120542_20260603T120617_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-06-03.webp",
+     "hh": "auto/auto-popocatepetl/2026-06-03.hh.png",
+     "stats": {
+      "hh_db": -5.54,
+      "water_pct": 0.2,
+      "hv_db": -11.75
+     }
+    },
+    {
+     "date": "2026-06-15",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_019_A_011_4005_DHDH_A_20260615T120541_20260615T120616_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-06-15.webp",
+     "hh": "auto/auto-popocatepetl/2026-06-15.hh.png",
+     "stats": {
+      "hh_db": -6.03,
+      "water_pct": 0.2,
+      "hv_db": -12.54
+     }
+    },
+    {
+     "date": "2026-06-27",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_024_019_A_011_4005_DHDH_A_20260627T120541_20260627T120615_P05023_N_F_J_001",
+     "image": "auto/auto-popocatepetl/2026-06-27.webp",
+     "hh": "auto/auto-popocatepetl/2026-06-27.hh.png",
+     "stats": {
+      "hh_db": -5.65,
+      "water_pct": 0.1,
+      "hv_db": -12.05
+     }
+    },
     {
      "date": "2026-07-09",
      "quality": "provisional",
@@ -2180,6 +2494,21 @@
    },
    "passes": [
     {
+     "date": "2026-06-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 61.7,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_090_D_074_2005_DHDH_A_20260620T105324_20260620T105358_P05023_N_F_J_001",
+     "image": "auto/auto-poyang/2026-06-20.webp",
+     "hh": "auto/auto-poyang/2026-06-20.hh.png",
+     "stats": {
+      "hh_db": -19.39,
+      "water_pct": 62.6,
+      "hv_db": -26.11
+     }
+    },
+    {
      "date": "2026-07-02",
      "quality": "provisional",
      "polarizations": "HH+HV",
@@ -2386,6 +2715,186 @@
     "event": null
    },
    "passes": [
+    {
+     "date": "2026-01-14",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_010_082_D_056_4005_DHDH_A_20260114T212402_20260114T212429_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-01-14.webp",
+     "hh": "auto/auto-reykjanes/2026-01-14.hh.png",
+     "stats": {
+      "hh_db": -12.48,
+      "water_pct": 8.5,
+      "hv_db": -22.12
+     }
+    },
+    {
+     "date": "2026-01-26",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_011_082_D_056_4005_DHDH_A_20260126T212403_20260126T212430_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-01-26.webp",
+     "hh": "auto/auto-reykjanes/2026-01-26.hh.png",
+     "stats": {
+      "hh_db": -11.26,
+      "water_pct": 5.6,
+      "hv_db": -20.86
+     }
+    },
+    {
+     "date": "2026-02-07",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_012_082_D_056_4005_DHDH_A_20260207T212403_20260207T212430_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-02-07.webp",
+     "hh": "auto/auto-reykjanes/2026-02-07.hh.png",
+     "stats": {
+      "hh_db": -10.99,
+      "water_pct": 12.2,
+      "hv_db": -21.13
+     }
+    },
+    {
+     "date": "2026-02-19",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_013_082_D_056_4005_DHDH_A_20260219T212404_20260219T212431_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-02-19.webp",
+     "hh": "auto/auto-reykjanes/2026-02-19.hh.png",
+     "stats": {
+      "hh_db": -12.62,
+      "water_pct": 9.9,
+      "hv_db": -22.53
+     }
+    },
+    {
+     "date": "2026-03-15",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_015_082_D_056_4005_DHDH_A_20260315T212405_20260315T212431_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-03-15.webp",
+     "hh": "auto/auto-reykjanes/2026-03-15.hh.png",
+     "stats": {
+      "hh_db": -10.88,
+      "water_pct": 6.1,
+      "hv_db": -20.85
+     }
+    },
+    {
+     "date": "2026-04-08",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_017_082_D_056_4005_DHDH_A_20260408T212405_20260408T212431_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-04-08.webp",
+     "hh": "auto/auto-reykjanes/2026-04-08.hh.png",
+     "stats": {
+      "hh_db": -10.25,
+      "water_pct": 4.2,
+      "hv_db": -19.67
+     }
+    },
+    {
+     "date": "2026-04-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_018_082_D_056_4005_DHDH_A_20260420T212405_20260420T212431_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-04-20.webp",
+     "hh": "auto/auto-reykjanes/2026-04-20.hh.png",
+     "stats": {
+      "hh_db": -11.24,
+      "water_pct": 14.3,
+      "hv_db": -20.74
+     }
+    },
+    {
+     "date": "2026-05-02",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_019_082_D_056_4005_DHDH_A_20260502T212404_20260502T212430_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-05-02.webp",
+     "hh": "auto/auto-reykjanes/2026-05-02.hh.png",
+     "stats": {
+      "hh_db": -11.1,
+      "water_pct": 5.7,
+      "hv_db": -20.26
+     }
+    },
+    {
+     "date": "2026-05-14",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_020_082_D_056_4005_DHDH_A_20260514T212404_20260514T212430_P05023_N_P_J_001",
+     "image": "auto/auto-reykjanes/2026-05-14.webp",
+     "hh": "auto/auto-reykjanes/2026-05-14.hh.png",
+     "stats": {
+      "hh_db": -11.42,
+      "water_pct": 8.1,
+      "hv_db": -20.31
+     }
+    },
+    {
+     "date": "2026-05-26",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_021_082_D_056_4005_DHDH_A_20260526T212403_20260526T212429_P05023_F_P_J_001",
+     "image": "auto/auto-reykjanes/2026-05-26.webp",
+     "hh": "auto/auto-reykjanes/2026-05-26.hh.png",
+     "stats": {
+      "hh_db": -11.76,
+      "water_pct": 6.8,
+      "hv_db": -19.66
+     }
+    },
+    {
+     "date": "2026-06-07",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_022_082_D_056_4005_DHDH_A_20260607T212402_20260607T212432_P05023_N_F_J_001",
+     "image": "auto/auto-reykjanes/2026-06-07.webp",
+     "hh": "auto/auto-reykjanes/2026-06-07.hh.png",
+     "stats": {
+      "hh_db": -11.49,
+      "water_pct": 8.7,
+      "hv_db": -20.15
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_023_082_D_056_4005_DHDH_A_20260619T212402_20260619T212431_P05023_N_F_J_002",
+     "image": "auto/auto-reykjanes/2026-06-19.webp",
+     "hh": "auto/auto-reykjanes/2026-06-19.hh.png",
+     "stats": {
+      "hh_db": -11.84,
+      "water_pct": 21.3,
+      "hv_db": -20.38
+     }
+    },
     {
      "date": "2026-07-01",
      "quality": "provisional",
@@ -2594,6 +3103,21 @@
    },
    "passes": [
     {
+     "date": "2026-06-26",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_024_003_D_073_4005_DHDH_A_20260626T100253_20260626T100307_P05023_N_P_J_001",
+     "image": "auto/auto-sakurajima/2026-06-26.webp",
+     "hh": "auto/auto-sakurajima/2026-06-26.hh.png",
+     "stats": {
+      "hh_db": -8.54,
+      "water_pct": 8.4,
+      "hv_db": -13.57
+     }
+    },
+    {
      "date": "2026-07-08",
      "quality": "provisional",
      "polarizations": "HH+HV",
@@ -2796,7 +3320,83 @@
      "magnitude": 1297.0
     }
    },
-   "passes": []
+   "passes": [
+    {
+     "date": "2026-10-16",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_062_A_016_4005_DHDH_A_20261016T114324_20261016T114402_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-10-16.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-10-16.hh.png",
+     "stats": {
+      "hh_db": -13.71,
+      "water_pct": 18.1,
+      "hv_db": -21.04
+     }
+    },
+    {
+     "date": "2026-10-28",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_062_A_016_4005_DHDH_A_20261028T114328_20261028T114402_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-10-28.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-10-28.hh.png",
+     "stats": {
+      "hh_db": -14.31,
+      "water_pct": 21.2,
+      "hv_db": -21.5
+     }
+    },
+    {
+     "date": "2026-11-09",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_062_A_016_4005_DHDH_A_20261109T114325_20261109T114403_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-11-09.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-11-09.hh.png",
+     "stats": {
+      "hh_db": -14.86,
+      "water_pct": 22.8,
+      "hv_db": -22.13
+     }
+    },
+    {
+     "date": "2026-11-21",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_062_A_016_4005_DHDH_A_20261121T114329_20261121T114403_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-11-21.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-11-21.hh.png",
+     "stats": {
+      "hh_db": -12.74,
+      "water_pct": 18.3,
+      "hv_db": -20.97
+     }
+    },
+    {
+     "date": "2026-12-03",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_037_062_A_016_4005_DHDH_A_20261203T114326_20261203T114404_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-12-03.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang/2026-12-03.hh.png",
+     "stats": {
+      "hh_db": -12.83,
+      "water_pct": 12.9,
+      "hv_db": -20.7
+     }
+    }
+   ]
   },
   {
    "slug": "auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es",
@@ -2835,6 +3435,36 @@
     }
    },
    "passes": [
+    {
+     "date": "2026-10-16",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_055_D_073_4005_DHDH_A_20261016T003648_20261016T003724_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es/2026-10-16.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es/2026-10-16.hh.png",
+     "stats": {
+      "hh_db": -4.18,
+      "water_pct": 0.1,
+      "hv_db": -10.27
+     }
+    },
+    {
+     "date": "2026-10-28",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_055_D_073_4005_DHDH_A_20261028T003648_20261028T003724_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es/2026-10-28.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es/2026-10-28.hh.png",
+     "stats": {
+      "hh_db": -5.17,
+      "water_pct": 0.2,
+      "hv_db": -10.93
+     }
+    },
     {
      "date": "2026-11-09",
      "quality": "validated",
@@ -2903,7 +3533,68 @@
      "magnitude": 747.0
     }
    },
-   "passes": []
+   "passes": [
+    {
+     "date": "2026-10-15",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_042_D_067_4005_DHDH_A_20261015T025457_20261015T025532_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-10-15.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-10-15.hh.png",
+     "stats": {
+      "hh_db": -14.95,
+      "water_pct": 23.2,
+      "hv_db": -23.05
+     }
+    },
+    {
+     "date": "2026-10-27",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_042_D_067_4005_DHDH_A_20261027T025457_20261027T025527_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-10-27.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-10-27.hh.png",
+     "stats": {
+      "hh_db": -11.65,
+      "water_pct": 4.7,
+      "hv_db": -20.7
+     }
+    },
+    {
+     "date": "2026-11-08",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_042_D_067_4005_DHDH_A_20261108T025458_20261108T025533_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-11-08.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-11-08.hh.png",
+     "stats": {
+      "hh_db": -12.68,
+      "water_pct": 9.8,
+      "hv_db": -21.5
+     }
+    },
+    {
+     "date": "2026-11-20",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_042_D_067_4005_DHDH_A_20261120T025458_20261120T025528_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-11-20.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-11-20.hh.png",
+     "stats": {
+      "hh_db": -10.68,
+      "water_pct": 1.5,
+      "hv_db": -19.1
+     }
+    }
+   ]
   },
   {
    "slug": "auto-wildfire-wildfire-in-australia-1034197-2026-11",
@@ -2941,7 +3632,68 @@
      "magnitude": 6937.0
     }
    },
-   "passes": []
+   "passes": [
+    {
+     "date": "2026-10-17",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_081_A_170_2005_DHDH_A_20261017T204852_20261017T204926_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-10-17.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-10-17.hh.png",
+     "stats": {
+      "hh_db": -10.37,
+      "water_pct": 1.2,
+      "hv_db": -17.09
+     }
+    },
+    {
+     "date": "2026-10-29",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_081_A_170_2005_DHDH_A_20261029T204852_20261029T204927_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-10-29.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-10-29.hh.png",
+     "stats": {
+      "hh_db": -9.0,
+      "water_pct": 0.3,
+      "hv_db": -16.58
+     }
+    },
+    {
+     "date": "2026-11-10",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_081_A_170_2005_DHDH_A_20261110T204853_20261110T204927_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-11-10.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-11-10.hh.png",
+     "stats": {
+      "hh_db": -9.86,
+      "water_pct": 0.7,
+      "hv_db": -16.87
+     }
+    },
+    {
+     "date": "2026-11-22",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_081_A_170_2005_DHDH_A_20261122T204853_20261122T204928_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-11-22.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034197-2026-11/2026-11-22.hh.png",
+     "stats": {
+      "hh_db": -10.17,
+      "water_pct": 0.9,
+      "hv_db": -17.15
+     }
+    }
+   ]
   },
   {
    "slug": "auto-wildfire-wildfire-in-australia-1034210-2026-12",
@@ -2979,7 +3731,500 @@
      "magnitude": 5370.0
     }
    },
+   "passes": [
+    {
+     "date": "2026-10-15",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_046_D_097_2005_DHDH_A_20261015T095116_20261015T095150_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-10-15.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-10-15.hh.png",
+     "stats": {
+      "hh_db": -10.97,
+      "water_pct": 2.1,
+      "hv_db": -17.28
+     }
+    },
+    {
+     "date": "2026-10-27",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_046_D_097_2005_DHDH_A_20261027T095116_20261027T095151_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-10-27.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-10-27.hh.png",
+     "stats": {
+      "hh_db": -11.13,
+      "water_pct": 2.5,
+      "hv_db": -17.57
+     }
+    },
+    {
+     "date": "2026-11-08",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_046_D_097_2005_DHDH_A_20261108T095117_20261108T095151_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-11-08.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-11-08.hh.png",
+     "stats": {
+      "hh_db": -10.66,
+      "water_pct": 1.6,
+      "hv_db": -18.06
+     }
+    },
+    {
+     "date": "2026-11-20",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_046_D_097_2005_DHDH_A_20261120T095117_20261120T095152_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-11-20.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-11-20.hh.png",
+     "stats": {
+      "hh_db": -11.31,
+      "water_pct": 2.3,
+      "hv_db": -16.66
+     }
+    }
+   ]
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034213-2026-12",
+   "name": "Wildfire in Australia 1034213",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "status": "watching",
+   "lon": 145.6998,
+   "lat": -18.7703,
+   "bbox": [
+    145.60492,
+    -18.86074,
+    145.79468,
+    -18.67986
+   ],
+   "pixel_m": 67,
+   "frame": "074_D_098",
+   "story": "Watched for change by NISAR Watch.",
+   "look_for": "The change map between the story's two passes (in the Layer menu).",
+   "sources": [
+    {
+     "label": "NASA EONET: Wildfire in Australia 1034213",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034213"
+    }
+   ],
+   "watch": {
+    "origin": "event",
+    "event": {
+     "id": "eonet:EONET_26871",
+     "source": "NASA EONET",
+     "title": "Wildfire in Australia 1034213",
+     "date": "2026-12-02",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034213",
+     "magnitude": 9509.0
+    }
+   },
+   "passes": [
+    {
+     "date": "2026-10-17",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_074_D_098_2005_DHDH_A_20261017T082835_20261017T082910_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-10-17.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-10-17.hh.png",
+     "stats": {
+      "hh_db": -8.69,
+      "water_pct": 0.7,
+      "hv_db": -15.1
+     }
+    },
+    {
+     "date": "2026-10-29",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_074_D_098_2005_DHDH_A_20261029T082835_20261029T082910_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-10-29.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-10-29.hh.png",
+     "stats": {
+      "hh_db": -9.22,
+      "water_pct": 0.8,
+      "hv_db": -15.49
+     }
+    },
+    {
+     "date": "2026-11-10",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_074_D_098_2005_DHDH_A_20261110T082836_20261110T082910_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-11-10.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-11-10.hh.png",
+     "stats": {
+      "hh_db": -9.52,
+      "water_pct": 1.0,
+      "hv_db": -15.14
+     }
+    },
+    {
+     "date": "2026-11-22",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_074_D_098_2005_DHDH_A_20261122T082836_20261122T082911_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-11-22.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034213-2026-12/2026-11-22.hh.png",
+     "stats": {
+      "hh_db": -8.61,
+      "water_pct": 0.4,
+      "hv_db": -14.61
+     }
+    }
+   ]
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034218-2026-12",
+   "name": "Wildfire in Australia 1034218",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "status": "watching",
+   "lon": 134.8273,
+   "lat": -20.4165,
+   "bbox": [
+    134.73145,
+    -20.50694,
+    134.92315,
+    -20.32606
+   ],
+   "pixel_m": 67,
+   "frame": "081_A_167",
+   "story": "Watched for change by NISAR Watch.",
+   "look_for": "The change map between the story's two passes (in the Layer menu).",
+   "sources": [
+    {
+     "label": "NASA EONET: Wildfire in Australia 1034218",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034218"
+    }
+   ],
+   "watch": {
+    "origin": "event",
+    "event": {
+     "id": "eonet:EONET_26872",
+     "source": "NASA EONET",
+     "title": "Wildfire in Australia 1034218",
+     "date": "2026-12-01",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034218",
+     "magnitude": 7804.0
+    }
+   },
    "passes": []
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034241-2026-12",
+   "name": "Wildfire in Australia 1034241",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "status": "watching",
+   "lon": 123.6424,
+   "lat": -19.5384,
+   "bbox": [
+    123.54708,
+    -19.62884,
+    123.73772,
+    -19.44796
+   ],
+   "pixel_m": 67,
+   "frame": "147_D_098",
+   "story": "Watched for change by NISAR Watch.",
+   "look_for": "The change map between the story's two passes (in the Layer menu).",
+   "sources": [
+    {
+     "label": "NASA EONET: Wildfire in Australia 1034241",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034241"
+    }
+   ],
+   "watch": {
+    "origin": "event",
+    "event": {
+     "id": "eonet:EONET_26898",
+     "source": "NASA EONET",
+     "title": "Wildfire in Australia 1034241",
+     "date": "2026-12-03",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034241",
+     "magnitude": 19556.0
+    }
+   },
+   "passes": [
+    {
+     "date": "2026-10-22",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_147_D_098_2005_DHDH_A_20261022T100009_20261022T100043_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-10-22.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-10-22.hh.png",
+     "stats": {
+      "hh_db": -18.7,
+      "water_pct": 64.1,
+      "hv_db": -22.85
+     }
+    },
+    {
+     "date": "2026-11-03",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_147_D_098_2005_DHDH_A_20261103T100009_20261103T100044_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-11-03.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-11-03.hh.png",
+     "stats": {
+      "hh_db": -18.98,
+      "water_pct": 69.0,
+      "hv_db": -22.86
+     }
+    },
+    {
+     "date": "2026-11-15",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_147_D_098_2005_DHDH_A_20261115T100010_20261115T100044_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-11-15.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-11-15.hh.png",
+     "stats": {
+      "hh_db": -19.31,
+      "water_pct": 74.1,
+      "hv_db": -22.27
+     }
+    },
+    {
+     "date": "2026-11-27",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_147_D_098_2005_DHDH_A_20261127T100010_20261127T100045_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-11-27.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034241-2026-12/2026-11-27.hh.png",
+     "stats": {
+      "hh_db": -19.03,
+      "water_pct": 69.7,
+      "hv_db": -22.76
+     }
+    }
+   ]
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034246-2026-12",
+   "name": "Wildfire in Australia 1034246",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "status": "watching",
+   "lon": 127.4829,
+   "lat": -17.7359,
+   "bbox": [
+    127.38859,
+    -17.82634,
+    127.57721,
+    -17.64546
+   ],
+   "pixel_m": 67,
+   "frame": "118_D_097",
+   "story": "Watched for change by NISAR Watch.",
+   "look_for": "The change map between the story's two passes (in the Layer menu).",
+   "sources": [
+    {
+     "label": "NASA EONET: Wildfire in Australia 1034246",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034246"
+    }
+   ],
+   "watch": {
+    "origin": "event",
+    "event": {
+     "id": "eonet:EONET_26899",
+     "source": "NASA EONET",
+     "title": "Wildfire in Australia 1034246",
+     "date": "2026-12-02",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034246",
+     "magnitude": 5415.0
+    }
+   },
+   "passes": [
+    {
+     "date": "2026-10-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_118_D_097_2005_DHDH_A_20261020T094256_20261020T094331_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-10-20.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-10-20.hh.png",
+     "stats": {
+      "hh_db": -12.07,
+      "water_pct": 3.1,
+      "hv_db": -19.04
+     }
+    },
+    {
+     "date": "2026-11-01",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_034_118_D_097_2005_DHDH_A_20261101T094257_20261101T094331_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-11-01.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-11-01.hh.png",
+     "stats": {
+      "hh_db": -12.46,
+      "water_pct": 4.1,
+      "hv_db": -19.59
+     }
+    },
+    {
+     "date": "2026-11-13",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_118_D_097_2005_DHDH_A_20261113T094257_20261113T094332_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-11-13.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-11-13.hh.png",
+     "stats": {
+      "hh_db": -11.15,
+      "water_pct": 1.0,
+      "hv_db": -16.57
+     }
+    },
+    {
+     "date": "2026-11-25",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_036_118_D_097_2005_DHDH_A_20261125T094258_20261125T094332_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-11-25.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-11-25.hh.png",
+     "stats": {
+      "hh_db": -13.02,
+      "water_pct": 5.0,
+      "hv_db": -18.94
+     }
+    }
+   ]
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-south-sudan-1034238-2026-12",
+   "name": "Wildfire in South Sudan 1034238",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "status": "watching",
+   "lon": 32.6534,
+   "lat": 9.176,
+   "bbox": [
+    32.5624,
+    9.08556,
+    32.7444,
+    9.26644
+   ],
+   "pixel_m": 67,
+   "frame": "122_D_084",
+   "story": "Watched for change by NISAR Watch.",
+   "look_for": "The change map between the story's two passes (in the Layer menu).",
+   "sources": [
+    {
+     "label": "NASA EONET: Wildfire in South Sudan 1034238",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034238"
+    }
+   ],
+   "watch": {
+    "origin": "event",
+    "event": {
+     "id": "eonet:EONET_26896",
+     "source": "NASA EONET",
+     "title": "Wildfire in South Sudan 1034238",
+     "date": "2026-12-03",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034238",
+     "magnitude": 8122.0
+    }
+   },
+   "passes": [
+    {
+     "date": "2026-10-20",
+     "quality": "provisional",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_033_122_D_084_2005_DHDH_A_20261020T161514_20261020T161548_P05023_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-10-20.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-10-20.hh.png",
+     "stats": {
+      "hh_db": -11.66,
+      "water_pct": 0.5,
+      "hv_db": -19.92
+     }
+    },
+    {
+     "date": "2026-11-01",
+     "quality": "validated",
+     "polarizations": "HH",
+     "valid_pct": 100.0,
+     "mode": "2005_SHSH",
+     "granule": "NISAR_L2_PR_GCOV_034_122_D_084_2005_SHSH_A_20261101T161514_20261101T161548_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-11-01.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-11-01.hh.png",
+     "stats": {
+      "hh_db": -13.16,
+      "water_pct": 2.3
+     }
+    },
+    {
+     "date": "2026-11-13",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_035_122_D_084_2005_DHDH_A_20261113T161515_20261113T161549_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-11-13.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-11-13.hh.png",
+     "stats": {
+      "hh_db": -13.75,
+      "water_pct": 3.6,
+      "hv_db": -21.73
+     }
+    },
+    {
+     "date": "2026-11-25",
+     "quality": "validated",
+     "polarizations": "HH",
+     "valid_pct": 100.0,
+     "mode": "2005_SHSH",
+     "granule": "NISAR_L2_PR_GCOV_036_122_D_084_2005_SHSH_A_20261125T161515_20261125T161550_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-11-25.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-11-25.hh.png",
+     "stats": {
+      "hh_db": -14.26,
+      "water_pct": 4.9
+     }
+    }
+   ]
   }
  ]
 }
