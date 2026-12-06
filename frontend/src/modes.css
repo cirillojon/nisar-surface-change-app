@@ -137,6 +137,22 @@
   .app-body[data-map-selection="false"] .map-draw-tools {
     inset-block-start: calc(18px + var(--control-height));
   }
+  /* A narrow map: the tools fill the width beside the zoom buttons as one tidy bar, not a ragged card. */
+  .map-draw-tools {
+    inset-inline-end: 10px;
+    max-inline-size: none;
+  }
+  .map-draw-tools .place-search {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+  .map-draw-tools .map-draw-buttons {
+    flex: 1 1 100%;
+  }
+  .map-draw-tools .map-draw-buttons .map-action {
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }
 
 /* ── Sidebar tabs ── */
