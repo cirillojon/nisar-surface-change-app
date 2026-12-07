@@ -2,7 +2,7 @@
  "_note": "NISAR Watch cursor: granules processed per target, and event targets. Written by python -m pipeline.",
  "targets": {
   "auto-mayon": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "104_D_082",
    "processed": {
     "NISAR_L2_PR_GCOV_023_104_D_082_4005_DHDH_A_20260621T101615_20260621T101650_P05023_N_F_J_001": "ok",
@@ -77,7 +77,7 @@
    ]
   },
   "auto-fournaise": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "041_A_167",
    "processed": {
     "NISAR_L2_PR_GCOV_034_041_A_167_4005_DHDH_A_20261027T021156_20261027T021213_P05036_N_P_J_001": "ok",
@@ -87,7 +87,7 @@
    "candidates": []
   },
   "auto-nishinoshima": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "089_D_075",
    "processed": {
     "NISAR_L2_PR_GCOV_024_089_D_075_2005_DHDH_A_20260702T091402_20260702T091438_P05023_N_F_J_001": "ok",
@@ -198,7 +198,7 @@
    ]
   },
   "auto-home-reef": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "058_D_098",
    "processed": {
     "NISAR_L2_PR_GCOV_024_058_D_098_2005_DHDH_A_20260630T055029_20260630T055104_P05023_N_F_J_001": "ok",
@@ -255,7 +255,7 @@
    ]
   },
   "auto-sakurajima": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "003_D_073",
    "processed": {
     "NISAR_L2_PR_GCOV_025_003_D_073_4005_DHDH_A_20260708T100252_20260708T100306_P05023_N_P_J_001": "ok",
@@ -348,7 +348,7 @@
    ]
   },
   "auto-merapi": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "154_A_174",
    "processed": {
     "NISAR_L2_PR_GCOV_024_154_A_174_4005_DHDH_A_20260706T222242_20260706T222317_P05023_N_F_J_001": "ok",
@@ -423,7 +423,7 @@
    ]
   },
   "auto-fuego": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "062_A_009",
    "processed": {
     "NISAR_L2_PR_GCOV_024_062_A_009_4005_DHDH_A_20260630T113935_20260630T114010_P05023_N_F_J_001": "ok",
@@ -499,7 +499,7 @@
    ]
   },
   "auto-popocatepetl": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "019_A_011",
    "processed": {
     "NISAR_L2_PR_GCOV_025_019_A_011_4005_DHDH_A_20260709T120540_20260709T120615_P05023_N_F_J_001": "ok",
@@ -525,7 +525,16 @@
     "NISAR_L2_PR_GCOV_021_019_A_011_4005_DHDH_A_20260522T120543_20260522T120617_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_022_019_A_011_4005_DHDH_A_20260603T120542_20260603T120617_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_023_019_A_011_4005_DHDH_A_20260615T120541_20260615T120616_P05023_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_024_019_A_011_4005_DHDH_A_20260627T120541_20260627T120615_P05023_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_024_019_A_011_4005_DHDH_A_20260627T120541_20260627T120615_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_004_019_A_011_4005_DHDH_A_20251030T120539_20251030T120613_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_005_019_A_011_4005_DHDH_A_20251111T120539_20251111T120614_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_006_019_A_011_4005_DHDH_A_20251123T120540_20251123T120614_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_007_019_A_011_4005_DHDH_A_20251205T120540_20251205T120615_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_008_019_A_011_4005_DHDH_A_20251217T120541_20251217T120615_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_009_019_A_011_4005_DHDH_A_20251229T120541_20251229T120616_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_010_019_A_011_4005_DHDH_A_20260110T120542_20260110T120616_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_011_019_A_011_4005_DHDH_A_20260122T120542_20260122T120617_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_012_019_A_011_4005_DHDH_A_20260203T120543_20260203T120618_P05023_N_F_J_001": "ok"
    },
    "candidates": [
     {
@@ -535,16 +544,16 @@
      "end": "2026-08-14",
      "status": "rejected",
      "reason": "largest step 1.28 dB is under 1.5",
-     "score": 1.95
+     "score": 2.4
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-02-15",
+     "start": "2025-10-30",
      "end": "2026-11-30",
      "status": "rejected",
-     "reason": "total change 1.17 dB is under 1.5",
-     "score": 2.29
+     "reason": "a straight line explains too little of the series (R² = 0.42)",
+     "score": 4.74
     },
     {
      "kind": "step",
@@ -553,22 +562,22 @@
      "end": "2026-09-19",
      "status": "rejected",
      "reason": "largest step 1.26 dB is under 1.5",
-     "score": 2.4
+     "score": 2.07
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-02-15",
+     "start": "2025-10-30",
      "end": "2026-11-30",
      "status": "rejected",
-     "reason": "total change 1.23 dB is under 1.5",
-     "score": 2.7
+     "reason": "a straight line explains too little of the series (R² = 0.53)",
+     "score": 5.9
     },
     {
      "kind": "step",
      "metric": "water_pct",
-     "start": "2026-03-11",
-     "end": "2026-03-23",
+     "start": "2025-12-29",
+     "end": "2026-01-10",
      "status": "rejected",
      "reason": "largest step 0.30 % is under 5",
      "score": 0.3
@@ -576,16 +585,16 @@
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-02-15",
+     "start": "2025-10-30",
      "end": "2026-11-30",
      "status": "rejected",
-     "reason": "total change 0.37 % is under 5",
-     "score": 3.35
+     "reason": "total change 0.36 % is under 5",
+     "score": 3.71
     }
    ]
   },
   "auto-reykjanes": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "082_D_056",
    "processed": {
     "NISAR_L2_PR_GCOV_024_082_D_056_4005_DHDH_A_20260701T212401_20260701T212427_P05023_N_P_J_001": "ok",
@@ -611,44 +620,51 @@
     "NISAR_L2_PR_GCOV_020_082_D_056_4005_DHDH_A_20260514T212404_20260514T212430_P05023_N_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_021_082_D_056_4005_DHDH_A_20260526T212403_20260526T212429_P05023_F_P_J_001": "ok",
     "NISAR_L2_PR_GCOV_022_082_D_056_4005_DHDH_A_20260607T212402_20260607T212432_P05023_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_023_082_D_056_4005_DHDH_A_20260619T212402_20260619T212431_P05023_N_F_J_002": "ok"
+    "NISAR_L2_PR_GCOV_023_082_D_056_4005_DHDH_A_20260619T212402_20260619T212431_P05023_N_F_J_002": "ok",
+    "NISAR_L2_PR_GCOV_004_082_D_056_4005_DHDH_A_20251103T212359_20251103T212426_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_005_082_D_056_4005_DHDH_A_20251115T212359_20251115T212426_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_006_082_D_056_4005_DHDH_A_20251127T212400_20251127T212427_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_007_082_D_056_4005_DHDH_A_20251209T212400_20251209T212427_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_008_082_D_056_4005_DHDH_A_20251221T212401_20251221T212428_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_009_082_D_056_4005_DHDH_A_20260102T212401_20260102T212428_P05023_N_P_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_082_D_056_4005_DHDH_A_20261204T212400_20261204T212427_P05036_N_P_J_001": "ok"
    },
    "candidates": [
     {
      "kind": "step",
      "metric": "hh_db",
-     "start": "2026-02-19",
-     "end": "2026-03-15",
+     "start": "2025-12-21",
+     "end": "2026-01-02",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 2.5)",
-     "score": 2.48
+     "reason": "within the series' own noise (z = 2.7)",
+     "score": 2.75
     },
     {
      "kind": "trend",
      "metric": "hh_db",
-     "start": "2026-01-14",
-     "end": "2026-11-22",
+     "start": "2025-11-03",
+     "end": "2026-12-04",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.50)",
-     "score": 4.69
+     "reason": "total change 1.36 dB is under 1.5",
+     "score": 2.86
     },
     {
      "kind": "step",
      "metric": "hv_db",
-     "start": "2026-02-19",
-     "end": "2026-03-15",
+     "start": "2025-11-15",
+     "end": "2025-11-27",
      "status": "rejected",
-     "reason": "within the series' own noise (z = 1.9)",
-     "score": 1.89
+     "reason": "within the series' own noise (z = 2.1)",
+     "score": 2.07
     },
     {
      "kind": "trend",
      "metric": "hv_db",
-     "start": "2026-01-14",
-     "end": "2026-11-22",
+     "start": "2025-11-03",
+     "end": "2026-12-04",
      "status": "rejected",
-     "reason": "a straight line explains too little of the series (R² = 0.38)",
-     "score": 3.68
+     "reason": "total change 1.43 dB is under 1.5",
+     "score": 3.4
     },
     {
      "kind": "step",
@@ -657,16 +673,25 @@
      "end": "2026-07-01",
      "status": "rejected",
      "reason": "within the series' own noise (z = 4.2)",
-     "score": 4.25
+     "score": 4.22
     },
     {
      "kind": "trend",
      "metric": "water_pct",
-     "start": "2026-01-14",
-     "end": "2026-11-22",
+     "start": "2025-11-03",
+     "end": "2026-12-04",
      "status": "rejected",
-     "reason": "total change 4.94 % is under 5",
-     "score": 1.88
+     "reason": "total change 3.63 % is under 5",
+     "score": 1.67
+    },
+    {
+     "kind": "patch",
+     "metric": "hh_db",
+     "start": "2025-11-15",
+     "end": "2025-11-27",
+     "status": "accepted",
+     "reason": null,
+     "score": 14.0
     },
     {
      "kind": "patch",
@@ -743,7 +768,7 @@
    ]
   },
   "auto-palm-jebel-ali": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "056_A_014",
    "processed": {
     "NISAR_L2_PR_GCOV_024_056_A_014_4005_DHDH_A_20260630T014305_20260630T014335_P05023_N_F_J_001": "ok",
@@ -836,7 +861,7 @@
    ]
   },
   "auto-great-salt-lake": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "048_A_022",
    "processed": {
     "NISAR_L2_PR_GCOV_024_048_A_022_4005_DHDH_A_20260629T122830_20260629T122904_P05023_N_F_J_001": "ok",
@@ -920,7 +945,7 @@
    ]
   },
   "auto-poyang": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "090_D_074",
    "processed": {
     "NISAR_L2_PR_GCOV_024_090_D_074_2005_DHDH_A_20260702T105323_20260702T105358_P05023_N_F_J_001": "ok",
@@ -995,7 +1020,7 @@
    ]
   },
   "auto-manchar": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "092_D_075",
    "processed": {
     "NISAR_L2_PR_GCOV_024_092_D_075_4005_DHDH_A_20260702T141343_20260702T141417_P05023_N_F_J_001": "ok",
@@ -1043,7 +1068,7 @@
    ]
   },
   "auto-lake-chad": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "094_D_082",
    "processed": {
     "NISAR_L2_PR_GCOV_024_094_D_082_4005_DHDH_A_20260702T173724_20260702T173758_P05023_N_F_J_001": "ok",
@@ -1118,7 +1143,7 @@
    ]
   },
   "auto-wildfire-prescribed-fire-con-rock-creek-01-rx-es": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "055_D_073",
    "processed": {
     "NISAR_L2_PR_GCOV_035_055_D_073_4005_DHDH_A_20261109T003649_20261109T003725_P05036_N_F_J_001": "ok",
@@ -1129,7 +1154,7 @@
    "candidates": []
   },
   "auto-wildfire-wildfire-in-australia-1034210-2026-12": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "046_D_097",
    "processed": {
     "NISAR_L2_PR_GCOV_033_046_D_097_2005_DHDH_A_20261015T095116_20261015T095150_P05023_N_F_J_001": "ok",
@@ -1140,7 +1165,7 @@
    "candidates": []
   },
   "auto-wildfire-prescribed-fire-ruby-springs-rx-harney": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "042_D_067",
    "processed": {
     "NISAR_L2_PR_GCOV_033_042_D_067_4005_DHDH_A_20261015T025457_20261015T025532_P05023_N_F_J_001": "ok",
@@ -1151,7 +1176,7 @@
    "candidates": []
   },
   "auto-wildfire-prescribed-fire-brr-fy27-bermuda-triang": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "062_A_016",
    "processed": {
     "NISAR_L2_PR_GCOV_033_062_A_016_4005_DHDH_A_20261016T114324_20261016T114402_P05023_N_F_J_001": "ok",
@@ -1191,18 +1216,47 @@
    ]
   },
   "auto-wildfire-wildfire-in-australia-1034197-2026-11": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "081_A_170",
    "processed": {
     "NISAR_L2_PR_GCOV_033_081_A_170_2005_DHDH_A_20261017T204852_20261017T204926_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_081_A_170_2005_DHDH_A_20261029T204852_20261029T204927_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_081_A_170_2005_DHDH_A_20261110T204853_20261110T204927_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_081_A_170_2005_DHDH_A_20261122T204853_20261122T204928_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_081_A_170_2005_DHDH_A_20261122T204853_20261122T204928_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_081_A_170_2005_DHDH_A_20261204T204854_20261204T204929_P05036_N_F_J_001": "ok"
    },
-   "candidates": []
+   "candidates": [
+    {
+     "kind": "step",
+     "metric": "hh_db",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "largest step 1.37 dB is under 1.5",
+     "score": 5.6
+    },
+    {
+     "kind": "step",
+     "metric": "hv_db",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "largest step 0.51 dB is under 1.5",
+     "score": 2.63
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "largest step 0.90 % is under 5",
+     "score": 1.3
+    }
+   ]
   },
   "auto-wildfire-wildfire-in-south-sudan-1034238-2026-12": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "122_D_084",
    "processed": {
     "NISAR_L2_PR_GCOV_033_122_D_084_2005_DHDH_A_20261020T161514_20261020T161548_P05023_N_F_J_001": "ok",
@@ -1213,7 +1267,7 @@
    "candidates": []
   },
   "auto-wildfire-wildfire-in-australia-1034241-2026-12": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "147_D_098",
    "processed": {
     "NISAR_L2_PR_GCOV_033_147_D_098_2005_DHDH_A_20261022T100009_20261022T100043_P05036_N_F_J_001": "ok",
@@ -1224,18 +1278,47 @@
    "candidates": []
   },
   "auto-wildfire-wildfire-in-australia-1034213-2026-12": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "074_D_098",
    "processed": {
     "NISAR_L2_PR_GCOV_033_074_D_098_2005_DHDH_A_20261017T082835_20261017T082910_P05023_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_034_074_D_098_2005_DHDH_A_20261029T082835_20261029T082910_P05036_N_F_J_001": "ok",
     "NISAR_L2_PR_GCOV_035_074_D_098_2005_DHDH_A_20261110T082836_20261110T082910_P05036_N_F_J_001": "ok",
-    "NISAR_L2_PR_GCOV_036_074_D_098_2005_DHDH_A_20261122T082836_20261122T082911_P05036_N_F_J_001": "ok"
+    "NISAR_L2_PR_GCOV_036_074_D_098_2005_DHDH_A_20261122T082836_20261122T082911_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_074_D_098_2005_DHDH_A_20261204T082837_20261204T082912_P05036_N_F_J_001": "ok"
    },
-   "candidates": []
+   "candidates": [
+    {
+     "kind": "step",
+     "metric": "hh_db",
+     "start": "2026-11-10",
+     "end": "2026-11-22",
+     "status": "rejected",
+     "reason": "largest step 0.91 dB is under 1.5",
+     "score": 4.73
+    },
+    {
+     "kind": "step",
+     "metric": "hv_db",
+     "start": "2026-11-10",
+     "end": "2026-11-22",
+     "status": "rejected",
+     "reason": "largest step 0.53 dB is under 1.5",
+     "score": 0.6
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-11-10",
+     "end": "2026-11-22",
+     "status": "rejected",
+     "reason": "largest step 0.60 % is under 5",
+     "score": 0.8
+    }
+   ]
   },
   "auto-wildfire-wildfire-in-australia-1034246-2026-12": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "118_D_097",
    "processed": {
     "NISAR_L2_PR_GCOV_033_118_D_097_2005_DHDH_A_20261020T094256_20261020T094331_P05023_N_F_J_001": "ok",
@@ -1246,14 +1329,157 @@
    "candidates": []
   },
   "auto-wildfire-wildfire-in-australia-1034218-2026-12": {
-   "last_checked": "2026-12-06T06:04:07+00:00",
+   "last_checked": "2026-12-07T06:04:54+00:00",
    "frame": "081_A_167",
    "processed": {
     "NISAR_L2_PR_GCOV_033_081_A_167_2005_DHDH_A_20261017T204711_20261017T204746_P05023_N_F_J_001": "skipped: only 45% of the window imaged",
     "NISAR_L2_PR_GCOV_034_081_A_167_2005_DHDH_A_20261029T204712_20261029T204746_P05036_N_F_J_001": "skipped: only 45% of the window imaged",
     "NISAR_L2_PR_GCOV_035_081_A_167_2005_DHDH_A_20261110T204712_20261110T204747_P05036_N_F_J_001": "skipped: only 45% of the window imaged",
-    "NISAR_L2_PR_GCOV_036_081_A_167_2005_DHDH_A_20261122T204713_20261122T204747_P05036_N_F_J_001": "skipped: only 46% of the window imaged"
+    "NISAR_L2_PR_GCOV_036_081_A_167_2005_DHDH_A_20261122T204713_20261122T204747_P05036_N_F_J_001": "skipped: only 46% of the window imaged",
+    "NISAR_L2_PR_GCOV_037_081_A_167_2005_DHDH_A_20261204T204713_20261204T204748_P05036_N_F_J_001": "skipped: only 46% of the window imaged"
    }
+  },
+  "auto-wildfire-wildfire-in-australia-1034265-2026-12": {
+   "last_checked": "2026-12-07T06:04:54+00:00",
+   "frame": "081_A_167",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_081_A_167_2005_DHDH_A_20261017T204711_20261017T204746_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_081_A_167_2005_DHDH_A_20261029T204712_20261029T204746_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_081_A_167_2005_DHDH_A_20261110T204712_20261110T204747_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_081_A_167_2005_DHDH_A_20261122T204713_20261122T204747_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_081_A_167_2005_DHDH_A_20261204T204713_20261204T204748_P05036_N_F_J_001": "ok"
+   },
+   "candidates": [
+    {
+     "kind": "step",
+     "metric": "hh_db",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "did not hold on the next pass (2026-11-10)",
+     "score": 8.8
+    },
+    {
+     "kind": "step",
+     "metric": "hv_db",
+     "start": "2026-11-10",
+     "end": "2026-11-22",
+     "status": "rejected",
+     "reason": "largest step 0.40 dB is under 1.5",
+     "score": 2.07
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "did not hold on the next pass (2026-11-10)",
+     "score": 32.8
+    }
+   ]
+  },
+  "auto-wildfire-wildfire-in-australia-1034260-2026-12": {
+   "last_checked": "2026-12-07T06:04:54+00:00",
+   "frame": "075_D_099",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_075_D_099_2005_DHDH_A_20261017T100902_20261017T100936_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_075_D_099_2005_DHDH_A_20261029T100902_20261029T100937_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_075_D_099_2005_DHDH_A_20261110T100903_20261110T100937_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_075_D_099_2005_DHDH_A_20261122T100903_20261122T100938_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_075_D_099_2005_DHDH_A_20261204T100904_20261204T100938_P05036_N_F_J_001": "ok"
+   },
+   "candidates": [
+    {
+     "kind": "step",
+     "metric": "hh_db",
+     "start": "2026-10-29",
+     "end": "2026-11-10",
+     "status": "rejected",
+     "reason": "largest step 0.23 dB is under 1.5",
+     "score": 0.43
+    },
+    {
+     "kind": "step",
+     "metric": "hv_db",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "largest step 0.33 dB is under 1.5",
+     "score": 1.73
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-10-29",
+     "end": "2026-11-10",
+     "status": "rejected",
+     "reason": "largest step 3.50 % is under 5",
+     "score": 1.9
+    }
+   ]
+  },
+  "auto-wildfire-wildfire-in-chad-1034250-2026-12": {
+   "last_checked": "2026-12-07T06:04:54+00:00",
+   "frame": "072_A_006",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_072_A_006_2005_DHDH_A_20261017T041643_20261017T041717_P05023_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_072_A_006_2005_DHDH_A_20261029T041643_20261029T041718_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_072_A_006_2005_DHDH_A_20261110T041644_20261110T041718_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_072_A_006_2005_DHDH_A_20261122T041644_20261122T041719_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_072_A_006_2005_DHDH_A_20261204T041645_20261204T041720_P05036_N_F_J_001": "ok"
+   },
+   "candidates": [
+    {
+     "kind": "step",
+     "metric": "hh_db",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "largest step 0.71 dB is under 1.5",
+     "score": 2.17
+    },
+    {
+     "kind": "step",
+     "metric": "hv_db",
+     "start": "2026-10-17",
+     "end": "2026-10-29",
+     "status": "rejected",
+     "reason": "largest step 0.21 dB is under 1.5",
+     "score": 0.63
+    },
+    {
+     "kind": "step",
+     "metric": "water_pct",
+     "start": "2026-11-10",
+     "end": "2026-11-22",
+     "status": "rejected",
+     "reason": "largest step 0.30 % is under 5",
+     "score": 0.2
+    }
+   ]
+  },
+  "auto-wildfire-wildfire-in-australia-1034261-2026-12": {
+   "last_checked": "2026-12-07T06:04:54+00:00",
+   "frame": "002_D_097",
+   "processed": {
+    "NISAR_L2_PR_GCOV_034_002_D_097_2005_DHDH_A_20261024T083621_20261024T083656_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_002_D_097_2005_DHDH_A_20261105T083622_20261105T083656_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_002_D_097_2005_DHDH_A_20261117T083622_20261117T083657_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_037_002_D_097_2005_DHDH_A_20261129T083623_20261129T083658_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
+  },
+  "auto-wildfire-wildfire-in-australia-1034251-2026-12": {
+   "last_checked": "2026-12-07T06:04:54+00:00",
+   "frame": "153_A_167",
+   "processed": {
+    "NISAR_L2_PR_GCOV_033_153_A_167_2005_DHDH_A_20261022T203852_20261022T203926_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_034_153_A_167_2005_DHDH_A_20261103T203852_20261103T203927_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_035_153_A_167_2005_DHDH_A_20261115T203853_20261115T203927_P05036_N_F_J_001": "ok",
+    "NISAR_L2_PR_GCOV_036_153_A_167_2005_DHDH_A_20261127T203853_20261127T203928_P05036_N_F_J_001": "ok"
+   },
+   "candidates": []
   }
  },
  "events": [
@@ -1465,6 +1691,111 @@
     "date": "2026-12-01",
     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034218",
     "magnitude": 7804.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034265-2026-12",
+   "name": "Wildfire in Australia 1034265",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 136.4023,
+   "lat": -20.7092,
+   "half_km": 10,
+   "start": "2026-10-17",
+   "expires": "2027-02-02",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26909",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034265",
+    "date": "2026-12-04",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034265",
+    "magnitude": 6941.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034260-2026-12",
+   "name": "Wildfire in Australia 1034260",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 121.1394,
+   "lat": -20.6616,
+   "half_km": 10,
+   "start": "2026-10-17",
+   "expires": "2027-02-02",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26910",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034260",
+    "date": "2026-12-04",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034260",
+    "magnitude": 9229.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-chad-1034250-2026-12",
+   "name": "Wildfire in Chad 1034250",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 19.7159,
+   "lat": 9.8168,
+   "half_km": 10,
+   "start": "2026-10-16",
+   "expires": "2027-02-01",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26911",
+    "source": "NASA EONET",
+    "title": "Wildfire in Chad 1034250",
+    "date": "2026-12-03",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034250",
+    "magnitude": 5143.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034261-2026-12",
+   "name": "Wildfire in Australia 1034261",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 144.2367,
+   "lat": -17.4727,
+   "half_km": 10,
+   "start": "2026-10-16",
+   "expires": "2027-02-01",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26912",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034261",
+    "date": "2026-12-03",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034261",
+    "magnitude": 5286.0
+   }
+  },
+  {
+   "slug": "auto-wildfire-wildfire-in-australia-1034251-2026-12",
+   "name": "Wildfire in Australia 1034251",
+   "region": null,
+   "kind": "Wildfire",
+   "theme": "forest",
+   "lon": 139.3405,
+   "lat": -21.6173,
+   "half_km": 10,
+   "start": "2026-10-16",
+   "expires": "2027-02-01",
+   "origin": "event",
+   "event": {
+    "id": "eonet:EONET_26913",
+    "source": "NASA EONET",
+    "title": "Wildfire in Australia 1034251",
+    "date": "2026-12-03",
+    "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034251",
+    "magnitude": 8570.0
    }
   }
  ]
