@@ -1,6 +1,6 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit, except to retract a story (status: retracted, retracted_reason).",
- "generated_at": "2026-12-06T06:10:06+00:00",
+ "generated_at": "2026-12-07T06:07:57+00:00",
  "stories": [
   {
    "slug": "auto-nishinoshima",
@@ -233,7 +233,7 @@
    "theme": "ground",
    "kind": "Volcano",
    "title": "A 0.81 km² patch turns brighter at Sundhnúkur crater row",
-   "summary": "Between 5 Oct 2026 and 17 Oct 2026 (12 days apart), 0.81 km² about 5.9 km southwest of the window's centre turned brighter in HH, by 4.7 dB on average, after removing the 1.52 dB shift of the whole window. On 29 Oct 2026, 95% of the patch still differed. In this place's 23 pairs of passes the largest changed patch is usually 0 pixels; this one is 127.",
+   "summary": "Between 5 Oct 2026 and 17 Oct 2026 (12 days apart), 0.81 km² about 5.9 km southwest of the window's centre turned brighter in HH, by 4.7 dB on average, after removing the 1.52 dB shift of the whole window. On 29 Oct 2026, 95% of the patch still differed. In this place's 30 pairs of passes the largest changed patch is usually 0 pixels; this one is 127.",
    "question": "What changed at Sundhnúkur crater row between 5 Oct 2026 and 17 Oct 2026?",
    "place": "Sundhnúkur crater row, Reykjanes Peninsula, Iceland. On the NISAR Watch list of places checked every day for change.",
    "channel": "The change map (in the Layer menu) compares HH on 5 Oct 2026 and 17 Oct 2026: pixels past 4 dB, smoothed over 5 x 5 pixels, water on both dates left out.",
@@ -266,7 +266,7 @@
     "mean_change_db": 4.7,
     "shift_db": 1.52,
     "days_apart": 12,
-    "pairs": 23,
+    "pairs": 30,
     "usual_patch_px": 0,
     "offset_km": 5.9,
     "direction": "southwest",
@@ -286,7 +286,7 @@
    "event": null,
    "event_date": null,
    "detected_at": "2026-12-04",
-   "updated_at": "2026-12-06",
+   "updated_at": "2026-12-07",
    "history": []
   },
   {
