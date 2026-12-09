@@ -1,6 +1,6 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit, except to retract a story (status: retracted, retracted_reason).",
- "generated_at": "2026-12-08T06:05:48+00:00",
+ "generated_at": "2026-12-09T06:06:17+00:00",
  "stories": [
   {
    "slug": "auto-nishinoshima",
@@ -76,7 +76,7 @@
    "theme": "ground",
    "kind": "Construction",
    "title": "A 0.85 km² patch turns brighter at Palm Jebel Ali",
-   "summary": "Between 28 Oct 2026 and 9 Nov 2026 (12 days apart), 0.85 km² about 2 km north of the window's centre turned brighter in HH, by 5.2 dB on average, after removing the −8.54 dB shift of the whole window. On 21 Nov 2026, 100% of the patch still differed. In this place's 12 pairs of passes the largest changed patch is usually 2 pixels; this one is 195.",
+   "summary": "Between 28 Oct 2026 and 9 Nov 2026 (12 days apart), 0.85 km² about 2 km north of the window's centre turned brighter in HH, by 5.2 dB on average, after removing the −8.54 dB shift of the whole window. On 21 Nov 2026, 100% of the patch still differed. In this place's 13 pairs of passes the largest changed patch is usually 2 pixels; this one is 195.",
    "question": "What changed at Palm Jebel Ali between 28 Oct 2026 and 9 Nov 2026?",
    "place": "Palm Jebel Ali, Dubai, UAE. On the NISAR Watch list of places checked every day for change.",
    "channel": "The change map (in the Layer menu) compares HH on 28 Oct 2026 and 9 Nov 2026: pixels past 4 dB, smoothed over 5 x 5 pixels, water on both dates left out.",
@@ -100,7 +100,7 @@
     "end": "2026-11-09",
     "status": "accepted",
     "reason": null,
-    "score": 26.79,
+    "score": 24.23,
     "area_km2": 0.85,
     "patch_px": 195,
     "changed_pct": 3.47,
@@ -108,7 +108,7 @@
     "mean_change_db": 5.2,
     "shift_db": -8.54,
     "days_apart": 12,
-    "pairs": 12,
+    "pairs": 13,
     "usual_patch_px": 2,
     "offset_km": 2.0,
     "direction": "north",
@@ -128,7 +128,7 @@
    "event": null,
    "event_date": null,
    "detected_at": "2026-12-04",
-   "updated_at": "2026-12-06",
+   "updated_at": "2026-12-09",
    "history": []
   },
   {
