@@ -1,6 +1,6 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit.",
- "generated_at": "2026-12-09T06:06:17+00:00",
+ "generated_at": "2026-12-10T06:05:32+00:00",
  "sites": [
   {
    "slug": "auto-fournaise",
@@ -4614,6 +4614,21 @@
       "water_pct": 5.0,
       "hv_db": -18.94
      }
+    },
+    {
+     "date": "2026-12-07",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_037_118_D_097_2005_DHDH_A_20261207T094258_20261207T094333_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-12-07.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034246-2026-12/2026-12-07.hh.png",
+     "stats": {
+      "hh_db": -12.61,
+      "water_pct": 4.5,
+      "hv_db": -19.41
+     }
     }
    ]
   },
@@ -5661,6 +5676,21 @@
      "stats": {
       "hh_db": -14.26,
       "water_pct": 4.9
+     }
+    },
+    {
+     "date": "2026-12-07",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_037_122_D_084_2005_DHDH_A_20261207T161516_20261207T161550_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-12-07.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-south-sudan-1034238-2026-12/2026-12-07.hh.png",
+     "stats": {
+      "hh_db": -15.44,
+      "water_pct": 13.1,
+      "hv_db": -23.92
      }
     }
    ]
