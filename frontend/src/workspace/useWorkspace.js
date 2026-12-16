@@ -8,7 +8,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useLandPlayer } from "../components/land/useLandPlayer.js";
 import { LANGTANG, SYLHET } from "../components/tour/steps.js";
@@ -17,23 +17,24 @@ import { assetUrl } from "../services/api.js";
 import { loadImage } from "../services/imageCache.js";
 import { LAYERS, useLayerMapper } from "../services/layers.js";
 import { useNotebook } from "../services/notebook.js";
-import { findingQuery } from "../services/queries.js";
+import { findingQuery, storyQuery } from "../services/queries.js";
 import { TOUR_BOX, TOUR_IMAGERY, TOUR_LINE, tourSeen } from "../services/tour.js";
 import { useStableCallback } from "../services/useStableCallback.js";
 import { siteQuery, useCatalog, useLandChange, useSite, useStories } from "./data/queries.js";
 import { DEFAULT_MODE, findingParam, modeForPlace, modeFrom, parseFinding, storyListFrom } from "./navigation.js";
 import { useSelection } from "./state/selection.js";
+import { useInvestigationHistory } from "./state/useInvestigationHistory.js";
 import { useWorkspaceUrl } from "./state/useWorkspaceUrl.js";
 import { useTour } from "./tour/useTour.js";
 import { useAreaCatalog } from "./useAreaCatalog.js";
 import { NARROW_LAYOUT, useWorkspaceActions } from "./useWorkspaceActions.js";
 import { catalogTargetOf, mapViewOf, selectionOf, siteImagesOf } from "./workspaceView.js";
 
-function matchComparison(comparison, passes) {
+function matchComparison(comparison, passes, { gallery = false } = {}) {
   if (!comparison || !passes) return null;
   const before = passes.findIndex((pass) => pass.date === comparison.from);
   const after = passes.findIndex((pass) => pass.date === comparison.to);
-  return before >= 0 && after > before ? { ...comparison, before, after } : null;
+  return before >= 0 && after >= 0 && (gallery || after > before) ? { ...comparison, before, after } : null;
 }
 
 /** Server data (data/queries.js): the catalog, the gallery and the stories, and lookups into them. */
@@ -64,11 +65,28 @@ function useWorkspaceData() {
 function useWorkspaceUi(searchParams) {
   const finding = searchParams.get("finding");
   const [overlayOpacity, setOverlayOpacity] = useState(0.85);
+  const [mapWarning, setMapWarning] = useState(null);
   // An evidence card opened from a link must show even on a phone, where the panel otherwise starts closed.
   const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia(NARROW_LAYOUT).matches || Boolean(finding));
   // Drawing tool in use: null, "area" (rectangle) or "line" (height profile).
   const [drawing, setDrawing] = useState(null);
+  const [measuring, setMeasuring] = useState(false);
+  const [namesShown, setNamesShown] = useState(true);
+  const [basemap, setBasemap] = useState("labels");
+  const [focused, setFocused] = useState(false);
+  const [fitKey, setFitKey] = useState(0);
+  const [statusHost, setStatusHost] = useState(null);
+  const [sideHost, setSideHost] = useState(null);
+  const [mapToolsHost, setMapToolsHost] = useState(null);
+  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 1199px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1199px)");
+    const change = () => setCompact(media.matches);
+    media.addEventListener?.("change", change);
+    return () => media.removeEventListener?.("change", change);
+  }, []);
   const [timelineHost, setTimelineHost] = useState(null);
+  const [layersHost, setLayersHost] = useState(null);
   // Where the map draws its drawing bar (instructions, Finish, Cancel).
   const [drawHost, setDrawHost] = useState(null);
   const [momentHost, setMomentHost] = useState(null);
@@ -80,12 +98,16 @@ function useWorkspaceUi(searchParams) {
   const [storyList, setStoryList] = useState(() => storyListFrom(searchParams.get("list")));
   // The finding being saved, and the note after a save.
   const [saveDraft, setSaveDraft] = useState(null);
+  const [shareDraft, setShareDraft] = useState(null);
   const [savedNote, setSavedNote] = useState(null);
   const view = useMapView();
   return {
     ...view,
+    compact, sideHost, setSideHost, mapToolsHost, setMapToolsHost,
+    mapWarning, setMapWarning, shareDraft, setShareDraft,
+    namesShown, setNamesShown, measuring, setMeasuring, basemap, setBasemap, focused, setFocused, fitKey, setFitKey, statusHost, setStatusHost,
     overlayOpacity, setOverlayOpacity, panelOpen, setPanelOpen, drawing, setDrawing,
-    timelineHost, setTimelineHost, drawHost, setDrawHost, momentHost, setMomentHost, homeKey, setHomeKey,
+    timelineHost, setTimelineHost, layersHost, setLayersHost, drawHost, setDrawHost, momentHost, setMomentHost, homeKey, setHomeKey,
     mode, setMode, openFinding, setOpenFinding, storyList, setStoryList, saveDraft, setSaveDraft, savedNote, setSavedNote,
   };
 }
@@ -112,12 +134,14 @@ function useMapView() {
       // Storage blocked: the choice lasts for this visit.
     }
   };
-  return { mapView, setMapView, globeUnavailable, setGlobeUnavailable };
+  return { mapView, setMapView, restoreMapView: setView, globeUnavailable, setGlobeUnavailable };
 }
 
 /** The elements focus and scrolling move between. */
 function useWorkspaceRefs() {
   return {
+    cameraRef: useRef(null),
+    rulerRef: useRef(null),
     sidebarRef: useRef(null),
     workspaceRef: useRef(null),
     mapTitleRef: useRef(null),
@@ -132,18 +156,23 @@ function useWorkspaceRefs() {
 /** The guided tour and demo mode (tour/useTour.js), and what they ask of the workspace. */
 function useWorkspaceTour(ws, searchParams) {
   const { act, data, sel, ui } = ws;
+  const { hash } = useLocation();
   return useTour({
     active: ws.active,
     // The tour opens on a first visit, not when someone arrives on a specific
     // place or evidence card from a link; ?demo=1 opens demo mode.
     initial: {
       touring: () => Boolean(searchParams.get("demo"))
-        || !(tourSeen() || searchParams.get("site") || searchParams.get("place") || searchParams.get("finding")),
+        || !(tourSeen() || searchParams.get("site") || searchParams.get("place") || searchParams.get("finding")
+          || ["mine", "investigate", "stories"].includes(searchParams.get("mode"))
+          || /^#(map|investigation)=/.test(hash)),
       demo: () => Boolean(searchParams.get("demo")),
     },
     workspace: {
       stopActivity: () => {
         act.cancelDraw();
+        ui.setMeasuring(false);
+        ui.setFocused(false);
         ui.setSaveDraft(null);
       },
       resetView: act.resetView,
@@ -229,6 +258,62 @@ function setTourScene(ws, scene) {
   }
 }
 
+/** Restore only validated data. Never overwrite the recipient's saved globe preference. */
+function restoreInvestigation(ws, incoming) {
+  const { act, data, ui, sel } = ws;
+  const view = incoming.snapshot?.view;
+  const site = view?.site && data.sites.find((s) => s.slug === view.site);
+  const place = view?.place && data.landChange?.sites.find((p) => p.slug === view.place && p.passes?.length);
+  ui.setOpenFinding(null);
+  if (!view || (view.site && !site) || (view.place && !place)) {
+    act.goHome();
+    ui.setMapWarning(view ? "This investigation’s imagery is no longer available." : "This investigation link is incomplete or invalid.");
+    return;
+  }
+  const { from, to, layer, catalog } = view;
+  const comparison = from && to ? { from, to, layer, restored: true } : null;
+  const settings = {
+    received: incoming.shared ? incoming.snapshot : null,
+    camera: view.camera ?? null,
+    evidenceOpen: view.evidenceOpen ?? !site,
+    search: catalog ? { product: catalog.product, start: catalog.start, end: catalog.end } : null,
+    explorer: catalog ? { restore: { mode: catalog.mode, layer: catalog.layer, date: catalog.date, granuleId: catalog.granuleId } } : null,
+  };
+  if (place) {
+    const pair = matchComparison(comparison, place.passes, { gallery: true });
+    const date = to ?? view.date;
+    const valid = place.passes.some((pass) => pass.date === date);
+    if ((comparison && !pair) || (date && !valid)) ui.setMapWarning("Some saved passes are unavailable. Check the dates shown.");
+    const change = pair && place.passes[pair.before].hh_url && place.passes[pair.after].hh_url;
+    sel.select({ kind: "place", slug: view.place }, {
+      ...settings, comparison: pair, landShift: view.removeShift ?? true,
+      inspection: pair && (layer !== "change" || change) ? view.inspection ?? null : null,
+      landLayer: layer === "change" && !change ? "hh" : layer ?? null,
+      landDates: pair ? { from, to } : valid ? { to: date } : null,
+    });
+  } else if (site) {
+    sel.select({ kind: "site", id: site.id }, {
+      ...settings, pendingDate: to ?? view.date, keepDate: true, previewDate: view.previewDate ?? null,
+      inspection: view.inspection ?? null,
+      siteLayer: layer ?? "color", comparison, catalogOpen: Boolean(catalog),
+    });
+  } else if (view.bbox) {
+    const [w, s, e, n] = view.bbox;
+    sel.select({ kind: "area", aoi: {
+      bbox: view.bbox, latitude: (s + n) / 2, longitude: (w + e) / 2,
+      label: view.label, clipped: view.clipped, drawn: view.drawn ?? true,
+    } }, settings);
+  } else {
+    sel.select({ kind: "line", line: view.line }, { ...settings, profileView: { from, to, motion: view.motion } });
+  }
+  act.cancelDraw();
+  ui.setMode(view.mode ?? "investigate");
+  ui.setOverlayOpacity(view.opacity ?? 0.85);
+  ui.setBasemap(view.basemap ?? "labels");
+  ui.restoreMapView(view.mapView ?? "2d");
+  act.revealSelection();
+}
+
 /**
  * Apply a navigation to the workspace: what its URL asks for. A link that
  * names a place but no tab moves off My findings (it has no view of a
@@ -236,6 +321,26 @@ function setTourScene(ws, scene) {
  */
 function followUrl(ws, request, { pop, home }) {
   const { act, data, ui, v, sel } = ws;
+  ui.setMapWarning(null);
+  if (request.investigation) {
+    restoreInvestigation(ws, request.investigation);
+    return;
+  }
+  if (pop && v.hasSelection) {
+    sel.setInspection(null);
+    ui.setBasemap("labels");
+    sel.setCamera(null);
+    ui.setOverlayOpacity(0.85);
+    ui.restoreMapView("2d");
+    sel.setReceived(null);
+    sel.setLandShift(true);
+    sel.setEvidenceOpen(!request.site);
+    sel.setSiteBefore(null);
+    sel.setSiteLayer("color");
+    sel.setCatalogOpen(false);
+    sel.setExplorer(null);
+    sel.setSearch(null);
+  }
   // The top bar's Workspace link, clicked while already here, goes to the
   // default workspace. (Arriving from another page keeps what was open.)
   if (home) {
@@ -262,16 +367,19 @@ function followUrl(ws, request, { pop, home }) {
   }
   // Back or Forward to a URL without a place or finding: close what is
   // open, so the panel shows the list the URL describes.
-  if (pop && !request.site && !request.place && (v.selectedSiteId != null || v.landSlug)) act.clearDrawing();
+  if (pop && !request.site && !request.place && v.hasSelection) act.clearDrawing();
   if (pop && !request.finding && ui.openFinding) ui.setOpenFinding(null);
   // A gallery place; only places with passes open (a "checked, nothing visible" place has no images).
   const place = request.place && data.landChange?.sites.find((p) => p.slug === request.place && p.passes?.length);
+  // A saved gallery entry may have disappeared since it was captured.
+  // Never present the previous selection as the requested one.
+  if (request.place && !place && !request.site && v.hasSelection) act.backToList();
   if (place) {
     if (place.slug !== v.landSlug) {
       act.selectLandChange(place.slug);
       showLinkedPlace(place.slug);
     }
-    const comparison = matchComparison(request.comparison, place.passes);
+    const comparison = matchComparison(request.comparison, place.passes, { gallery: true });
     sel.setComparison(comparison);
     if (comparison) {
       const { from, to, layer, before, after } = comparison;
@@ -281,6 +389,12 @@ function followUrl(ws, request, { pop, home }) {
       } else {
         sel.setLandLayer(Object.hasOwn(LAYERS, layer) ? layer : null);
       }
+    } else {
+      // A missing or unavailable date reopens the suggested pair, including
+      // when going Back to a different view of the same place.
+      const valid = request.date && place.passes.some((pass) => pass.date === request.date);
+      sel.setLandDates(valid ? { to: request.date } : null);
+      sel.setLandLayer(null);
     }
   }
   // A study site, by slug or id, on a date.
@@ -291,13 +405,17 @@ function followUrl(ws, request, { pop, home }) {
     if (index >= 0) sel.setSceneIndex(index);
     else if (date && !v.site) sel.setPendingDate(date);
     if (request.comparison) {
+      // A new link for the same site supersedes its prior reference date.
+      sel.setSiteBefore(null);
       sel.setKeepDate(true);
       sel.setCatalogOpen(false);
     }
   } else if (linked) {
     act.selectSite(linked.id);
     sel.setPendingDate(date);
-    sel.setKeepDate(Boolean(date));
+    // A plain story link may request the image at either end of a change.
+    // Only an explicit pair or finding has chosen the interval as well.
+    sel.setKeepDate(Boolean(request.comparison || request.finding || request.mode === "investigate"));
     showLinkedPlace(linked.slug);
   }
   if (linked) sel.setComparison(request.comparison);
@@ -308,8 +426,23 @@ function followUrl(ws, request, { pop, home }) {
 /** The URL (state/useWorkspaceUrl.js): links, Back / Forward, the top bar. */
 function useWorkspaceNavigation(ws) {
   const { data, ui, v, sel } = ws;
-  useWorkspaceUrl({
+  // Follow the actual slider and reference pass after a comparison link
+  // opens. An untouched place keeps its short, undated URL.
+  const date = v.landSite ? sel.landDates?.to : v.site ? v.shownDate : sel.pendingDate;
+  let comparison = v.site ? ws.images.comparison : sel.comparison;
+  if (v.landSite && (sel.landDates?.from || sel.landLayer)) {
+    comparison = { ...ws.land.compared, layer: sel.landLayer && ws.land.layer };
+  } else if (v.site && (sel.siteBefore || ws.images.comparison)) {
+    comparison = {
+      from: sel.siteBefore ?? ws.images.comparison.from,
+      to: v.shownDate,
+      layer: ws.images.comparison?.layer || sel.siteLayer !== "color" ? sel.siteLayer : null,
+    };
+  }
+  const presentation = ws.notebook.presentation;
+  return useWorkspaceUrl({
     active: ws.active,
+    slideId: presentation?.items[presentation.index]?.id,
     // A link waits for the site list (and keeps its address if the list
     // can't be had: the backend may only be starting).
     ready: { sites: !data.loading && !data.error, places: data.landChange != null },
@@ -318,11 +451,14 @@ function useWorkspaceNavigation(ws) {
     view: {
       mode: ui.mode,
       site: data.sites.find((s) => s.id === v.selectedSiteId)?.slug ?? null,
-      date: v.site ? v.shownDate : sel.pendingDate,
+      date,
       place: v.landSlug,
       finding: ui.openFinding,
       list: ui.storyList,
-      comparison: v.site ? ws.images.comparison : sel.comparison,
+      comparison,
+      mapState: ws.mapState,
+      inspection: sel.inspection,
+      received: sel.received,
     },
     onNavigate: (request, how) => followUrl(ws, request, how),
   });
@@ -335,6 +471,21 @@ function useWorkspaceNavigation(ws) {
  */
 function useWorkspaceEffects(ws) {
   const { data, ui, refs, act, v } = ws;
+  const requested = ws.sel.received?.view;
+  const restoredPair = ws.sel.comparison?.restored;
+  const { setMapWarning } = ui;
+  const missing = v.site && ((requested?.date && !v.site.scenes?.some((s) => s.date === requested.date))
+    || (ws.sel.previewDate && v.displayScene?.date !== ws.sel.previewDate) || (restoredPair && !ws.images.comparison));
+  const { inspection, setInspection } = ws.sel;
+  const inspectionBlocked = ws.globeShown || ui.drawing || ui.measuring || ws.sel.catalogOpen ||
+    ws.tour.touring || ws.tour.demo || missing ||
+    ((inspection?.mode === "change" || inspection?.mode === "counted") && !ws.land.changing);
+  useEffect(() => {
+    if (inspection && inspectionBlocked) setInspection(null);
+  }, [inspection, inspectionBlocked, setInspection]);
+  useEffect(() => {
+    if (missing) setMapWarning("Some saved passes are unavailable. Check the dates shown.");
+  }, [missing, setMapWarning]);
   // The open evidence card's finding (shared with the card through the
   // query cache) goes on the map once it and the site list have loaded.
   const { data: openFindingData } = useQuery(findingQuery(ui.openFinding?.slug, ui.openFinding?.moment ?? null));
@@ -358,7 +509,8 @@ function useWorkspaceEffects(ws) {
     if (drawing && window.matchMedia(NARROW_LAYOUT).matches) mapFrameRef.current?.scrollIntoView?.({ block: "end" });
   }, [drawing, mapFrameRef]);
 
-  const { site, shownDate, aoi, profileLine, landSlug } = v;
+  const { site, displayScene, aoi, profileLine, landSlug } = v;
+  const shownDate = displayScene?.date;
   const { mode, openFinding } = ui;
   useEffect(() => {
     setWorkspaceContext({
@@ -375,10 +527,25 @@ function useWorkspaceEffects(ws) {
 
 /** A study site's pass on the map, in the image layer chosen. */
 function useSiteImages(ws) {
-  const { siteLayers, items } = siteImagesOf(ws.v.site, ws.v.scene);
-  const { site } = ws.v;
+  const { site, activeStory, storyDetail, displayScene } = ws.v;
+  const { siteLayers, items } = siteImagesOf(site, displayScene);
   const { comparison: request, siteLayer, setSiteLayer } = ws.sel;
-  const comparison = useMemo(() => matchComparison(request, site?.scenes), [request, site]);
+  // A story opens on its own change, even if the first chart segment
+  // or the latest pass is different. Never override a link or a manual edit.
+  const hero = storyDetail?.saw?.moments?.[storyDetail.hero_moment ?? 0];
+  const { pendingDate } = ws.sel;
+  if (activeStory && !ws.tour.touring && !ws.ui.openFinding && !ws.sel.keepDate && !request
+    && !ws.sel.siteBefore && ws.sel.sceneIndex == null
+    && hero?.stat === "change" && hero.start < hero.end
+    && (!pendingDate || pendingDate === hero.end || pendingDate === hero.start)
+    && [hero.start, hero.end].every((date) => site?.scenes?.some((s) => s.date === date))) {
+    ws.sel.setKeepDate(true);
+    ws.sel.setPendingDate(hero.end);
+    ws.sel.setSiteBefore(hero.start);
+    if (pendingDate === hero.start) ws.sel.setPreviewDate(hero.start);
+    if (hero.layer && siteLayer === "color") setSiteLayer(hero.layer);
+  }
+  const comparison = useMemo(() => matchComparison(request, site?.scenes, { gallery: request?.restored }), [request, site]);
   const linkedLayer = siteLayers?.find(({ id, disabled }) => !disabled && id === comparison?.layer)?.id;
   // A linked comparison that names a layer shows it, once per comparison
   // (the passes it matches arrive after the link is read).
@@ -386,6 +553,8 @@ function useSiteImages(ws) {
   if (linkedLayer && comparison !== layerFor) {
     setLayerFor(comparison);
     setSiteLayer(linkedLayer);
+  } else if (site && siteLayer !== "color" && !siteLayers?.some((l) => !l.disabled && l.id === siteLayer)) {
+    setSiteLayer("color");
   }
   const mapSiteUrl = useLayerMapper(siteLayers ? siteLayer : "color", items);
   return { siteLayers, mapSiteUrl, comparison };
@@ -405,12 +574,16 @@ export function useWorkspace(active) {
   ws.sel = { ...selection, ...selectionActions };
   ws.ui = useWorkspaceUi(searchParams);
   ws.refs = useWorkspaceRefs();
-  ws.notebook = useNotebook();
+  const notebook = useNotebook();
+  const [presentation, setPresentation] = useState(null);
+  ws.notebook = { ...notebook, presentation, setPresentation };
   const selectedSiteId = selection.target?.kind === "site" ? selection.target.id : null;
   // The selected site as fetched (null until its passes arrive; keyed by
   // site, so an answer for an earlier pick never shows), and another try.
   ws.siteQuery = useSite(selectedSiteId);
   ws.v = selectionOf({ sel: ws.sel, site: ws.siteQuery.data, siteError: ws.siteQuery.error, data: ws.data, mode: ws.ui.mode, openFinding: ws.ui.openFinding });
+  // Subscribe to the story panel's data without starting a separate request.
+  ws.v.storyDetail = useQuery({ ...storyQuery(ws.v.story?.slug), enabled: false }).data;
   ws.act = useWorkspaceActions(ws);
   ws.tour = useWorkspaceTour(ws, searchParams);
   ws.catalog = useAreaCatalog({
@@ -436,7 +609,17 @@ export function useWorkspace(active) {
   ws.globeShown = ws.ui.mapView === "3d" && !ws.ui.globeUnavailable && !ws.tour.touring && !ws.tour.demo;
   ws.images = useSiteImages(ws);
   ws.map = mapViewOf({ ...ws, ...ws.images, opacity: ws.ui.overlayOpacity });
-  useWorkspaceNavigation(ws);
+  ws.draft = ws.act.viewDraft();
+  ws.mapState = ws.draft && {
+    ...ws.draft.view,
+    mode: ws.ui.mode,
+  };
+  ws.navigationReady = useWorkspaceNavigation(ws);
+  ws.history = useInvestigationHistory({
+    mapState: ws.mapState,
+    empty: !ws.sel.target,
+    ready: ws.navigationReady && !ws.tour.touring && !ws.tour.demo,
+  });
   useWorkspaceEffects(ws);
   return ws;
 }

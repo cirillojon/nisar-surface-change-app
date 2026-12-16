@@ -12,7 +12,27 @@
   font-display: swap;
 }
 
+/* Use the same files for controls. BDO's default baseline leaves small
+   labels visibly above adjacent icons. Keep reading text on its own metrics. */
+@font-face {
+  font-family: "BDO Controls";
+  src: url("/fonts/BDOGrotesk-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  ascent-override: 90%;
+  descent-override: 10%;
+}
+@font-face {
+  font-family: "BDO Controls";
+  src: url("/fonts/BDOGrotesk-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  ascent-override: 90%;
+  descent-override: 10%;
+}
+
 :root {
+  --control-font: "BDO Controls", "BDO Grotesk", system-ui, sans-serif;
   color-scheme: dark;
   --bg: #101012;
   --paper: #19191c;
@@ -49,6 +69,8 @@
   --card-radius: 12px;
   --radius: 8px;
   --control-height: 36px;
+  --control-gap: 6px;
+  --control-inset: 10px;
   --text-ui: 14px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   font-family: "BDO Grotesk", system-ui, sans-serif;
@@ -187,7 +209,7 @@ code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--control-gap);
   padding: 6px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -199,6 +221,7 @@ code {
     transform 150ms var(--ease-out),
     opacity 150ms ease;
 }
+.btn > svg, .pf-btn > svg { flex: none; }
 .btn:active:not(:disabled),
 .pf-btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -349,13 +372,6 @@ code {
     user-select: none;
   }
 }
-.sidebar-tabs {
-  display: grid;
-  flex: none;
-  min-block-size: var(--workspace-tabs-height);
-  align-items: center;
-  padding: var(--workspace-row-padding) var(--workspace-inset);
-}
 .sidebar-panel:not([hidden]) {
   display: flex;
   flex: 1;
@@ -485,7 +501,6 @@ code {
 }
 .map-action-label {
   line-height: 1;
-  text-box: trim-both cap alphabetic;
 }
 .panel-action {
   min-inline-size: 8.5em;
@@ -785,9 +800,9 @@ code {
   scrollbar-gutter: stable;
   padding: 10px 12px;
   background: var(--paper);
-  border: var(--frame-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--card-radius);
-  box-shadow: 0 2px 10px var(--map-widget-shadow);
+  box-shadow: var(--menu-shadow);
 }
 @container (min-width: 650px) {
   .scenes-docked {

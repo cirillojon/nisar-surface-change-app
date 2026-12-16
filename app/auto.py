@@ -20,6 +20,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from app.bundled import file_version
+
 AUTO_DIR = Path(__file__).resolve().parent / "data" / "auto"
 PLACES_PATH = AUTO_DIR / "places.json"
 STORIES_PATH = AUTO_DIR / "stories.json"
@@ -30,19 +32,19 @@ ACTIVE = "active"
 
 
 @lru_cache(maxsize=4)
-def _read(path: str, mtime: float) -> dict:
+def _read(path: str, version: tuple) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def _load(path: Path, key: str) -> list[dict]:
     if not path.is_file():
         return []
-    return _read(str(path), path.stat().st_mtime).get(key) or []
+    return _read(str(path), file_version(path)).get(key) or []
 
 
-def mtime() -> float:
+def version() -> tuple:
     """Changes whenever either auto file does (for callers' caches)."""
-    return sum(p.stat().st_mtime for p in (PLACES_PATH, STORIES_PATH) if p.is_file())
+    return file_version(PLACES_PATH), file_version(STORIES_PATH)
 
 
 def all_stories() -> list[dict]:

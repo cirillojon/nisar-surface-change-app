@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from app.bundled import file_version
 from app.nisar import PRODUCTS
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "coverage_map.npz"
@@ -74,19 +75,19 @@ class CoverageMapUnavailable(Exception):
 
 def _data():
     """The npz's metadata and arrays, reloaded when the file changes."""
-    try:
-        mtime = DATA_PATH.stat().st_mtime
-    except OSError as exc:
-        raise CoverageMapUnavailable(
-            "the coverage map hasn't been built (scripts/build_coverage_map.py)"
-        ) from exc
+    global _loaded
     with _lock:
-        if _loaded.get("mtime") != mtime:
-            with np.load(DATA_PATH) as npz:
-                arrays = {key: npz[key] for key in npz.files if key != "meta"}
-                meta = json.loads(str(npz["meta"]))
-            _loaded.clear()
-            _loaded.update(mtime=mtime, meta=meta, arrays=arrays, vmax={})
+        try:
+            version = file_version(DATA_PATH)
+            if _loaded.get("version") != version:
+                with np.load(DATA_PATH) as npz:
+                    arrays = {key: npz[key] for key in npz.files if key != "meta"}
+                    meta = json.loads(str(npz["meta"]))
+                _loaded = dict(version=version, meta=meta, arrays=arrays, vmax={})
+        except OSError as exc:
+            raise CoverageMapUnavailable(
+                "the coverage map hasn't been built (scripts/build_coverage_map.py)"
+            ) from exc
         return _loaded
 
 

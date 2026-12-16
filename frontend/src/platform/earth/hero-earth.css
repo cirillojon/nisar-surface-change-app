@@ -29,9 +29,20 @@
     rgb(0 0 0 / calc(.2 + .8 * var(--earth-edge))) calc(100% - var(--hero-earth-fade) * .32),
     rgb(0 0 0 / var(--earth-edge)) calc(100% - var(--hero-exit-clearance)));
 }
-.pf-hero-earth-visual:has(.pf-hero-earth-mount[data-ready="true"], .pf-hero-earth-poster-view) {
+.pf-hero-earth-visual:has(.pf-hero-earth-mount[data-ready="true"], .pf-hero-earth-poster-view, .earth-preview) {
   opacity: 1;
 }
+.earth-preview {
+  position: absolute;
+  width: calc(var(--earth-radius) / .568);
+  height: auto;
+  max-width: none;
+  left: var(--earth-center-x);
+  top: calc(var(--earth-center-y) - var(--earth-radius) * 1.118);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.pf-hero-earth-mount[data-ready="true"] .earth-preview { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .pf-hero-earth-visual:has(.pf-hero-earth-mount[data-ready="true"]) {
     transition: opacity 380ms ease-out;

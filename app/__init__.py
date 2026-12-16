@@ -63,7 +63,7 @@ _SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _DEFAULT_DATA_DIR = "app-data"
 
 
-def create_app():
+def create_app(*, preload=False):
     app = Flask(__name__)
 
     # Ensure the data directory exists for the default SQLite path.
@@ -151,10 +151,20 @@ def create_app():
                 logger.exception("[boot] auto-upgrade failed")
 
     # Blueprints + CLI
+    from app.bundled import BundleCache
+    app.extensions["bundled_responses"] = BundleCache()
     from app.routes.api import api_blueprint
     from app.routes.nisar import nisar_blueprint
     app.register_blueprint(api_blueprint, url_prefix="/api")
     app.register_blueprint(nisar_blueprint, url_prefix="/api/nisar")
+    if preload:
+        # Gunicorn forks after app creation. Share the read-only map arrays
+        # across workers, including replacement workers after recycling.
+        from app import coverage_map
+        try:
+            coverage_map.info()
+        except Exception:
+            logger.warning("Could not preload the optional coverage map", exc_info=True)
     from app.routes.tools import openapi_blueprint
     app.register_blueprint(openapi_blueprint, url_prefix="/api")
     from app.routes.stories import stories_blueprint
@@ -215,5 +225,11 @@ def create_app():
         return response
 
     app.boot_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    if preload:
+        # Keep the master process's initialized objects shared after fork.
+        # The workers' normal cycle collection still covers all new objects.
+        import gc
+        gc.collect()
+        gc.freeze()
     return app
 

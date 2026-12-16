@@ -1,0 +1,103 @@
+.rs-connection { font-size:13px; padding:3px 12px; color:var(--warning); }
+.rs-bar, .rs-dialog header, .rs-dialog nav, .rs-line { display:flex; align-items:center; gap:6px; }
+.rs-bar { padding: 0 8px 4px; gap: 2px; justify-content:space-between; flex-wrap:wrap; container-type:inline-size; }
+.rs-bar button,.rs-dialog button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  background:var(--bg-elevated); color:var(--fg); border:1px solid var(--border);
+  border-radius:var(--radius); font:inherit; font-size:13px; padding:7px 10px; min-height:34px; cursor:pointer;
+}
+.rs-bar button { font-size:13px; padding:5px 6px; color:var(--fg-muted); border-color:transparent; background:transparent; }
+.rs-bar > button { color:var(--accent); font-weight:550; }
+.rs-tools { position:relative; }
+.rs-tools button[aria-expanded=true] svg { transform:rotate(180deg); }
+.rs-tools-list {
+  position:absolute; z-index:7; inset-block-start:100%; inset-inline-start:0;
+  width:max-content; padding:5px; border:1px solid var(--border); border-radius:var(--card-radius);
+  background:var(--paper); box-shadow:0 6px 16px var(--map-control-shadow);
+}
+.rs-bar > button + .rs-tools .rs-tools-list { inset-inline:auto 0; }
+.rs-tools-list button { display:flex; width:100%; min-height:38px; padding-inline:10px; gap:8px; justify-content:start; color:var(--fg); }
+.rs-bar b,.rs-flag { color:var(--positive); }
+.rs-dialog button:hover,.rs-dialog button[aria-pressed=true],.rs-bar button:hover {
+  background:var(--accent-soft); border-color:var(--accent); color:var(--accent);
+}
+.rs-bar button:focus-visible,.rs-dialog :focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
+.rs-dialog button:disabled { cursor:default; opacity:.55; }
+.rs-dialog {
+  margin:auto; width:min(560px,96vw); max-width:96vw; max-height:90dvh; padding:0;
+  border:1px solid var(--control-border); border-radius:var(--card-radius);
+  background:var(--paper); color:var(--fg); font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums;
+}
+.rs-dialog[open] { display:flex; flex-direction:column; }
+.rs-dialog[data-wide=true] { width:min(812px,96vw); }
+.rs-dialog[data-wide=true]:has(.rs-columns > :nth-child(3)) { width:min(1060px,96vw); }
+.rs-dialog::backdrop { background:var(--map-control-shadow); }
+.rs-dialog header { justify-content:space-between; padding:14px 18px 10px; }
+.rs-dialog nav.segmented { flex: none; margin: 0 18px 4px; }
+.rs-tab-short { display:none; }
+.rs-body { --rs-inset:18px; padding:14px var(--rs-inset) 20px; overflow:auto; overscroll-behavior:contain; }
+.rs-body:has(.rs-actions) { padding-bottom:0; scroll-padding-bottom:100px; }
+.rs-body button { margin:4px 5px 3px 0; }
+.rs-body .rs-presets { margin-top:8px; }
+.rs-line > button { margin:0; min-height:var(--control-height); }
+.rs-skip { font-size:13px; }
+.rs-skip span { margin-inline-start:10px; color:var(--warning); display:inline-block; }
+.rs-pair small { display:block; margin-top:4px; color:var(--fg-muted); }
+.rs-dialog h2,.rs-dialog h3 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.025em; }
+.rs-dialog h3 { font-size:16px; }
+.rs-dialog p { color:var(--fg-muted); margin:5px 0 10px; overflow-wrap:anywhere; }
+.rs-dialog .rs-warn,.rs-bar .rs-warn { color:var(--warning); }
+.rs-body select { margin-top:4px; width:100%; }
+.rs-line { align-items:end; flex-wrap:wrap; margin:12px 0; }
+.rs-body .date-field > label { flex:none; }
+.rs-body label { min-width:0; flex:1 1 120px; font-size:13px; color:var(--fg-muted); }
+.rs-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:12px; }
+.rs-body article,.rs-confidence { border-top:1px solid var(--border); padding-block:12px 4px; margin-top:10px; }
+.rs-columns article { min-width:0; background:var(--bg); padding:12px; border-radius:var(--card-radius); border:1px solid var(--border); }
+.rs-pair { display:grid; grid-template-columns:1fr 1fr; margin:14px 0; gap:8px; }
+.rs-pair figure { margin:0; min-width:0; }
+.rs-pair img { display:block; background:var(--media-matte); width:100%; height:clamp(90px,17vh,175px); object-fit:contain; border-radius:var(--radius); }
+.rs-pair figcaption { display:flex; gap:2px 8px; flex-wrap:wrap; margin-bottom:5px; font-size:13px; }
+.rs-pair figcaption span { color:var(--fg-muted); font-size:12px; text-transform:capitalize; }
+.rs-number { display:block; color:var(--accent); font-size:27px; letter-spacing:-.02em; }
+.rs-number small { font-size:15px; font-weight:500; }
+.rs-confidence p { font-size:13px; }
+.rs-confidence summary { cursor:pointer; color:var(--accent); margin-bottom:8px; }
+.rs-actions {
+  position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  margin:10px calc(-1 * var(--rs-inset)) 0; padding:12px var(--rs-inset);
+  border-top:1px solid var(--control-border); background:var(--paper); font-size:13px;
+}
+.rs-actions [role=status] { flex:1 1 210px; min-width:0; }
+.rs-actions span { display:block; color:var(--fg-muted); font-size:12px; }
+.rs-actions button { margin:0; min-height:38px; }
+.rs-actions .rs-share { color:var(--action-fg); background:var(--action-bg); border-color:var(--action-bg); }
+@container (width < 288px) {
+  .rs-bar > button svg { display:none; }
+  .rs-bar button { padding-inline:4px; }
+}
+@container (width < 256px) {
+  .rs-bar > button + .rs-tools .rs-tools-list { inset-inline:0 auto; }
+}
+@media (max-width:760px) {
+  .rs-bar button { min-height:42px; }
+}
+@media (max-width:550px) {
+  .rs-body { --rs-inset:12px; }
+  .rs-dialog header { padding-inline:12px; }
+  .rs-dialog nav.segmented { margin-inline:12px; }
+  .rs-dates label:first-child:nth-last-child(3) { flex-basis:100%; }
+  .rs-skip span { display:block; margin:0; }
+  .rs-actions [role=status] { flex-basis:100%; }
+  .rs-actions button { flex:1 1 0; padding-inline:5px; min-height:42px; }
+  .rs-body:has(.rs-actions) { scroll-padding-bottom:136px; }
+}
+@media (max-width:500px) {
+  .rs-tab-name { display:none; }
+  .rs-tab-short { display:inline; }
+  .rs-dialog nav.segmented button { flex:1 1 auto; }
+}
+@media (max-height:410px) {
+  .rs-actions { position:static; }
+  .rs-body:has(.rs-actions) { scroll-padding-bottom:0; }
+}

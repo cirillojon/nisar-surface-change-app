@@ -11,6 +11,7 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: Infinity,
+        networkMode: "offlineFirst",
         retry: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,

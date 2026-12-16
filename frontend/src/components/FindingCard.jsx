@@ -96,7 +96,8 @@ function EvidenceTable({ claim, passes, footprint }) {
   const showVisible = passes.some((p) => p.visible_value != null && p.visible_value !== p.value);
   const showMode = new Set(passes.map((p) => p.mode).filter(Boolean)).size > 1;
   return (
-    <div className="finding-table-wrap">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Allow arrow-key scrolling of wide evidence tables.
+    <div className="finding-table-wrap" role="region" aria-label="Evidence by pass" tabIndex={0}>
       <table className="finding-table small">
         <thead>
           <tr>

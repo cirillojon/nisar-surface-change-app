@@ -3,27 +3,32 @@ export const meta = {
   description: "The three tabs (Stories, Investigate, My findings), what each panel holds, and the tools on the map.",
 };
 
-The workspace is a map with a side panel. Three tabs decide what the panel holds and which tools you get.
+Start with the map and the result below it. Open the side panel to read a story, investigate a place or revisit saved work. On a small screen the panel button takes the name of the current view, such as **Story** or **Details**.
 
 | Tab | What it is for | What its panel holds |
 | --- | --- | --- |
-| **Stories** | A guided look at one place | A question, what might explain what NISAR shows there, and what it can't show |
+| **Stories** | A guided look at one place | What NISAR measured, the dates, possible explanations and limits |
 | **Investigate** | Your own area or line, and every place with data | The list of places, or the data for the one you opened or drew |
 | **My findings** | Keeping and sharing a result | The findings you saved, or one finding's evidence |
 
-What you open stays on the map when you switch tabs, and each tab shows its own view of it. A panel's **← All …** link goes back to its list and the whole-world map. **Hide panel** only gives the map the room back. The **Workspace** link in the top bar starts over: the Stories list, with nothing selected. **Tour** walks through drawing an area and a line at Kīlauea, then the three tabs.
+Switching tabs or choosing **Hide panel** keeps your selection. A panel's **← All …** link returns to the list and the world map. To start over, open the site menu and choose **Workspace**. **Tour** walks through drawing an area and a line at Kīlauea, then the three tabs.
 
 <OpenInWorkspace mode="stories">Open the workspace</OpenInWorkspace>
 
 ## Stories
 
-Twelve places, grouped by theme, each pictured by one of its own NISAR passes. Opening one shows:
+Browse **By theme** or choose **Latest** to filter by date and origin. NISAR Watch finds some changes automatically. Those stories are marked as unreviewed.
 
-- **Featured NISAR evidence** opens the passes behind the story. Choose a reading, a fitted period, or a before-and-after image pair. The opening question gives the context for that evidence.
-- **The evidence.** For a study site this is the chart beside the map: the measured series, the moments that sum it up, and rain or river flow on the same dates. For a gallery place it is the images on the map: what to look for sits under the question, with a button for the change map.
-- **Possible explanations** show what fits in the record, a link to the evidence on the map, and a key caveat. Expand a row for the full reasoning, radar channel, and how to test it.
+Try [Sylhet](/workspace?mode=stories&site=sylhet-haor-floods&date=2026-11-11). Open water fell from **53.3% on July 14** to **13.7% on November 11, 2026**. That is a decline of 39.6 percentage points across the part imaged on all 12 passes, which covers 83.1% of the study box. The July reading is provisional.
+
+Choose **Jul 14** in the story to see the earlier image. **Viewing** identifies that image while the result below the map keeps both dates. If you already chose a different pair, the story image leaves that comparison in place. **Share** preserves both the comparison and the image you are viewing.
+
+- **What changed?** opens the report for your map selection. Check the images, measurements, pass quality and coverage before drawing conclusions.
+- **What NISAR saw** opens a study site's chart on the map. Select a point to go to that pass. Rain or river flow on the same dates can provide context.
+- For a gallery place, switch between **Show the change map** and **View radar images**. A reported event gives context. The images alone cannot establish the cause.
+- **Possible explanations** lists untested ideas, links to the evidence and caveats. Expand a row for the reasoning, radar channel and how to test it.
 - **Method & limits** covers the place, how radar sees it, and the full measurement limits. **Why it matters** covers what a longer record could be used for.
-- **Evidence, citation & sharing** opens the same moment as a finding.
+- **Story options** shows the story evidence and its dates. Open the **Evidence card**, save the finding, copy its evidence link or download a printable brief. Study sites also offer a CSV.
 
 <OpenInWorkspace mode="stories" place="rio-branco">The Amazon story</OpenInWorkspace>
 <OpenInWorkspace mode="stories" place="jakobshavn">The Greenland ice story</OpenInWorkspace>
@@ -42,7 +47,7 @@ The drawing tools are on this tab, and so is clicking the map.
 
 A drawn box first lists, per product, how many passes the last year holds on the frame with the most of them and how often that frame repeats, with a line on what that is enough for.
 
-Compare passes from one track and frame only. The viewing angle is then the same, which removes one reason for brightness to differ; moisture, wind and the acquisition mode can still differ.
+Compare passes from one track and frame only. This keeps the viewing angle consistent. Moisture, wind and the acquisition mode can still differ.
 
 ### Draw area
 
@@ -59,7 +64,7 @@ The app does not pair GSLCs. Urgent-response GSLCs use a forecast orbit and skip
 corrections that standard GSLCs get, and users report that mixed pairs don't line up.
 Before pairing any geocoded images, verify orbit/correction provenance and alignment.
 
-**Time slider** steps by day; **Mosaic** shows the newest data everywhere.
+**Time slider** steps by day. **Mosaic** shows the newest data everywhere.
 
 ### Draw line
 
@@ -67,7 +72,9 @@ Click to add points. A bar over the map counts them and has **Undo**, **Finish l
 
 ## My findings
 
-A finding is one moment of a story as a card. Opening one moves the map to its place and pass.
+**Save view** keeps the current map in this browser. For a story's published observation, use **Story options** and choose **Save to My findings…**. Check the dates above the button, especially if you have edited the comparison on the map.
+
+A story's **Evidence card** opens the place and pass behind a finding.
 
 - **Measured**: the value, dates and units.
 - **What this rests on**: passes in the period, gaps between them, provisional passes, passes that saw only part of the box, and the record's length.
@@ -75,21 +82,50 @@ A finding is one moment of a story as a card. Opening one moves the map to its p
 - **Possible explanations**: only the hypotheses written for this moment.
 - **Share**: a link, a printable brief and a citation. Under **Data & code**: the site's series as CSV, a GeoJSON bounding-box feature with evidence metadata, and the REST and MCP calls that rebuild the same card.
 
-Saved findings live in this browser.
+Saved findings live in this browser. Arrange findings into a story and choose **Present story**. Use the arrow keys or the on-screen controls to step through its maps, sources and caveats. **Explore this map** opens the current finding for a closer look.
 
-<OpenInWorkspace mode="findings" finding="okavango-flood-pulse:1">Open a finding</OpenInWorkspace>
+### Share the current map
+
+Choose **Share** above the map and check the dates and readings. Expand **Map settings, sources and capture time** to check the source details. **Copy link** includes the location and evidence. Notes are included only if you choose to add them. Anyone with the link can read what you include.
+
+Choose **This framing** to preserve the center and zoom, or the camera and tilt on the globe. **Fit study area** shows the whole selection. Zooming leaves the measured area unchanged. On a 2D comparison, **Include my inspection** lets a recipient reopen the divider, counted pixels or selected point. Uncheck it to share just the map and evidence. Notes are optional. A later reading can differ from the snapshot after reprocessing.
+
+<OpenInWorkspace mode="stories" finding="okavango-flood-pulse:1">Open an evidence card</OpenInWorkspace>
 
 ## On the map
 
-Time, layer and opacity for whatever is on the map are in the dock under it, on every tab.
+### Locate a place
 
-- **Play**, drag the slider, or click a chart point to step through passes. **Compare** sets two dates side by side.
-- **Layer** switches between color (red = HH, green = HV), HH, HV and very dark pixels (HH below −18 dB). Where HV wasn't collected on every pass, a place opens in HH.
-- For a before & after place, **Change map** colors what got brighter or darker since a date you pick, and says what share of the land changed by more than 4 dB.
+**Find a place** works from all three tabs. Type a site or saved finding, or paste latitude and longitude such as `24.885, 91.82`. Review the location before opening it. Local matches appear as you type. Submit a name to search externally.
+
+On the 2D map, the scale and coordinates refer to the map center. **Recenter** fits the study area back into view. **Focus map** puts the panels away. Press Escape to restore them. If another tool is active, Escape closes it first.
+
+**Measure** estimates a distance along a line or the area of a rectangle. Click the map or move it and choose **Add center**. Reuse an eligible sketch by choosing **Investigate area** or **Run profile**. Measuring by itself starts no analysis.
+
+### Choose the comparison
+
+- **Edit dates** below the map opens the **From** and **To** selectors, **Play** and the slider. Check the pass quality and any warnings about radar mode. Changes apply to the map as you make them. **Done** closes the controls. **Clear pair**, when available, removes a manual comparison.
+- In **What changed?**, try **Story dates**, **Previous comparable pass** or **Full record** when available. A result marked **Preview** stays in the report until you choose **Apply dates to map**, which preserves your framing. **Share this result** sends the previewed pair. Closing the report keeps your existing map. If radar modes differ, you can still inspect the images side by side.
+- Choose **Swipe** on a 2D map to compare two images at the same scale. Drag the divider or select **Before** or **After**. From the keyboard, choose **Skip to map tools**, activate **Swipe** and use the arrow keys. Escape returns to the map. **Key** explains the colors.
+
+### Research tools
+
+Open **Research tools** in the side panel, even when nothing is selected.
+
+- **Compare places** shows up to three locations. Check each column's dates and units. **View pair on map** opens the images.
+- **Watch this area** opens the watch list for an eligible selection. Confirm the watch in the dialog. Open **Watching** to review updates. Checks run in the browser.
+- **Offline** lets you save selected evidence on this device. Wait for confirmation before disconnecting. Live catalog calls and external map imagery need a connection.
+
+### Read the layers
+- Open **Layers** to change the image layer or opacity and read the legend. Color uses red for HH and green for HV. You can also view individual radar channels or very dark pixels (HH below −18 dB). Where HV wasn't collected on every pass, a place opens in HH.
+- On a 2D map, **Background** lists the imagery source and date where available. A satellite mosaic can combine multiple dates. Use the dates under the map for the radar readings.
+- On the water layer, blue means HH below −18 dB and gray means at or above that threshold. Open-water estimates use the same area imaged on every pass. Hatching marks excluded ground. Each pass’s valid coverage can be larger. Smooth bare ground can also look dark.
+- For a before & after place, **Change map** colors even small differences. The percentage counts eligible pixels whose change exceeds 4 dB in either direction. Missing coverage and likely water are excluded.
+- When aligned HH data are available, choose **Inspect** and then **Show counted pixels**. **Frame cluster** zooms to a dashed box around the counted pixels. **Locate strongest** takes you to the largest change without identifying its cause. **Show full layer** restores the surrounding differences.
 - Hollow chart points are passes that saw under 95% of the box.
-- **Coverage** (beside 2D / 3D) colors the whole Earth by how NISAR has covered it, in 1° cells: passes, days per pass, days since the last pass, or the share of ascending passes, for any product and month. Press play to watch coverage build up month by month, and point at the map to read a cell.
-- **Orbit** shows NISAR's computed path: the last orbit, the next one, the strip its radar can image (430–700 km to the left of the track), and where it is. Drag the slider or press play to see where it was or will be, up to three days either way; **Follow** keeps it centered. On the 3D globe it flies at its real height. See [Data and methods §13](/docs/data/methods#13-coverage-heatmap-and-orbit).
-- The URL keeps where you are: `/workspace?mode=stories&site=sylhet-haor-floods&date=2026-07-14`, `?mode=stories&place=jakobshavn`, `?mode=findings&finding=okavango-flood-pulse:1`.
+- Under **Layers**, **Regional coverage** shows NISAR observations in 1° cells. Choose passes, days per pass, days since the last pass, or the share of ascending passes for any product and month. Press play to follow coverage month by month and point at a cell to read its value.
+- Under **Layers**, **Orbit** shows NISAR's computed position, its previous and next orbits and the strip its radar can image (430–700 km to the left of the track). Drag the slider or press play to explore up to three days either way. **Follow** keeps the satellite centered. On the 3D globe it flies at its real height. See [Data and methods §13](/docs/data/methods#13-coverage-heatmap-and-orbit).
+- Bookmark the workspace URL to return to your selection. **Share** also captures the evidence you saw.
 
 ## What it is not
 

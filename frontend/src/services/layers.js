@@ -46,7 +46,7 @@ export const LAYERS = {
   },
   water: {
     label: "Very dark pixels",
-    ramp: { className: "ramp-water", labels: ["HH above −18 dB", "HH below −18 dB"] },
+    ramp: { className: "ramp-water", labels: ["HH below −18 dB", "HH ≥ −18 dB"] },
     legend: "Blue: HH below −18 dB. Calm water, or smooth bare ground.",
   },
 };

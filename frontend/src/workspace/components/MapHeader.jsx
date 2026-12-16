@@ -1,4 +1,5 @@
 import { Icon } from "../../platform/icons.jsx";
+import { Bookmark, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 /**
  * The bar above the map: the selection's title (the map's accessible name),
@@ -6,6 +7,9 @@ import { Icon } from "../../platform/icons.jsx";
  * and Tour buttons. The refs let the workspace move focus back here.
  */
 export default function MapHeader({
+  siteMenu,
+  modes,
+  search,
   title,
   question,
   titleRef,
@@ -13,14 +17,19 @@ export default function MapHeader({
   tourButtonRef,
   panelOpen,
   showPanelLabel,
+  hidePanelLabel = "Hide panel",
   onTogglePanel,
   canSaveView,
   onSaveView,
+  investigationTools,
   touring,
   onTourClick,
 }) {
   return (
     <section className="map-header" aria-label="Map controls">
+      {siteMenu}
+      {modes}
+      {search}
       <div className="map-heading">
         <h1
           id="map-title"
@@ -39,13 +48,15 @@ export default function MapHeader({
           type="button"
           ref={panelButtonRef}
           className="btn btn-secondary map-action panel-action"
-          aria-label={panelOpen ? "Hide panel" : showPanelLabel}
+          aria-label={panelOpen ? hidePanelLabel : showPanelLabel}
+          title={panelOpen ? hidePanelLabel : showPanelLabel}
           aria-controls="workspace-panel"
           aria-expanded={panelOpen}
           onClick={onTogglePanel}
         >
-          <span className="panel-action-full">{panelOpen ? "Hide panel" : showPanelLabel}</span>
-          <span className="panel-action-short" aria-hidden="true">Panel</span>
+          {panelOpen ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}
+          <span className="panel-action-full">{panelOpen ? hidePanelLabel : showPanelLabel}</span>
+          <span className="panel-action-short" aria-hidden="true">{panelOpen ? "Hide" : showPanelLabel.replace(/^Show /, "")}</span>
         </button>
         {/* Save what is on the map: a place on a date and layer, a drawn area or line. */}
         {canSaveView && (
@@ -53,22 +64,25 @@ export default function MapHeader({
             type="button"
             className="btn btn-secondary map-action"
             data-tour="save-view"
-            title="Save what is on the map, with your own notes, to My findings"
+            aria-label="Save view"
+            title="Save this map view and your notes in My findings on this device"
             onClick={onSaveView}
           >
-            Save view
+            <Bookmark size={16} aria-hidden="true" /><span>Save view</span>
           </button>
         )}
-        <button
+        {investigationTools}
+        {onTourClick && <button
           type="button"
           ref={tourButtonRef}
           className="btn btn-secondary map-action tour-button"
           title={touring ? "End the guided tour" : "Take the guided tour (about 3 minutes)"}
+          aria-label={touring ? "End tour" : "Tour"}
           onClick={onTourClick}
         >
           <Icon name="compass" size={16} strokeWidth={2} />
           <span className="map-action-label">{touring ? "End tour" : "Tour"}</span>
-        </button>
+        </button>}
       </div>
     </section>
   );

@@ -10,13 +10,18 @@ Browse PNGs are public, which is what the map overlays use.
 from __future__ import annotations
 
 import logging
+import os
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
+
+from app.file_lock import release_lock, try_lock
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +30,9 @@ CMR_CLIENT_ID = "nisar-surface-change"
 # CMR usually answers in under a second but some searches take 10-15 s.
 # Must stay below the frontend's NISAR timeout and gunicorn's 30 s.
 CMR_TIMEOUT_SECONDS = 25
+# One wall-clock budget for the entire multi-product query, including retries
+# and responses that keep trickling in before the socket timeout.
+COVERAGE_DEADLINE_SECONDS = 15
 # Per request while resolving browse bounds (up to three in a row).
 BOUNDS_TIMEOUT_SECONDS = 8
 
@@ -107,6 +115,92 @@ def product_list():
     return [{"id": key, **meta} for key, meta in PRODUCTS.items()]
 
 
+def _coverage_slot():
+    # Reserve a sync worker for other requests. Even on a larger instance,
+    # allow at most three batches (15 product lookups) against NASA at once.
+    workers = int(os.getenv("WEB_CONCURRENCY") or "4")
+    directory = Path(os.getenv("DATA_DIR", "app-data"))
+    for i in range(max(1, min(workers - 1, 3))):
+        handle = try_lock(directory / f".coverage-{i}.lock")
+        if handle is not None:
+            return handle
+    return None
+
+
+def _release_after_searches(handle, futures):
+    """A response deadline doesn't stop running HTTP calls. Count them until they exit."""
+    pending = {f for f in futures if not f.done()}
+    if not pending:
+        release_lock(handle)
+        return
+    lock = threading.Lock()
+
+    def finished(future):
+        with lock:
+            pending.remove(future)
+            if not pending:
+                release_lock(handle)
+
+    for future in list(pending):
+        future.add_done_callback(finished)
+
+
+def coverage_searches(bbox, start, end, products, limit):
+    """Search a fixed product set in parallel. Preserve order and per-product errors."""
+    deadline = time.monotonic() + COVERAGE_DEADLINE_SECONDS
+    try:
+        slot = _coverage_slot()
+    except OSError:
+        logger.exception("Failed to acquire coverage slot")
+        slot = None
+    if slot is None:
+        return {p: {"error": "Coverage checks are busy. Try again shortly."} for p in products}
+
+    futures = {}
+    ready = threading.Event()
+
+    def search(product):
+        # submit() can enqueue a task before failing to start a thread.
+        # Only start network I/O if we own the corresponding future.
+        ready.wait()
+        if product in futures:
+            return search_granules(bbox, start, end, product=product, limit=limit)
+
+    pool = None
+    try:
+        try:
+            pool = ThreadPoolExecutor(max_workers=len(products))
+            for product in products:
+                futures[product] = pool.submit(search, product)
+        except (RuntimeError, OSError):
+            logger.exception("Could not start all coverage searches")
+        finally:
+            ready.set()
+        done, _ = wait(futures.values(), timeout=max(0, deadline - time.monotonic()))
+        results = {}
+        for product in products:
+            future = futures.get(product)
+            if future is None:
+                results[product] = {"error": "Could not start catalog search."}
+                continue
+            if future not in done:
+                results[product] = {"error": "NASA catalog search timed out."}
+                continue
+            try:
+                results[product] = future.result()
+            except NisarSearchError as exc:
+                results[product] = {"error": str(exc)}
+            except Exception:
+                logger.exception("Unexpected catalog failure for %s", product)
+                results[product] = {"error": "NASA catalog search failed."}
+        return results
+    finally:
+        # A context manager would wait again for every timed-out search.
+        if pool is not None:
+            pool.shutdown(wait=False, cancel_futures=True)
+        _release_after_searches(slot, futures.values())
+
+
 def search_granules(
     bbox: list[float],
     start: date,
@@ -147,16 +241,24 @@ def search_granules(
         logger.warning("CMR search failed: %s", exc)
         raise NisarSearchError("NASA CMR search is unavailable; try again shortly") from exc
 
-    entries = (body.get("feed") or {}).get("entry") or []
+    # Never cache a malformed upstream response as an empty search. Dates
+    # are required for trustworthy pass counts and revisit intervals.
     try:
+        entries = body["feed"]["entry"]
+        if not isinstance(entries, list):
+            raise ValueError("invalid entry list")
+        for entry in entries:
+            day = entry["time_start"][:10]
+            if date.fromisoformat(day).isoformat() != day:
+                raise ValueError("invalid granule date")
         hits = int(resp.headers.get("CMR-Hits", len(entries)))
-    except ValueError:
-        hits = len(entries)
-    result = {
-        "product": product,
-        "hits": hits,
-        "granules": [parse_granule(e, product) for e in entries],
-    }
+        if hits < len(entries) or (hits and not entries):
+            raise ValueError("inconsistent granule count")
+        granules = [parse_granule(e, product) for e in entries]
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError) as exc:
+        logger.warning("Invalid CMR granule response: %s", exc)
+        raise NisarSearchError("NASA CMR returned invalid catalog data. Try again shortly.") from exc
+    result = {"product": product, "hits": hits, "granules": granules}
     _cache_put(key, result)
     return result
 

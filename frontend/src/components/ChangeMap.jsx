@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import {
   CircleMarker,
   ImageOverlay,
-  LayersControl,
   MapContainer,
   Marker,
   Pane,
@@ -21,11 +20,14 @@ import "leaflet/dist/leaflet.css";
 
 import { MAX_LINE_KM, addPoint, canFinish, lineKm, lineStatus } from "../services/drawing.js";
 import DrawBar, { LineBarButtons } from "./DrawBar.jsx";
+import FlatCamera from "./FlatCamera.jsx";
+import ImageReview from "./land/ImageReview.jsx";
 import { LABELS_URL } from "../services/globe.js";
 import { loadImage } from "../services/imageCache.js";
 import { splitAtAntimeridian } from "../services/orbit.js";
 import { mercY, normalizeBbox } from "../services/regions.js";
 import { useStableCallback } from "../services/useStableCallback.js";
+import { opticalDate } from "../workspace/mapTools.js";
 
 const DEFAULT_CENTER = [20, 0];
 const DEFAULT_ZOOM = 2;
@@ -39,11 +41,6 @@ const GALLERY_COLOR = "#f59e0b";
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Two days back: the most recent day GIBS has imaged completely.
-const GIBS_DATE = new Date(Date.now() - 2 * 86400000)
-  .toISOString()
-  .slice(0, 10);
-// NOAA-20, not Suomi NPP: GIBS stopped updating the SNPP layer in Nov 2026.
 const GIBS_LAYER = "VIIRS_NOAA20_CorrectedReflectance_TrueColor";
 
 const toBounds = ([minLon, minLat, maxLon, maxLat]) => [
@@ -65,7 +62,28 @@ function ClickHandler({ onMapClick, drawingRef }) {
   return null;
 }
 
-function FitTo({ bbox, maxZoom = 11, refitKey = 0, obstructionRef }) {
+// Keep an automatic frame through rotation and panel resizing. After a
+// deliberate pan or zoom only an explicit fit should move the camera.
+function refitUntilMoved(map, refit) {
+  const stop = () => { map.off("resize", refit); };
+  map.on("resize", refit);
+  map.on("dragstart boxzoomstart", stop);
+  const container = map.getContainer();
+  const events = ["wheel", "dblclick", "touchmove", "keydown", "click"];
+  const moved = (e) => {
+    if (e.type === "click" && !e.target.closest(".leaflet-control-zoom")) return;
+    if (e.type === "keydown" && !/^(Arrow|[+=-])/.test(e.key)) return;
+    stop();
+  };
+  events.forEach((event) => container.addEventListener(event, moved, { capture: true, passive: true }));
+  return () => {
+    stop();
+    map.off("dragstart boxzoomstart", stop);
+    events.forEach((event) => container.removeEventListener(event, moved, true));
+  };
+}
+
+function FitTo({ bbox, getFocusPadding, maxZoom = 11, refitKey = 0, obstructionRef, fitOnResize }) {
   const map = useMap();
   const [minLon, minLat, maxLon, maxLat] = bbox ?? [];
   useEffect(() => {
@@ -73,42 +91,70 @@ function FitTo({ bbox, maxZoom = 11, refitKey = 0, obstructionRef }) {
     const bounds = toBounds([minLon, minLat, maxLon, maxLat]);
     map.invalidateSize({ animate: false });
 
-    const padding = { maxZoom };
+    const padding = fitOnResize ? { maxZoom, paddingTopLeft: [58, 22], paddingBottomRight: [24, 30] } : { maxZoom };
     // Reserve the card's layout space only when fitting a new selection.
     // Opening or closing the card leaves the camera where the viewer put it.
     const obstruction = obstructionRef?.current;
-    if (obstruction && !obstruction.hidden && obstruction.dataset.tourActive !== "true") {
+    if (obstruction?.offsetHeight && !obstruction.hidden && obstruction.dataset.tourActive !== "true"
+      && !obstruction.querySelector(".chain-reopen")) {
       const mapRect = map.getContainer().getBoundingClientRect();
       const cardRect = obstruction.getBoundingClientRect();
       const anchor = getComputedStyle(obstruction).getPropertyValue("--evidence-anchor").trim();
       if (anchor === "bottom") {
-        padding.paddingTopLeft = [16, 54];
+        // On a small phone the search and review buttons cover the
+        // upper-left corner. Fit beside them while keeping the box visible.
+        const besideTools = mapRect.width < 435 && cardRect.top - mapRect.top < 205;
+        padding.paddingTopLeft = [besideTools ? Math.min(168, mapRect.width / 2) : 16, 60];
         padding.paddingBottomRight = [16, Math.round(mapRect.bottom - cardRect.top) + 12];
       } else {
         padding.paddingTopLeft = [48, 48];
         padding.paddingBottomRight = [Math.round(mapRect.right - cardRect.left) + 12, 20];
       }
     }
-    if (prefersReducedMotion()) {
-      map.fitBounds(bounds, { ...padding, animate: false });
+    const fitOptions = () => {
+      if (!getFocusPadding) return padding;
+      const { x, y } = map.getSize();
+      return { maxZoom, ...getFocusPadding(x, y) };
+    };
+    // On a deep link, jump straight from world scale to the observation.
+    // Flying through every zoom level can fetch hundreds of unused tiles.
+    if (prefersReducedMotion() || map.getZoom() <= DEFAULT_ZOOM) {
+      map.fitBounds(bounds, { ...fitOptions(), animate: false });
     } else {
-      map.flyToBounds(bounds, { ...padding, duration: 0.4 });
+      map.flyToBounds(bounds, { ...fitOptions(), duration: 0.4 });
     }
-  }, [map, minLon, minLat, maxLon, maxLat, maxZoom, refitKey, obstructionRef]);
+    if (!fitOnResize) return;
+    const refit = () => map.fitBounds(bounds, { ...fitOptions(), animate: false });
+    return refitUntilMoved(map, refit);
+  }, [map, minLon, minLat, maxLon, maxLat, maxZoom, refitKey, obstructionRef, fitOnResize, getFocusPadding]);
   return null;
 }
 
 /** Sends the map back to the whole world each time `homeKey` changes. */
-function HomeView({ homeKey }) {
+function HomeView({ homeKey, fitOnResize }) {
   const map = useMap();
   const last = useRef(homeKey);
   useEffect(() => {
+    if (fitOnResize && homeKey != null) {
+      const fit = () => {
+        const { x, y } = map.getSize();
+        if (!x || !y) return;
+        // Keep a single world copy across the map. Tall phones need a small
+        // extra zoom to avoid blank polar strips above and below the imagery.
+        const span = Math.max(x, Math.min(y, x * 1.18));
+        const zoom = Math.max(0, Math.ceil(Math.log2(span / 256) * 4) / 4);
+        map.setView([16, 8], zoom, { animate: false });
+      };
+      fit();
+      return refitUntilMoved(map, fit);
+    }
     if (last.current === homeKey) return;
     last.current = homeKey;
+    if (homeKey == null) return;
     const zoom = worldZoom(map.getSize().x);
     if (prefersReducedMotion()) map.setView(DEFAULT_CENTER, zoom, { animate: false });
     else map.flyTo(DEFAULT_CENTER, zoom, { duration: 0.4 });
-  }, [map, homeKey]);
+  }, [map, homeKey, fitOnResize]);
   return null;
 }
 
@@ -353,7 +399,7 @@ const zoomInIcon = mapControlIcon("M5 12h14M12 5v14");
 const zoomOutIcon = mapControlIcon("M5 12h14");
 const resetViewIcon = mapControlIcon("m3 11 9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6");
 
-function ResetViewControl() {
+function ResetViewControl({ onFit, world }) {
   const map = useMap();
   useEffect(() => {
     const control = L.control({ position: "topleft" });
@@ -361,19 +407,20 @@ function ResetViewControl() {
       const bar = L.DomUtil.create("div", "leaflet-bar leaflet-control");
       const btn = L.DomUtil.create("button", "map-btn", bar);
       btn.type = "button";
-      btn.title = "Reset map view";
-      btn.setAttribute("aria-label", "Reset map view");
+      btn.title = onFit && !world ? "Fit study area" : "Reset map view";
+      btn.setAttribute("aria-label", btn.title);
       btn.dataset.tour = "reset-view";
-      btn.innerHTML = resetViewIcon;
+      btn.innerHTML = onFit && !world ? mapControlIcon("M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5") : resetViewIcon;
       L.DomEvent.disableClickPropagation(bar);
       L.DomEvent.on(btn, "click", () => {
-        map.setView(DEFAULT_CENTER, worldZoom(map.getSize().x), { animate: false });
+        if (onFit) onFit();
+        else map.setView(DEFAULT_CENTER, worldZoom(map.getSize().x), { animate: false });
       });
       return bar;
     };
     control.addTo(map);
     return () => control.remove();
-  }, [map]);
+  }, [map, onFit, world]);
   return null;
 }
 
@@ -606,6 +653,49 @@ function pointKeys(points) {
 // small to see, so its marker is drawn after all.
 const TINY_PX = 40;
 
+// Leaflet's tooltip focus listener makes even a clipped, zero-size SVG
+// path a tab stop in Chromium. Keep only visible markers in the sequence.
+// The place search and sidebar lists also work at every zoom level.
+function PlaceMarker({ lat, lon, color, radius, label, onClick, pinLabel = false }) {
+  const map = useMap();
+  const marker = useRef(null);
+  useEffect(() => {
+    const layer = marker.current;
+    const path = layer?.getElement();
+    if (!path) return;
+    path.setAttribute("aria-label", label);
+    path.setAttribute("role", "button");
+    const update = () => {
+      const point = map.latLngToContainerPoint([lat, lon]);
+      const size = map.getSize();
+      const visible = point.x >= radius && point.x < size.x - radius && point.y >= radius && point.y < size.y - radius;
+      path.setAttribute("tabindex", visible ? "0" : "-1");
+    };
+    const press = (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      layer.fire("click");
+    };
+    update();
+    map.on("moveend resize", update);
+    path.addEventListener("keydown", press);
+    return () => {
+      map.off("moveend resize", update);
+      path.removeEventListener("keydown", press);
+    };
+  }, [map, lat, lon, label, radius]);
+  return (
+    <CircleMarker ref={marker} center={[lat, lon]} radius={radius}
+      pathOptions={{ color: "#0b1220", weight: 2, fillColor: color, fillOpacity: 0.95 }}
+      eventHandlers={{ click: onClick }} bubblingMouseEvents={false}>
+      {pinLabel
+        ? <Tooltip key="pinned" permanent direction="top" offset={[0, -radius]} className="mk-pin">{label}</Tooltip>
+        : <Tooltip key="hover">{label}</Tooltip>}
+    </CircleMarker>
+  );
+}
+
 /**
  * Markers for every place with data: study sites in their change type's
  * color, before & after places in the gallery's. The selected place is
@@ -615,33 +705,27 @@ const TINY_PX = 40;
 function PlaceMarkers({ sites, places, selectedSiteId, selectedPlace, selectedBbox, colorOf, onSelectSite, onSelectPlace }) {
   const map = useMap();
   const [zoom, setZoom] = useState(() => map.getZoom());
-  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  // Subscribe before the first FitTo effect, including instant deep links.
+  useLayoutEffect(() => {
+    const update = () => setZoom(map.getZoom());
+    map.on("zoomend", update);
+    return () => { map.off("zoomend", update); };
+  }, [map]);
   const tiny =
     !selectedBbox ||
     Math.abs(
       map.project([selectedBbox[1], selectedBbox[2]], zoom).x - map.project([selectedBbox[1], selectedBbox[0]], zoom).x,
     ) < TINY_PX;
-  const marker = (key, lat, lon, color, radius, label, onClick) => (
-    <CircleMarker
-      key={key}
-      center={[lat, lon]}
-      radius={radius}
-      pathOptions={{ color: "#0b1220", weight: 2, fillColor: color, fillOpacity: 0.95 }}
-      eventHandlers={{ click: onClick }}
-      bubblingMouseEvents={false}
-    >
-      <Tooltip>{label}</Tooltip>
-    </CircleMarker>
-  );
   return (
     <>
       {places
         .filter((p) => tiny || p.slug !== selectedPlace)
-        .map((p) => marker(p.slug, p.lat, p.lon, GALLERY_COLOR, 6, `${p.name} · before & after`, () => onSelectPlace?.(p.slug)))}
+        .map((p) => <PlaceMarker key={p.slug} lat={p.lat} lon={p.lon} color={GALLERY_COLOR} radius={6}
+          label={`${p.name} · before & after`} onClick={() => onSelectPlace?.(p.slug)} />)}
       {sites
         .filter((s) => tiny || s.id !== selectedSiteId)
-        .map((s) =>
-          marker(s.id, s.latitude, s.longitude, colorOf[s.change_type] ?? "#38bdf8", 7, s.name, () => onSelectSite(s.id)))}
+        .map((s) => <PlaceMarker key={s.id} lat={s.latitude} lon={s.longitude} color={colorOf[s.change_type] ?? "#38bdf8"}
+            radius={s.markerRadius ?? 7} label={s.name} pinLabel={s.pinLabel} onClick={() => onSelectSite(s.id)} />)}
     </>
   );
 }
@@ -742,31 +826,35 @@ function LabelsPane() {
   return null;
 }
 
-function BaseLayers() {
+function BaseLayers({ basemap }) {
+  if (basemap === "streets") return (
+    <TileLayer updateWhenZooming={false} key="streets" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution="&copy; OpenStreetMap contributors" maxZoom={19} />
+  );
+  const optical = basemap === "optical" || basemap === "optical-labels";
   return (
-    <LayersControl position="topleft">
-      <LayersControl.BaseLayer checked name="Satellite (Esri)">
+    <>
+      {optical ? (
         <TileLayer
+          key="optical"
+          updateWhenZooming={false}
+          url={`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${GIBS_LAYER}/default/${opticalDate}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`}
+          attribution={`NASA GIBS / VIIRS (NOAA-20) · ${opticalDate}`}
+          maxNativeZoom={9}
+          maxZoom={18}
+        />
+      ) : (
+        <TileLayer
+          key="satellite"
+          updateWhenZooming={false}
           url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
           attribution="Tiles &copy; Esri &mdash; Esri, Maxar, Earthstar Geographics, GIS User Community"
           maxZoom={18}
         />
-      </LayersControl.BaseLayer>
-      <LayersControl.BaseLayer name="Streets (OpenStreetMap)">
-        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" maxZoom={19} />
-      </LayersControl.BaseLayer>
-      <LayersControl.BaseLayer name={`NASA GIBS true color (${GIBS_DATE})`}>
-        <TileLayer
-          url={`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${GIBS_LAYER}/default/${GIBS_DATE}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`}
-          attribution="Imagery: NASA GIBS / VIIRS (NOAA-20)"
-          maxNativeZoom={9}
-          maxZoom={12}
-        />
-      </LayersControl.BaseLayer>
-      <LayersControl.Overlay checked name="Place names">
-        <TileLayer url={LABELS_URL} pane={LABELS_PANE} attribution="Labels &copy; Esri" maxZoom={18} />
-      </LayersControl.Overlay>
-    </LayersControl>
+      )}
+      {(basemap === "labels" || basemap === "optical-labels") &&
+        <TileLayer updateWhenZooming={false} url={LABELS_URL} pane={LABELS_PANE} attribution="Labels &copy; Esri" maxZoom={18} />}
+    </>
   );
 }
 
@@ -792,7 +880,7 @@ function FootprintPane({ footprint }) {
   return (
     <Pane name="footprint" style={{ zIndex: 420 }}>
       <ImageOverlay key={footprint.url} url={footprint.url} bounds={toBounds(footprint.bbox)} interactive className="footprint-overlay">
-        <Tooltip sticky>{footprint.label}</Tooltip>
+        <Tooltip sticky className="footprint-tip">{footprint.label}</Tooltip>
       </ImageOverlay>
     </Pane>
   );
@@ -805,7 +893,7 @@ function OutlinePane({ focusBbox, showFocusOutline, outlines = [], lines = [] })
       {focusBbox && showFocusOutline && (
         <Rectangle
           bounds={toBounds(focusBbox)}
-          pathOptions={{ color: "#facc15", weight: 2, dashArray: "6 4", fill: false }}
+          pathOptions={{ color: "#facc15", weight: 1.6, dashArray: "6 4", fill: false }}
           interactive={false}
         />
       )}
@@ -820,7 +908,7 @@ function OutlinePane({ focusBbox, showFocusOutline, outlines = [], lines = [] })
         </Polygon>
       ))}
       {lines.map((l) => (
-        <Polyline key={l.key} positions={l.positions} pathOptions={{ color: l.color, weight: 3 }}>
+        <Polyline key={l.key} positions={l.positions} interactive={!!l.label} pathOptions={{ color: l.color, weight: l.weight ?? 3 }}>
           {l.label && <Tooltip sticky>{l.label}</Tooltip>}
         </Polyline>
       ))}
@@ -924,6 +1012,15 @@ function SitesPane({ points = [], referencePoint, markers }) {
  * outlined boundaries. Drawing an area or a line happens here too.
  */
 export default function ChangeMap({
+  children,
+  onFit,
+  fitOnResize = false,
+  getFocusPadding,
+  basemap = "labels",
+  camera = null,
+  cameraRef,
+  onCamera,
+  review = null,
   sites,
   changeTypes,
   selectedSiteId,
@@ -963,12 +1060,12 @@ export default function ChangeMap({
   const colorOf = Object.fromEntries(changeTypes.map((ct) => [ct.id, ct.color]));
   const startZoom = worldZoom(typeof window === "undefined" ? 1024 : window.innerWidth);
   return (
-    <MapContainer center={DEFAULT_CENTER} zoom={startZoom} minZoom={startZoom} zoomControl={false} worldCopyJump className="map">
+    <MapContainer center={DEFAULT_CENTER} zoom={startZoom} minZoom={fitOnResize ? 0 : startZoom} zoomSnap={fitOnResize ? 0.25 : 1} zoomAnimation={!prefersReducedMotion()} zoomControl={false} worldCopyJump className="map">
       <KeepMapSized />
       <ZoomControl position="topleft" zoomInText={zoomInIcon} zoomOutText={zoomOutIcon} />
-      <ResetViewControl />
+      <ResetViewControl onFit={onFit} world={fitOnResize && !focusBbox} />
       <LabelsPane />
-      <BaseLayers />
+      <BaseLayers basemap={basemap} />
       <LineDrawer
         active={drawing === "line"}
         drawingRef={drawingRef}
@@ -981,12 +1078,20 @@ export default function ChangeMap({
       <RectangleDrawer active={drawing === "area"} drawingRef={drawingRef} onDraw={onDraw} onCancel={onCancelDraw} host={drawHost} />
       {/* After the drawers, so its lock wins over handlers they re-enable. */}
       <MapLock locked={locked} drawing={drawing} />
-      <ClickHandler onMapClick={onMapClick} drawingRef={drawingRef} />
-      <FitTo bbox={focusBbox} refitKey={fitKey} maxZoom={focusMaxZoom} obstructionRef={focusObstructionRef} />
-      <HomeView homeKey={homeKey} />
+      <HomeView homeKey={homeKey} fitOnResize={fitOnResize} />
+      <FlatCamera camera={camera} onCamera={onCamera} cameraRef={cameraRef} bbox={focusBbox} />
+      {children}
       <TourMarks marks={tourMarks} />
       {overlayPending && <div className="map-loading" aria-hidden="true">Loading image…</div>}
-      <ImagePanes overlay={shownOverlay} region={shownRegion} />
+      <ImageReview key={review ? selectedPlace ?? selectedSiteId ?? "idle" : "off"} ws={review}>
+        {(inspect) => (
+          <>
+            {camera?.length !== 3 && <FitTo bbox={focusBbox} getFocusPadding={getFocusPadding} fitOnResize={fitOnResize} refitKey={fitKey} maxZoom={focusMaxZoom} obstructionRef={inspect || selectedPlace ? null : focusObstructionRef} />}
+            <ClickHandler onMapClick={inspect ?? onMapClick} drawingRef={drawingRef} />
+            <ImagePanes overlay={inspect ? null : shownOverlay} region={shownRegion} />
+          </>
+        )}
+      </ImageReview>
       <HeatmapPane heatmap={heatmap} />
       {onPointerMove && <PointerTracker onPointerMove={onPointerMove} />}
       <FootprintPane footprint={footprintOverlay} />

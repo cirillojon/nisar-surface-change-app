@@ -13,7 +13,6 @@ html[data-demo] .pf-workspace .app-shell {
   height: 100dvh;
 }
 .app-shell[data-demo] .map-header,
-.app-shell[data-demo] .sidebar-tabs,
 .app-shell[data-demo] .sidebar-resizer,
 .app-shell[data-demo] .map-draw-tools,
 .app-shell[data-demo] .moment-host,

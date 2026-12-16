@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useId, useLayoutEffect, useRef } from "react";
 
 function CloseIcon() {
@@ -13,7 +14,7 @@ function CloseIcon() {
  * button and reopened (Escape closes it), and focus follows to whichever
  * of the two is left showing.
  */
-export default function EvidenceCard({ heading, passDate, passLabel, reading, open, onOpenChange, children }) {
+export default function EvidenceCard({ sideHost, heading, passDate, passLabel, reading, open, onOpenChange, children }) {
   const id = useId();
   const closeRef = useRef(null);
   const reopenRef = useRef(null);
@@ -33,6 +34,30 @@ export default function EvidenceCard({ heading, passDate, passLabel, reading, op
     changeOpen(false);
   };
 
+  const card = (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the card from its controls.
+    <section
+      id={id}
+      className="panel chain"
+      aria-label="NISAR story"
+      aria-hidden={open ? undefined : true}
+      inert={!open}
+      data-open={open}
+      onKeyDown={onOpenChange ? onKeyDown : undefined}
+    >
+      <header className="chain-head">
+        <h3 className="chain-title">{heading}</h3>
+        {passLabel && <time className="chain-pass-date" dateTime={passDate}>{passLabel}</time>}
+        {onOpenChange && (
+          <button ref={closeRef} type="button" className="chain-close" aria-label="Close NISAR card" onClick={() => changeOpen(false)}>
+            <CloseIcon />
+          </button>
+        )}
+      </header>
+      {reading}
+      {children}
+    </section>
+  );
   return (
     <>
       {!open && (
@@ -47,28 +72,7 @@ export default function EvidenceCard({ heading, passDate, passLabel, reading, op
           {heading}
         </button>
       )}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the card from any of its controls. */}
-      <section
-        id={id}
-        className="panel chain"
-        aria-label="NISAR story"
-        aria-hidden={open ? undefined : true}
-        inert={!open}
-        data-open={open}
-        onKeyDown={onOpenChange ? onKeyDown : undefined}
-      >
-        <header className="chain-head">
-          <h3 className="chain-title">{heading}</h3>
-          {passLabel && <time className="chain-pass-date" dateTime={passDate}>{passLabel}</time>}
-          {onOpenChange && (
-            <button ref={closeRef} type="button" className="chain-close" aria-label="Close NISAR card" onClick={() => changeOpen(false)}>
-              <CloseIcon />
-            </button>
-          )}
-        </header>
-        {reading}
-        {children}
-      </section>
+      {sideHost ? createPortal(card, sideHost) : card}
     </>
   );
 }

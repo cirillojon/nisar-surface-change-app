@@ -82,7 +82,7 @@ describe("coverage heatmap", () => {
     render(<CoveragePanel pointer={{ lat: 41.6, lon: 11.4 }} onLayer={onLayer} />);
 
     expect(await screen.findByText("5 passes")).toBeInTheDocument();
-    expect(fetchCoverageMapGrid).toHaveBeenLastCalledWith({ product: "GCOV", metric: "passes", month: "2026-10", window: "month" });
+    expect(fetchCoverageMapGrid).toHaveBeenLastCalledWith({ product: "GCOV", metric: "passes", month: "2026-10", window: "month" }, expect.any(AbortSignal));
     const product = screen.getByRole("combobox", { name: "Product" });
     expect([...product.options].map((o) => o.value)).toEqual(["GCOV", "GUNW"]);
 
@@ -94,7 +94,7 @@ describe("coverage heatmap", () => {
 
     fireEvent.change(screen.getByRole("slider", { name: "Month" }), { target: { value: "0" } });
     await waitFor(() =>
-      expect(fetchCoverageMapGrid).toHaveBeenLastCalledWith({ product: "GUNW", metric: "days_since", month: "2026-09", window: "month" }),
+      expect(fetchCoverageMapGrid).toHaveBeenLastCalledWith({ product: "GUNW", metric: "days_since", month: "2026-09", window: "month" }, expect.any(AbortSignal)),
     );
   });
 });

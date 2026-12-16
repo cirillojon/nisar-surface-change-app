@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+const gallery = "/workspace?mode=investigate&place=anak-krakatau&date=2026-11-05";
+const slider = (page) => page.locator('input[aria-label="Scene date"]');
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+
+test("share a selected pass, opt in to notes, reload, then return with Back", async ({ page }) => {
+  await page.goto(gallery);
+  await page.getByText("Edit dates", { exact: true }).click();
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "2026-11-05");
+  await button(page, "Layers").click();
+  await page.getByRole("combobox", { name: "Image layer" }).selectOption("water");
+  await button(page, "Share investigation").click();
+  const dialog = page.getByRole("dialog", { name: "Share investigation" });
+  const optIn = dialog.getByRole("checkbox");
+  await expect(optIn).not.toBeChecked();
+  const field = dialog.getByLabel("Investigation link");
+  const original = await field.inputValue();
+  await optIn.check();
+  await dialog.getByLabel("Notes", { exact: true }).fill("Volcano observation α");
+  const shared = await field.inputValue();
+  expect(shared).not.toBe(original);
+  await optIn.uncheck();
+  await expect(field).toHaveValue(original);
+  await page.goto(shared);
+  await page.reload();
+  await page.getByText("Edit dates", { exact: true }).click();
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "2026-11-05");
+  await button(page, "Layers").click();
+  await expect(page.getByRole("combobox", { name: "Image layer" })).toHaveValue("water");
+  await page.getByRole("button", { name: /Shared investigation.*notes/ }).click();
+  await expect(page.getByText("Volcano observation α")).toBeVisible();
+  await button(page, "Close").click();
+  await page.goto("/workspace?mode=investigate&site=sylhet-haor-floods");
+  await expect(page.locator("#map-title")).toContainText(/Sylhet/i);
+  await page.goBack();
+  await expect(page.locator("#map-title")).toContainText(/Anak Krakatau/i);
+  await page.getByText("Edit dates", { exact: true }).click();
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "2026-11-05");
+});
+
+test("Undo, Redo and revisit a map configuration on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(gallery);
+  const date = slider(page);
+  await page.getByText("Edit dates", { exact: true }).click();
+  await expect(date).toHaveAttribute("aria-valuetext", "2026-11-05");
+  await date.press("ArrowLeft");
+  await expect(date).not.toHaveAttribute("aria-valuetext", "2026-11-05");
+  const previous = await date.getAttribute("aria-valuetext");
+  await button(page, "Map history").click();
+  const history = page.getByRole("dialog", { name: "Map history" });
+  await history.getByRole("button", { name: "Undo map change" }).click();
+  await expect(date).toHaveAttribute("aria-valuetext", "2026-11-05");
+  await history.getByRole("button", { name: "Redo map change" }).click();
+  await expect(date).toHaveAttribute("aria-valuetext", previous);
+  await history.getByRole("button", { name: /2026-11-05/ }).first().click();
+  await expect(history).not.toBeVisible();
+  await expect(date).toHaveAttribute("aria-valuetext", "2026-11-05");
+});

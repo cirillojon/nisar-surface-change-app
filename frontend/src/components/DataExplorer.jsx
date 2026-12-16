@@ -13,7 +13,7 @@ const MODES = [
 
 function ModeControls({ mode, onChange }) {
   return (
-    <div className="layer-toggle" role="group" aria-label="NISAR view">
+    <div className="layer-toggle segmented" role="group" aria-label="NISAR view">
       {MODES.map(([id, label]) => (
         <button
           key={id}

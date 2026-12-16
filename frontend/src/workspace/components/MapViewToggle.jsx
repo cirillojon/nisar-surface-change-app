@@ -4,7 +4,7 @@
  */
 export default function MapViewToggle({ view, globeUnavailable = false, onChange }) {
   return (
-    <div className="map-view-toggle" role="group" aria-label="Map view">
+    <div className="map-view-toggle segmented" role="group" aria-label="Map view">
       <button type="button" aria-pressed={view !== "3d" || globeUnavailable} onClick={() => onChange("2d")} title="Flat map, with the drawing tools">
         2D
       </button>
@@ -13,7 +13,7 @@ export default function MapViewToggle({ view, globeUnavailable = false, onChange
         aria-pressed={view === "3d" && !globeUnavailable}
         onClick={() => onChange("3d")}
         disabled={globeUnavailable}
-        title={globeUnavailable ? "This browser can't draw the 3D globe (it needs WebGL)." : "A globe you can spin and tilt; zoom in for a flat view"}
+        title={globeUnavailable ? "This browser can't draw the 3D globe (it needs WebGL)." : "3D globe · Spin and tilt a smooth globe without terrain relief"}
       >
         3D
       </button>

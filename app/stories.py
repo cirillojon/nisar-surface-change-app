@@ -30,14 +30,16 @@ import csv
 import io
 import json
 import re
-from datetime import date, timedelta
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from statistics import median
 
 from app import auto, chains, db, nisar
+from app.bundled import file_version
 from app.change_types import METRICS
 from app.models import Scene, Site
+from app.validators import date_window
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 STORIES_PATH = DATA_DIR / "stories.json"
@@ -62,7 +64,7 @@ class StoryError(ValueError):
 # ─── content ──────────────────────────────────────────────
 
 @lru_cache(maxsize=1)
-def _content_cached(mtime: float, auto_mtime: float) -> dict:
+def _content_cached(version: tuple, auto_version: tuple) -> dict:
     data = json.loads(STORIES_PATH.read_text(encoding="utf-8"))
     curated = {s["slug"] for s in data["stories"]}
     # A promoted auto story is replaced by its curated version.
@@ -72,11 +74,11 @@ def _content_cached(mtime: float, auto_mtime: float) -> dict:
 
 def content() -> dict:
     """Curated stories, then active auto-detected ones."""
-    return _content_cached(STORIES_PATH.stat().st_mtime, auto.mtime())
+    return _content_cached(file_version(STORIES_PATH), auto.version())
 
 
 @lru_cache(maxsize=1)
-def _landchange_cached(mtime: float, auto_mtime: float) -> dict:
+def _landchange_cached(version: tuple, auto_version: tuple) -> dict:
     data = (json.loads(LANDCHANGE_PATH.read_text(encoding="utf-8"))
             if LANDCHANGE_PATH.is_file() else {"sites": []})
     curated = {s["slug"] for s in data["sites"]}
@@ -86,8 +88,7 @@ def _landchange_cached(mtime: float, auto_mtime: float) -> dict:
 
 def landchange() -> dict:
     """The gallery: curated places, then auto places that have an active story."""
-    mtime = LANDCHANGE_PATH.stat().st_mtime if LANDCHANGE_PATH.is_file() else 0.0
-    return _landchange_cached(mtime, auto.mtime())
+    return _landchange_cached(file_version(LANDCHANGE_PATH), auto.version())
 
 
 def _land_site(slug: str) -> dict | None:
@@ -217,6 +218,8 @@ def _filtered(theme=None, since=None, until=None, origin=None, sort="default") -
         raise StoryError("since must be on or before until")
     if origin not in (None, "", *ORIGINS):
         raise StoryError(f"origin must be one of {', '.join(ORIGINS)}")
+    if theme and not _theme_label(theme):
+        raise StoryError(f"Unknown theme {theme!r}")
     if sort not in (None, "", *SORTS):
         raise StoryError(f"sort must be one of {', '.join(SORTS)}")
     stories = [s for s in content()["stories"] if not theme or s.get("theme") == theme]
@@ -412,7 +415,16 @@ def build_finding(slug: str, moment: int | None = None) -> dict:
     """One moment of a story as a shareable, reproducible card."""
     story = _story(slug)
     today = date.today().isoformat()
+    index = story.get("hero_moment", 0) if moment is None else moment
+    if type(index) not in (int, str):
+        raise StoryError("moment must be an integer")
+    try:
+        index = int(index)
+    except ValueError:
+        raise StoryError("moment must be an integer") from None
     if story["source"] == "landchange":
+        if index != 0:
+            raise StoryError("gallery findings only have moment 0")
         return _land_finding(story, today)
 
     site = _site_detail(slug)
@@ -421,11 +433,6 @@ def build_finding(slug: str, moment: int | None = None) -> dict:
     chain, moments = _moments_for(site)
     if not moments:
         raise StoryError(f"{slug!r} has no moments to build a finding from.")
-    index = story.get("hero_moment", 0) if moment is None else moment
-    try:
-        index = int(index)
-    except (TypeError, ValueError):
-        raise StoryError("moment must be an integer") from None
     if not 0 <= index < len(moments):
         raise StoryError(f"moment must be between 0 and {len(moments) - 1}")
     m = moments[index]
@@ -645,11 +652,10 @@ def _verdict(product: str, n: int, revisit: float | None) -> str:
 def coverage_check(bbox: list[float], start: date, end: date) -> dict:
     """Which NISAR products cover a box, how often, on which tracks, at what quality."""
     products = []
-    for product in COVERAGE_PRODUCTS:
-        try:
-            found = nisar.search_granules(bbox, start, end, product=product, limit=nisar.MAX_RESULTS)
-        except nisar.NisarSearchError as exc:
-            products.append({"product": product, "error": str(exc)})
+    results = nisar.coverage_searches(bbox, start, end, COVERAGE_PRODUCTS, limit=nisar.MAX_RESULTS)
+    for product, found in results.items():
+        if "error" in found:
+            products.append({"product": product, "error": found["error"]})
             continue
         granules = found.get("granules") or []
         days = sorted({(g.get("start") or "")[:10] for g in granules if g.get("start")})
@@ -687,13 +693,23 @@ def coverage_check(bbox: list[float], start: date, end: date) -> dict:
                                 best["median_revisit_days"] if best else revisit),
         })
     usable = [p["product"] for p in products if p.get("pass_dates")]
+    failed = [p["product"] for p in products if "error" in p]
+    status = "complete"
+    summary = (f"NISAR has {', '.join(usable)} passes here." if usable
+               else "No NISAR passes found here in this window.")
+    if len(failed) == len(products):
+        status = "unavailable"
+        summary = "NISAR coverage is unavailable. Try again shortly."
+    elif failed:
+        status = "partial"
+        checked = summary if usable else "No passes found for the products checked."
+        summary = f"Partial results. {checked} Could not check {', '.join(failed)}."
     return {
         "bbox": bbox, "start": start.isoformat(), "end": end.isoformat(),
         "products": products,
-        "summary": (
-            f"NISAR has {', '.join(usable)} passes here." if usable
-            else "No NISAR passes found here in this window."
-        ),
+        "status": status,
+        "summary": summary,
+        **({"error": summary} if status == "unavailable" else {}),
         "note": "Counts come from NASA's catalog (CMR); up to 200 granules are sampled per product. "
                 "median_revisit_days mixes every track; each frame's own revisit (usually 12 days) is what a "
                 "clean series uses, and verdicts are based on the frame with most passes.",
@@ -701,10 +717,10 @@ def coverage_check(bbox: list[float], start: date, end: date) -> dict:
 
 
 def default_window(start: date | None, end: date | None) -> tuple[date, date]:
-    end = end or date.today()
-    start = start or end - timedelta(days=365)
-    if start > end:
-        raise StoryError("start must be on or before end")
+    try:
+        start, end = date_window(start, end, 365)
+    except ValueError as exc:
+        raise StoryError(str(exc)) from None
     if (end - start).days > 800:
         raise StoryError("Keep the window under about two years.")
     return start, end

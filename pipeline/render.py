@@ -91,8 +91,12 @@ def hh_png(db, valid):
     ny, nx = (db.shape[0] // 2) * 2, (db.shape[1] // 2) * 2
     p = np.where(valid, 10 ** (np.nan_to_num(db) / 10), np.nan)[:ny, :nx]
     p = p.reshape(ny // 2, 2, nx // 2, 2)
+    # A 2x2 block outside the footprint has no mean. Keep it as no-data
+    # instead of asking nanmean to reduce an empty slice.
+    count = np.sum(~np.isnan(p), axis=(1, 3))
+    total = np.nansum(p, axis=(1, 3))
+    mean = np.divide(total, count, out=np.full_like(total, np.nan), where=count > 0)
     with np.errstate(invalid="ignore", divide="ignore"):
-        mean = np.nanmean(p, axis=(1, 3))
         d = 10 * np.log10(mean)
     q = np.clip(np.round((d - DB_LO) / (DB_HI - DB_LO) * 254), 0, 254)
     q = np.where(np.isfinite(d), q, 255).astype(np.uint8)

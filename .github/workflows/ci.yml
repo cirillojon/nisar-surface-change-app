@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, future]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -61,9 +61,10 @@ jobs:
           retention-days: 14
 
   frontend:
-    name: Frontend (lint + tests + build)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Frontend and production integration
+    # Playwright 1.59 has Chromium dependencies for 24.04, but not 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: frontend
@@ -77,8 +78,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Lint
-        # Don't fail CI on existing lint warnings; surface errors only.
-        run: npm run lint || true
+        run: npm run lint
       - name: Run tests
         env:
           # Tells vite.config.js to also emit a JUnit XML report.
@@ -99,4 +99,39 @@ jobs:
           path: frontend/vitest-results.xml
           retention-days: 14
       - name: Build
+        env:
+          VITE_API_BASE_URL: ""
         run: npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build the production API and verify data, concurrency and latency
+        working-directory: .
+        run: |
+          docker build -t nisar-api:ci .
+          python scripts/check_production.py --image nisar-api:ci --report production-results.json
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Exercise the built frontend against a fresh seeded production API
+        run: |
+          api=$(docker run --rm -d -p 127.0.0.1:18981:8880 \
+            -e FLASK_ENV=production -e ALLOWED_ORIGINS=http://127.0.0.1:18982 \
+            -e WEB_CONCURRENCY=4 -e GUNICORN_TIMEOUT=90 -e RUN_INPROC_WORKER=0 \
+            -e RATELIMIT_ENABLED=false nisar-api:ci)
+          trap 'docker logs --tail 40 "$api"; docker stop "$api"' EXIT
+          curl --retry 30 --retry-all-errors --retry-delay 1 --max-time 5 \
+            --fail --silent --show-error http://127.0.0.1:18981/api/health \
+            | python -c 'import json, sys; assert json.load(sys.stdin)["site_count"] > 0'
+          npm run test:browser
+      - name: Upload production timings and browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-results
+          path: |
+            production-results.json
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

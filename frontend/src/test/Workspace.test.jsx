@@ -24,8 +24,8 @@ vi.mock("../services/api.js", async (importOriginal) => ({
 // The map, the players and the charts have their own tests. Here they are
 // stand-ins that show what the workspace hands them.
 vi.mock("../components/ChangeMap.jsx", () => ({
-  default: ({ selectedSiteId, selectedPlace, homeKey, onSelectSite }) => (
-    <div data-testid="map" data-site={selectedSiteId ?? ""} data-place={selectedPlace ?? ""} data-home={homeKey}>
+  default: ({ selectedSiteId, selectedPlace, homeKey, onSelectSite, sceneOverlay }) => (
+    <div data-testid="map" data-site={selectedSiteId ?? ""} data-image={sceneOverlay?.url} data-place={selectedPlace ?? ""} data-home={homeKey}>
       <button type="button" onClick={() => onSelectSite(2)}>Okavango marker</button>
     </div>
   ),
@@ -49,9 +49,14 @@ vi.mock("../components/ScenePlayer.jsx", () => ({
   ),
 }));
 vi.mock("../components/LandPlayer.jsx", () => ({
-  default: ({ player, comparison }) => (
-    <p data-testid="player" data-before={comparison ? player.compared.from : undefined}
-      data-after={player.compared.to} data-layer={player.layer}>{player.site.slug}</p>
+  default: ({ player, comparison, onLayerChange }) => (
+    <>
+      <p data-testid="player" data-before={comparison ? player.compared.from : undefined}
+        data-after={player.compared.to} data-layer={player.layer}>{player.site.slug}</p>
+      <button type="button" onClick={() => player.setTo(0)}>Show first gallery pass</button>
+      <button type="button" onClick={() => player.setFrom(1)}>Use second reference pass</button>
+      <button type="button" onClick={() => onLayerChange("water")}>Use water layer</button>
+    </>
   ),
 }));
 vi.mock("../components/FindingCard.jsx", () => ({
@@ -61,6 +66,7 @@ vi.mock("../components/FindingCard.jsx", () => ({
 import SitePending from "../components/SitePending.jsx";
 import { fetchChangeTypes, fetchFinding, fetchLandChange, fetchProducts, fetchSite, fetchSites, fetchStories, fetchStory, searchPlaces } from "../services/api.js";
 import { testQueryClient as createQueryClient } from "./render.jsx";
+import { findingLink, readNotebook } from "../services/notebook.js";
 import { TOUR_STORAGE_KEY } from "../services/tour.js";
 import WorkspaceApp from "../workspace/WorkspaceApp.jsx";
 import { MAP_VIEW_KEY } from "../workspace/useWorkspace.js";
@@ -110,10 +116,10 @@ describe("the navigation model", () => {
       site: "punjab-crop-cycles",
       date: "2026-03-21",
     });
-    // A date belongs to a study site's passes, not to a gallery place.
     expect(workspaceParams({ mode: "investigate", place: "kilauea", date: "2026-03-21" })).toEqual({
       mode: "investigate",
       place: "kilauea",
+      date: "2026-03-21",
     });
     // An open evidence card is part of the link in Stories.
     const finding = { slug: "okavango-flood-pulse", moment: 1 };
@@ -219,6 +225,13 @@ const KILAUEA = {
   bbox: [-155.31, 19.38, -155.25, 19.43], lat: 19.4, lon: -155.28, frame: "072_D_079", pixel_m: 20,
   passes: [{ date: "2025-11-03", image_url: "/kilauea/2025-11-03.webp" }], sources: [],
 };
+const ANAK = {
+  ...KILAUEA, slug: "anak-krakatau", name: "Anak Krakatau",
+  suggested: ["2026-09-18", "2026-09-30"],
+  passes: ["2026-09-18", "2026-09-30", "2026-11-05"].map((date) => ({
+    date, polarizations: "HH+HV", image_url: `/anak-krakatau/${date}.webp`,
+  })),
+};
 
 describe("<SitePending />", () => {
   const props = { site: SITES[1], changeType: CHANGE_TYPES[1] };
@@ -252,6 +265,10 @@ describe("<WorkspaceApp />", () => {
     const navigate = useNavigate();
     return <button type="button" onClick={() => navigate(-1)}>Browser back</button>;
   }
+  function Forward() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(1)}>Browser forward</button>;
+  }
   function Where() {
     const { pathname, search } = useLocation();
     return <output data-testid="url">{pathname + search}</output>;
@@ -266,6 +283,7 @@ describe("<WorkspaceApp />", () => {
           <WorkspaceApp />
           <Where />
           <Back />
+          <Forward />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -274,6 +292,36 @@ describe("<WorkspaceApp />", () => {
   const title = () => screen.getByRole("heading", { level: 1 });
   const map = () => screen.getByTestId("map");
   const panel = () => document.getElementById("workspace-panel");
+
+  it.each(["", "&date=2026-03-09"])("opens the curated interval with either image, including a linked date (%s)", async (suffix) => {
+    const [early, from, to, late] = ["2026-02-25", ...DATES, "2026-04-02"];
+    fetchSite.mockResolvedValueOnce({
+      ...loaded(SITES[1]), scenes: [early, from, to, late].map((date) => ({ date, image_url: `/${date}.webp` })),
+    });
+    fetchStory.mockResolvedValue({
+      ...STORY, hero_moment: 1, saw: { label: "Open water", moments: [
+        { index: 0, stat: "change", start: early, end: from, display: "+8 pts" },
+        { index: 1, stat: "change", start: from, end: to, display: "-5 pts",
+          readings: [{ date: from, display: "15%" }, { date: to, display: "10%" }] },
+      ] },
+    });
+    const expected = `/workspace?mode=stories&site=okavango-flood-pulse&compare=${from}%2C${to}`;
+    if (suffix) open(`/workspace?mode=stories&site=okavango-flood-pulse${suffix}`);
+    else {
+      open();
+      fireEvent.click(await screen.findByRole("button", { name: /Okavango Delta/ }));
+    }
+    await urlIs(expected);
+    expect(map()).toHaveAttribute("data-image", `/${suffix ? from : to}.webp`);
+    const first = screen.getByRole("button", { name: /Show Mar 9,/ });
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-current", "true");
+    expect(map()).toHaveAttribute("data-image", `/${from}.webp`);
+    await urlIs(expected);
+    fireEvent.click(screen.getByRole("button", { name: /Show Mar 21,/ }));
+    expect(map()).toHaveAttribute("data-image", `/${to}.webp`);
+    await urlIs(expected);
+  });
 
   it("keeps a new comparison link while the previous study site is still loaded", async () => {
     const linked = "/workspace?mode=stories&site=okavango-flood-pulse&compare=2026-03-09%2C2026-03-21";
@@ -307,6 +355,112 @@ describe("<WorkspaceApp />", () => {
     await urlIs(linked);
   });
 
+  it("keeps gallery dates through reload, scrubbing and Back / Forward on the same place", async () => {
+    fetchLandChange.mockResolvedValue({ sites: [ANAK] });
+    const place = "/workspace?mode=stories&place=anak-krakatau";
+    const linked = `${place}&date=2026-11-05`;
+    const pair = `${place}&compare=2026-09-30%2C2026-11-05%2Cwater`;
+    const { unmount } = open(linked);
+    expect(await screen.findByTestId("player")).toHaveAttribute("data-after", "2026-11-05");
+    await urlIs(linked);
+    unmount();
+
+    open(linked, pair);
+    const player = await screen.findByTestId("player");
+    expect(player).toHaveAttribute("data-after", "2026-11-05");
+    fireEvent.click(screen.getByRole("button", { name: "Show first gallery pass" }));
+    await urlIs(`${place}&date=2026-09-18`);
+    fireEvent.click(screen.getByRole("link", { name: "Open radar comparison" }));
+    await waitFor(() => expect(player).toHaveAttribute("data-layer", "water"));
+    expect(player).toHaveAttribute("data-after", "2026-11-05");
+    fireEvent.click(screen.getByRole("button", { name: "Show first gallery pass" }));
+    const scrubbed = `${place}&compare=2026-09-30%2C2026-09-18%2Cwater`;
+    await urlIs(scrubbed);
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+    await waitFor(() => expect(player).toHaveAttribute("data-layer", "color"));
+    expect(player).toHaveAttribute("data-after", "2026-09-18");
+    await urlIs(`${place}&date=2026-09-18`);
+    fireEvent.click(screen.getByRole("button", { name: "Browser forward" }));
+    await waitFor(() => expect(player).toHaveAttribute("data-layer", "water"));
+    expect(player).toHaveAttribute("data-before", "2026-09-30");
+    expect(player).toHaveAttribute("data-after", "2026-09-18");
+    await urlIs(scrubbed);
+  });
+
+  it.each(["", "&date=2026-10-01"])("uses the suggested gallery pair without a valid date (%s)", async (suffix) => {
+    fetchLandChange.mockResolvedValue({ sites: [ANAK] });
+    const place = "/workspace?mode=investigate&place=anak-krakatau";
+    open(place + suffix);
+    expect(await screen.findByTestId("player")).toHaveAttribute("data-after", "2026-09-30");
+    await urlIs(place);
+  });
+
+  it("restores a saved gallery view without a story from another place, and from its copied link", async () => {
+    fetchLandChange.mockResolvedValue({ sites: [KILAUEA, ANAK] });
+    const { unmount } = open("/workspace?mode=investigate&place=anak-krakatau&date=2026-11-05", "/workspace?mode=investigate&place=kilauea");
+    expect(await screen.findByTestId("player")).toHaveAttribute("data-layer", "color");
+    fireEvent.click(screen.getByRole("button", { name: "Use second reference pass" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use water layer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save view" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    const [saved] = readNotebook().findings;
+    expect(saved.view).toMatchObject({ place: "anak-krakatau", from: "2026-09-30", to: "2026-11-05", layer: "water" });
+    const link = findingLink(saved, "");
+    expect(link).toBe("/workspace?mode=investigate&place=anak-krakatau&compare=2026-09-30%2C2026-11-05%2Cwater");
+    await urlIs(link);
+    fireEvent.click(screen.getByRole("link", { name: "Open radar comparison" }));
+    await waitFor(() => expect(map()).toHaveAttribute("data-place", "kilauea"));
+    fireEvent.click(screen.getByRole("tab", { name: "My findings 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show on map" }));
+    const checkRestored = async () => {
+      await waitFor(() => expect(map()).toHaveAttribute("data-place", "anak-krakatau"));
+      expect(screen.getByRole("tab", { name: "Investigate" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByTestId("player")).toHaveAttribute("data-before", "2026-09-30");
+      expect(screen.getByTestId("player")).toHaveAttribute("data-after", "2026-11-05");
+      expect(screen.getByTestId("player")).toHaveAttribute("data-layer", "water");
+      await urlIs(link);
+    };
+    await checkRestored();
+    unmount();
+    open(link);
+    await checkRestored();
+  });
+
+  it("saves the active HH default and restores a single pass even if the old save asked for color", async () => {
+    const pass = { date: "2026-10-28", image_url: "/jakobshavn/2026-10-28.webp", polarizations: "HH" };
+    fetchLandChange.mockResolvedValue({ sites: [{ ...KILAUEA, slug: "jakobshavn", name: "Jakobshavn", passes: [pass] }] });
+    const place = "/workspace?mode=investigate&place=jakobshavn";
+    const { unmount } = open(place);
+    expect(await screen.findByTestId("player")).toHaveAttribute("data-layer", "hh");
+    fireEvent.click(screen.getByRole("button", { name: "Save view" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    const [saved] = readNotebook().findings;
+    expect(saved.view).toMatchObject({ layer: "hh", from: pass.date, to: pass.date });
+    unmount();
+    open(`${place}&compare=2026-10-28%2C2026-10-28%2Ccolor`);
+    expect(await screen.findByTestId("player")).toHaveAttribute("data-layer", "hh");
+    await urlIs(findingLink(saved, ""));
+  });
+
+  it("restores older gallery saves from evidence even if the gallery is still loading", async () => {
+    const saved = {
+      id: "old", kind: "view", title: "Anak Krakatau",
+      view: { place: ANAK.slug, layer: "water" },
+      evidence: { start: "2026-11-05", end: "2026-09-18" },
+    };
+    window.localStorage.setItem("nisar.notebook.v1", JSON.stringify({ findings: [saved] }));
+    let finish;
+    fetchLandChange.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    open("/workspace?mode=mine");
+    fireEvent.click(await screen.findByRole("button", { name: "Show on map" }));
+    await urlIs(findingLink(saved, ""));
+    await act(async () => finish({ sites: [ANAK] }));
+    const player = await screen.findByTestId("player");
+    expect(player).toHaveAttribute("data-before", "2026-11-05");
+    expect(player).toHaveAttribute("data-after", "2026-09-18");
+    expect(player).toHaveAttribute("data-layer", "water");
+  });
+
   const scrollTo = Element.prototype.scrollTo;
   beforeEach(() => {
     vi.clearAllMocks();
@@ -338,9 +492,12 @@ describe("<WorkspaceApp />", () => {
     open();
     expect(await screen.findByRole("button", { name: /Okavango Delta/ })).toBeInTheDocument();
     const sidebar = screen.getByRole("complementary", { name: "Workspace sidebar" });
-    const tabs = within(sidebar).getByRole("tablist", { name: "Workspace mode" });
+    const header = screen.getByRole("region", { name: "Map controls" });
+    const tabs = within(header).getByRole("tablist", { name: "Workspace mode" });
     expect(within(tabs).getByRole("tab", { name: "Stories" })).toHaveAttribute("aria-selected", "true");
-    expect(tabs.querySelector("svg")).toBeNull();
+    expect(within(tabs).getAllByRole("tab")).toHaveLength(4);
+    expect(within(tabs).getByRole("tab", { name: "Markets" })).toHaveAttribute("aria-selected", "false");
+    expect(within(sidebar).queryByRole("tablist", { name: "Workspace mode" })).toBeNull();
     expect(title()).toHaveTextContent("NISAR map");
     expect(title()).toHaveClass("visually-hidden");
     expect(map()).toHaveAttribute("data-site", "");
@@ -401,7 +558,7 @@ describe("<WorkspaceApp />", () => {
     fireEvent.change(field, { target: { value: "  Lake   Chad " } });
     fireEvent.submit(field);
     expect(await screen.findByRole("option", { name: /Lake Chad, Chad/ })).toHaveAttribute("aria-selected", "true");
-    expect(searchPlaces).toHaveBeenCalledWith("Lake Chad");
+    expect(searchPlaces).toHaveBeenCalledWith("Lake Chad", expect.any(AbortSignal));
     expect(screen.getByRole("link", { name: "© OpenStreetMap contributors" })).toBeVisible();
     // Enter on the same name opens the highlighted place.
     fireEvent.submit(field);
@@ -571,20 +728,7 @@ describe("<WorkspaceApp />", () => {
   });
 
   it("goes back from one site to the one before with Back, and forward again", async () => {
-    function Forward() {
-      const navigate = useNavigate();
-      return <button type="button" onClick={() => navigate(1)}>Browser forward</button>;
-    }
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <MemoryRouter initialEntries={["/workspace?mode=investigate"]}>
-          <WorkspaceApp />
-          <Where />
-          <Back />
-          <Forward />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    open("/workspace?mode=investigate");
     fireEvent.click(await screen.findByRole("button", { name: /Punjab/ }));
     await urlIs("/workspace?mode=investigate&site=punjab-crop-cycles&date=2026-03-21");
     fireEvent.click(screen.getByRole("button", { name: "Okavango marker" }));
@@ -609,12 +753,18 @@ describe("<WorkspaceApp />", () => {
     await urlIs("/workspace?mode=stories&site=okavango-flood-pulse&date=2026-03-09");
   });
 
-  it("opens the list, not an empty place, from a link to a place with nothing visible", async () => {
+  it.each(["direct", "from another place"])("opens the list for an unavailable gallery place (%s)", async (route) => {
     fetchLandChange.mockResolvedValue({
       db_range: [-30, 5],
       sites: [KILAUEA, { slug: "mayon", name: "Mayon", status: "not_visible", reason: "No change since June." }],
     });
-    open("/workspace?mode=investigate&place=mayon");
+    const link = "/workspace?mode=investigate&place=mayon";
+    if (route === "direct") open(link);
+    else {
+      open("/workspace?mode=investigate&place=kilauea", link);
+      expect(await screen.findByTestId("player")).toHaveTextContent("kilauea");
+      fireEvent.click(screen.getByRole("link", { name: "Open radar comparison" }));
+    }
     expect(await screen.findByRole("region", { name: "Before & after" })).toBeVisible();
     expect(title()).toHaveClass("visually-hidden");
     expect(map()).toHaveAttribute("data-place", "");

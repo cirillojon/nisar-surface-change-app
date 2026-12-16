@@ -15,23 +15,35 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
 
 import requests
 from flask import Blueprint, abort, jsonify, request, send_from_directory
 from sqlalchemy import func
 
-from app import auto, chains, db, drivers, geocode, limiter
+from app import auto, chains, db, drivers, geocode, limiter, market_quotes
+from app.bundled import cached_bundle
 from app.change_types import CHANGE_TYPES, change_type_list
 from app.loader import SCENES_DIR
-from app.models import LoadJob, Scene, Site
-from app.validators import validate_bbox, validate_optional_date
+from app.models import LoadJob, Scene, Site, utc_now
+from app.validators import validate_bbox, validate_db_integer, validate_optional_date
 
 logger = logging.getLogger(__name__)
 
 api_blueprint = Blueprint('api', __name__)
 
 _SITE_ROW_CAP = 500
+
+
+@api_blueprint.get('/markets/<slug>')
+@limiter.limit("60 per minute")
+def market_series(slug):
+    """Dated futures history with a timestamped last-known snapshot on provider errors."""
+    if slug not in market_quotes.SYMBOLS:
+        abort(404)
+    series = market_quotes.quote(slug)
+    if not series:
+        return jsonify(error="Prices unavailable"), 503
+    return jsonify(series)
 
 
 @api_blueprint.route('/health')
@@ -65,7 +77,7 @@ def health():
             ),
             'last_load_error': any_error,
             'sources': sources,
-            'time': datetime.utcnow().isoformat(),
+            'time': utc_now().isoformat(),
         })
     except Exception:
         logger.exception("Health check failed")
@@ -80,6 +92,7 @@ def list_change_types():
 
 @api_blueprint.route('/sites')
 @limiter.limit("60 per minute")
+@cached_bundle(database=True)
 def list_sites():
     """List sites, alphabetically.
 
@@ -87,7 +100,7 @@ def list_sites():
     """
     try:
         limit = min(max(int(request.args.get('limit', 200)), 1), _SITE_ROW_CAP)
-        offset = max(int(request.args.get('offset', 0)), 0)
+        offset = validate_db_integer(request.args.get('offset', 0), 'offset')
     except (TypeError, ValueError):
         return jsonify({'error': 'invalid limit/offset'}), 400
 
@@ -128,21 +141,32 @@ def list_sites():
     })
 
 
-@api_blueprint.route('/sites/<int:site_id>')
-@limiter.limit("120 per minute")
-def get_site(site_id):
+def _site_or_404(site_id):
+    if not site_id.isdecimal():
+        abort(404)
+    try:
+        site_id = validate_db_integer(site_id, 'site_id')
+    except ValueError as exc:
+        abort(400, description=str(exc))
     site = db.session.get(Site, site_id)
     if site is None:
         abort(404)
+    return site
+
+
+@api_blueprint.route('/sites/<site_id>')
+@limiter.limit("120 per minute")
+@cached_bundle(database=True)
+def get_site(site_id):
+    site = _site_or_404(site_id)
     return jsonify({**site.to_dict(detail=True), 'story_metric': chains.story_metric(site.slug)})
 
 
-@api_blueprint.route('/sites/<int:site_id>/chain')
+@api_blueprint.route('/sites/<site_id>/chain')
 @limiter.limit("120 per minute")
+@cached_bundle(database=True, sources=lambda: (drivers.SNAPSHOT_PATH,))
 def get_site_chain(site_id):
-    site = db.session.get(Site, site_id)
-    if site is None:
-        abort(404)
+    site = _site_or_404(site_id)
     return jsonify(chains.get_site_chain(site.to_dict(detail=True)))
 
 
@@ -187,6 +211,7 @@ LANDCHANGE_PATH = SCENES_DIR.parent / 'landchange.json'
 
 @api_blueprint.route('/landchange')
 @limiter.limit("120 per minute")
+@cached_bundle(sources=lambda: (LANDCHANGE_PATH, auto.PLACES_PATH, auto.STORIES_PATH))
 def land_change():
     """Land-change gallery (``scripts/build_landchange.py`` output).
 

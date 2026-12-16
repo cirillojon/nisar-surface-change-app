@@ -57,25 +57,25 @@ export const fetchProducts = () => get("/api/nisar/products").then((d) => d.prod
 
 export const fetchSites = () => get("/api/sites", { params: { limit: 500 } }).then((d) => d.sites);
 
-export const fetchSite = (siteId) => get(`/api/sites/${siteId}`);
+export const fetchSite = (siteId, signal) => get(`/api/sites/${siteId}`, { signal });
 
 /**
  * A site's NISAR story: its series, moments computed from it, related
  * series on the same dates and, for open water, the shared footprint.
  * `{ available: false }` when none is set up.
  */
-export const fetchSiteChain = (siteId) => get(`/api/sites/${siteId}/chain`);
+export const fetchSiteChain = (siteId, signal) => get(`/api/sites/${siteId}/chain`, { signal });
 
 /** Daily rain at the center of a drawn area (`bbox` as a comma string). */
-export const fetchAreaContext = (bbox, start, end) =>
-  get("/api/area-context", { params: { bbox, start, end }, timeout: 30 * 1000 });
+export const fetchAreaContext = (bbox, start, end, signal) =>
+  get("/api/area-context", { signal, params: { bbox, start, end }, timeout: 30 * 1000 });
 
 /**
  * How many granules of each product cover a box: { GCOV: 15, GUNW: 0, ... }
  * (null for a product whose search failed).
  */
-export const fetchCoverage = ({ bbox, start, end }) =>
-  get("/api/nisar/coverage", { params: { bbox: bbox.join(","), start, end }, timeout: NISAR_TIMEOUT_MS })
+export const fetchCoverage = ({ bbox, start, end }, signal) =>
+  get("/api/nisar/coverage", { signal, params: { bbox: bbox.join(","), start, end }, timeout: NISAR_TIMEOUT_MS })
     .then((d) => d.products);
 
 /**
@@ -83,8 +83,9 @@ export const fetchCoverage = ({ bbox, start, end }) =>
  * bbox: [minLon, minLat, maxLon, maxLat]; start/end: "YYYY-MM-DD".
  * Resolves to { product, hits, granules, start, end }.
  */
-export const searchGranules = ({ bbox, product = "GCOV", start, end, limit = 20 }) =>
+export const searchGranules = ({ bbox, product = "GCOV", start, end, limit = 20 }, signal) =>
   get("/api/nisar/granules", {
+    signal,
     params: { bbox: bbox.join(","), product, start, end, limit },
     timeout: NISAR_TIMEOUT_MS,
   });
@@ -93,14 +94,14 @@ export const searchGranules = ({ bbox, product = "GCOV", start, end, limit = 20 
  * Map bounds [minLon, minLat, maxLon, maxLat] of a granule's browse image
  * (larger than its footprint). Rejects when they can't be resolved.
  */
-export const fetchBrowseBounds = (kmlUrl) =>
-  get("/api/nisar/browse-bounds", { params: { kml: kmlUrl }, timeout: NISAR_TIMEOUT_MS }).then((d) => d.bbox);
+export const fetchBrowseBounds = (kmlUrl, signal) =>
+  get("/api/nisar/browse-bounds", { signal, params: { kml: kmlUrl }, timeout: NISAR_TIMEOUT_MS }).then((d) => d.bbox);
 
 /** Land-change gallery: { sites, method, db_range, generated_at }. */
 export const fetchLandChange = () => get("/api/landchange");
 
 /** Places matching a name (OpenStreetMap, via the backend): `{query, results, attribution}`. */
-export const searchPlaces = (q) => get("/api/geocode", { params: { q } });
+export const searchPlaces = (q, signal) => get("/api/geocode", { signal, params: { q } });
 
 /**
  * Start (or find) the height-profile job for a line ([[lon, lat], ...]).
@@ -109,26 +110,26 @@ export const searchPlaces = (q) => get("/api/geocode", { params: { q } });
  */
 export const startProfile = (line) => api.post("/api/nisar/profiles", { line }).then((r) => r.data);
 
-export const fetchProfile = (id) => get(`/api/nisar/profiles/${id}`);
+export const fetchProfile = (id, signal) => get(`/api/nisar/profiles/${id}`, { signal });
 
 /**
  * One SME2 granule rendered over `bbox`: { date, quality, values,
  * valid_pct, images: { backscatter, soil_moisture } } (image paths are
  * backend-relative; pass them through `assetUrl`).
  */
-export const fetchSme2Scene = ({ granule, bbox }) =>
-  get("/api/nisar/sme2/scene", { params: { granule, bbox: bbox.join(",") }, timeout: SME2_TIMEOUT_MS });
+export const fetchSme2Scene = ({ granule, bbox }, signal) =>
+  get("/api/nisar/sme2/scene", { signal, params: { granule, bbox: bbox.join(",") }, timeout: SME2_TIMEOUT_MS });
 
 /** What the global coverage heatmap can show: products, metrics, months. */
 export const fetchCoverageMapInfo = () => get("/api/nisar/coverage-map");
 
 /** One global coverage heatmap (values packed as base64 uint16; see services/coverageMap.js). */
-export const fetchCoverageMapGrid = ({ product, metric, month, window }) =>
-  get("/api/nisar/coverage-map/grid", { params: { product, metric, month, window } });
+export const fetchCoverageMapGrid = ({ product, metric, month, window }, signal) =>
+  get("/api/nisar/coverage-map/grid", { signal, params: { product, metric, month, window } });
 
 /** NISAR's computed ground track: `{ start, step_s, points: [[s, lon, lat, km], ...], elements, ... }`. */
-export const fetchOrbit = ({ start, end, step = 60 }) =>
-  get("/api/nisar/orbit", { params: { start, end, step }, timeout: 30 * 1000 });
+export const fetchOrbit = ({ start, end, step = 60 }, signal) =>
+  get("/api/nisar/orbit", { signal, params: { start, end, step }, timeout: 30 * 1000 });
 
 /* ------------------------------------------------------------------
  * Stories, findings and the coverage check (the workspace's modes)
@@ -157,7 +158,7 @@ export const fetchFinding = (slug, moment = null) =>
   get(`/api/findings/${encodeURIComponent(slug)}`, { params: moment == null ? {} : { moment } });
 
 /** Which NISAR products cover a box, how often, on which frames. */
-export const fetchCoverageCheck = (bbox) => get("/api/coverage-check", { params: { bbox }, timeout: 60 * 1000 });
+export const fetchCoverageCheck = (bbox, signal) => get("/api/coverage-check", { signal, params: { bbox }, timeout: 60 * 1000 });
 
 /** Absolute URL of a backend path, for links people copy or download. */
 export const absoluteApiUrl = (path) => {

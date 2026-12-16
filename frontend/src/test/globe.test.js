@@ -56,6 +56,9 @@ describe("the globe's data", () => {
   it("flies to a selection with a margin, no closer than the 2D map would, clear of the evidence card", () => {
     // A 1° box, 40% margin, nothing covering the view.
     expect(cameraBox([10, 10, 11, 11])).toEqual([9.8, 9.8, 11.2, 11.2]);
+    // The map key takes more space on a short screen. Only pad the crowded axis.
+    expect(cameraBox([10, 10, 11, 11], { insetX: 0.1, insetY: 0.25 })).toEqual([9.8, 9.5, 11.2, 11.5]);
+    expect(cameraBox([10, 10, 11, 11], { insetY: 1 })).toEqual([9.8, 9.25, 11.2, 11.75]);
     // A tiny box is widened to what the 2D map shows at its zoom limit.
     const span = spanAtZoom(11, 800);
     const [w, , e] = cameraBox([10, 10, 10.001, 10.001], { minSpan: span });

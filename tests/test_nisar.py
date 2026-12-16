@@ -277,5 +277,20 @@ def test_coverage_counts_granules_per_product(client, monkeypatch):
     body = client.get("/api/nisar/coverage?bbox=-155.3,19.4,-155.2,19.5&start=2026-08-01&end=2026-11-01").get_json()
 
     assert body["products"] == {"GCOV": 15, "GUNW": 0, "GOFF": 0, "GSLC": 0, "SME2": None}
+    assert body["status"] == "partial"
     assert {limit for _, limit in calls} == {1}
     assert client.get("/api/nisar/coverage").status_code == 400
+
+
+def test_search_window_underflow_is_a_bad_request(client):
+    for route in ("nisar/granules", "nisar/coverage", "coverage-check"):
+        response = client.get(f"/api/{route}?bbox=0,0,1,1&end=0001-01-01")
+        assert response.status_code == 400
+        assert "start" in response.get_json()["error"]
+
+
+def test_profile_requires_a_json_object(client):
+    for body in ([[1, 1], [1, 1.5]], [], "line", 17, False):
+        response = client.post("/api/nisar/profiles", json=body)
+        assert response.status_code == 400
+        assert "JSON object" in response.get_json()["error"]

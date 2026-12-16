@@ -132,11 +132,42 @@ describe("<ImpactChain />", () => {
 
     expect(screen.queryByText(/Moves together|Partly linked|No clear link|Correlation/)).toBeNull();
 
-    const radarPlot = screen.getByRole("img", { name: "Open water on 3 NISAR passes" });
+    const radarPlot = screen.getByRole("slider", { name: "Open water on 3 NISAR passes" });
     selectPlotEdge(radarPlot, 100);
     expect(onSelectDate).toHaveBeenLastCalledWith("2026-09-11");
     selectPlotEdge(radarPlot, 0);
     expect(onSelectDate).toHaveBeenLastCalledWith("2026-08-18");
+  });
+
+  it("previews from the keyboard or touch without treating a scroll or cancellation as a tap", async () => {
+    fetchSiteChain.mockResolvedValueOnce(chain);
+    const select = vi.fn();
+    const preview = vi.fn();
+    render(<ImpactChain siteId={2} selectedDate="2026-08-30" onSelectDate={select} onPreviewDate={preview} />);
+    const plot = await screen.findByRole("slider", { name: "Open water on 3 NISAR passes" });
+    vi.spyOn(plot.querySelector(".lane-series"), "getBoundingClientRect").mockReturnValue({ left: 8, width: 84 });
+    const touch = (type, x, y) => fireEvent(plot, Object.assign(
+      new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1, pointerType: "touch" },
+    ));
+    touch("pointerdown", 8, 10);
+    touch("pointermove", 9, 42);
+    touch("pointerup", 9, 42);
+    touch("pointerdown", 8, 10);
+    touch("pointercancel", 8, 10);
+    touch("pointerup", 8, 10);
+    expect(preview).not.toHaveBeenCalled();
+    touch("pointerdown", 8, 10);
+    touch("pointerup", 8, 10);
+    expect(preview).toHaveBeenCalledWith("2026-08-18");
+    touch("pointerdown", 50, 10);
+    touch("pointermove", 92, 13);
+    touch("pointerup", 92, 13);
+    expect(preview).toHaveBeenLastCalledWith("2026-09-11");
+    fireEvent.keyDown(plot, { key: "Home" });
+    expect(preview).toHaveBeenLastCalledWith("2026-08-18");
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(preview).toHaveBeenLastCalledWith("2026-09-11");
+    expect(select).not.toHaveBeenCalled();
   });
 
   it("pops the selected moment up over the map and steps through the record", async () => {
@@ -152,7 +183,7 @@ describe("<ImpactChain />", () => {
     const popup = await within(host).findByRole("complementary", { name: "What NISAR shows here" });
     expect(within(popup).getByText("Open water spreads across the box.")).toBeInTheDocument();
     expect(within(popup).queryByText(/Rain|On the map:/)).toBeNull();
-    const compare = screen.getByText("Compare");
+    const compare = screen.getByText(/Mekong flow & Rain|Rain & Mekong flow/);
     expect(compare.closest("details")).toHaveAttribute("open");
     expect(within(screen.getByRole("region", { name: "Related data" })).getByText("Rain · 38 mm")).toBeVisible();
     expect(within(popup).getByText("NISAR observation · 1 of 2")).toBeInTheDocument();
@@ -401,11 +432,11 @@ describe("<ImpactChain />", () => {
     });
     render(<ImpactChain siteId={2} selectedDate="2026-08-31" />);
 
-    const coverage = await screen.findByText(/Over the 83\.1% of the box every pass imaged/);
+    const coverage = await screen.findByText(/same ground imaged by all 12 passes. It covers 83\.1%/);
     expect(coverage).not.toBeVisible();
     fireEvent.click(screen.getByText("Sources & method"));
     expect(coverage).toBeVisible();
-    expect(coverage).toHaveTextContent("Passes that imaged more are estimated to within about ±0.6 points.");
+    expect(coverage).toHaveTextContent("±0.6 percentage points per estimated pass.");
     // Coverage no longer biases these values, so partial passes aren't flagged; modes are.
     expect(screen.queryByText("Pass covering less of the box")).toBeNull();
     expect(screen.getByText("Mode 4005_DHDH")).toBeInTheDocument();
@@ -484,12 +515,12 @@ describe("<ImpactChain />", () => {
     // Browse imagery has no measured series: rain waits for one.
     expect(screen.queryAllByTestId("chain-readout")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Rainfall" })).toBeNull();
-    expect(screen.queryByText("Compare")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Related data" })).toBeNull();
     expect(screen.getByText(/for a measured series/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Moments in the record" })).toBeNull();
-    selectPlotEdge(screen.getByRole("img", { name: "2 NISAR passes" }), 0);
+    selectPlotEdge(screen.getByRole("slider", { name: "2 NISAR passes" }), 0);
     expect(onSelectDate).toHaveBeenCalledWith("2026-08-01");
-    expect(fetchAreaContext).toHaveBeenCalledWith("-117.5,46.5,-117,47", "2026-08-01", "2026-08-13");
+    expect(fetchAreaContext).toHaveBeenCalledWith("-117.5,46.5,-117,47", "2026-08-01", "2026-08-13", expect.any(AbortSignal));
   });
 
   it("compares rain with a drawn area's measured series", async () => {
@@ -518,7 +549,7 @@ describe("<ImpactChain />", () => {
         selectedDate="2026-08-13"
       />,
     );
-    const compare = await screen.findByText("Compare");
+    const compare = await screen.findByText("Rainfall", { selector: "summary" });
     expect(compare.closest("details")).toHaveAttribute("open");
     // Right under the NISAR series, before anything else.
     expect(compare.closest("details").previousElementSibling).toHaveClass("observation-record");

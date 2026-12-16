@@ -64,6 +64,16 @@ def test_get_missing_returns_json_404(client):
     assert "error" in r.get_json()
 
 
+def test_site_id_and_offset_fit_database_integer(client):
+    maximum = 2**63 - 1
+    assert client.get(f"/api/sites?offset={maximum}").status_code == 200
+    assert client.get(f"/api/sites/{maximum}").status_code == 404
+    for path in (f"?offset={maximum + 1}", f"/{maximum + 1}", f"/{maximum + 1}/chain", "/" + "9" * 5000):
+        response = client.get("/api/sites" + path)
+        assert response.status_code == 400
+        assert response.get_json()["error"]
+
+
 def test_filter_by_change_type(client, seeded_site):
     assert client.get("/api/sites?change_type=subsidence").get_json()["total"] == 1
     assert client.get("/api/sites?change_type=agriculture").get_json()["total"] == 0

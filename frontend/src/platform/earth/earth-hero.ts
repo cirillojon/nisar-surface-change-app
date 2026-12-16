@@ -39,11 +39,48 @@ function detailBounds(region: DescentTarget['region']) {
   return new THREE.Vector4(left / sourceWidth, 1 - (top + height) / sourceHeight, width / sourceWidth, height / sourceHeight);
 }
 
-/** A complete globe with a fixed, cropped hero camera. No DOM work at import time. */
-export function createEarthHero(host: HTMLElement, options: EarthHeroOptions = {}) {
-  const compact = options.quality === 'low' || (options.quality !== 'high' && host.clientWidth < 700);
+/** Keep the desktop lighting and cloud shell, but use the smaller world maps
+ * for the opening view. Descent loads the native crop for the selected site. */
+export function earthTexturePlan(hostWidth: number, options: EarthHeroOptions) {
+  const compact = options.quality === 'low' || (options.quality !== 'high' && hostWidth < 700);
   const authored = options.textureSet !== 'original';
   const compactSurface = compact && authored && options.loadReference === false;
+  const width = compact || (authored && options.loadReference === false && options.quality !== 'high') ? 2048 : 4096;
+  const layers = authored ? [
+    { key: 'day', file: compactSurface ? 'mobile/surface' : 'world-v2/albedo', resolution: 2048 },
+    { key: 'night', file: 'world-v2/lights', resolution: 2048 },
+    { key: 'clouds', file: compactSurface ? 'mobile/clouds' : 'world-v2/clouds', resolution: 2048 },
+    { key: 'water', file: 'world-v2/water', resolution: width },
+    { key: 'normal', file: 'world-v2/normal', resolution: width },
+    { key: 'height', file: 'relief/height', resolution: width },
+  ] : ['day', 'night', 'clouds', 'water'].map(key => ({ key, file: key, resolution: width }));
+  if (authored && !compactSurface) {
+    layers.push(
+      { key: 'detail', file: 'world-v2/detail', resolution: width },
+      { key: 'cloudDetail', file: 'world-v2/cloud-detail', resolution: width },
+      { key: 'roughness', file: 'world-v2/roughness', resolution: 2048 },
+      { key: 'lightDetail', file: 'world-v2/light-detail', resolution: width },
+    );
+  }
+  if (options.loadReference !== false) layers.push({ key: 'reference', file: 'reference', resolution: 1775 });
+  if (authored && options.loadReference === false && options.quality !== 'high') {
+    // The fields that supply broad colour or night lighting can be smaller
+    // than the coastline, relief and land detail sampled by the shaders.
+    const sizes: Record<string, number> = compact
+      ? { day: 1280, night: 768 }
+      : { day: 1024, night: 1024, clouds: 1024, lightDetail: 1024, cloudDetail: 1536, roughness: 1024 };
+    for (const layer of layers) {
+      const name = compact && layer.key === 'clouds' ? 'clouds-compact' : layer.file.split('/').pop();
+      layer.file = 'opening/' + name;
+      layer.resolution = sizes[layer.key] ?? (compact ? 1024 : width);
+    }
+  }
+  return { compact, authored, compactSurface, width, layers };
+}
+
+/** A complete globe with a fixed, cropped hero camera. No DOM work at import time. */
+export function createEarthHero(host: HTMLElement, options: EarthHeroOptions = {}) {
+  const { compact, authored, compactSurface, width, layers } = earthTexturePlan(host.clientWidth, options);
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !compactSurface, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -98,7 +135,6 @@ export function createEarthHero(host: HTMLElement, options: EarthHeroOptions = {
   const textures: THREE.Texture[] = [];
   const materials: THREE.ShaderMaterial[] = [];
   const renderSize = new THREE.Vector2();
-  const width = compact ? 2048 : 4096;
   const geometry = new THREE.SphereGeometry(1, compact ? 96 : 160, compact ? 64 : 96);
   const terrainGeometry = authored ? new THREE.SphereGeometry(1, compact ? 192 : 512, compact ? 96 : 256) : geometry;
   const reliefScale = authored ? 0.009 : 0;
@@ -333,26 +369,6 @@ export function createEarthHero(host: HTMLElement, options: EarthHeroOptions = {
   resize();
 
   const base = (options.assetBase || '/earth').replace(/\/$/, '');
-  // Generated style fields have 1774px native width. Spend desktop GPU memory
-  // on the 8K-derived terrain/cloud detail instead of oversized color fields.
-  const artWidth = Math.min(width, 2048);
-  const layers = authored ? [
-    { key: 'day', file: compactSurface ? 'mobile/surface' : 'world-v2/albedo', resolution: artWidth },
-    { key: 'night', file: 'world-v2/lights', resolution: artWidth },
-    { key: 'clouds', file: compactSurface ? 'mobile/clouds' : 'world-v2/clouds', resolution: artWidth },
-    { key: 'water', file: 'world-v2/water', resolution: width },
-    { key: 'normal', file: 'world-v2/normal', resolution: width },
-    { key: 'height', file: 'relief/height', resolution: width },
-  ] : ['day', 'night', 'clouds', 'water'].map(key => ({ key, file: key, resolution: width }));
-  if (authored && !compactSurface) {
-    layers.push(
-      { key: 'detail', file: 'world-v2/detail', resolution: width },
-      { key: 'cloudDetail', file: 'world-v2/cloud-detail', resolution: width },
-      { key: 'roughness', file: 'world-v2/roughness', resolution: artWidth },
-      { key: 'lightDetail', file: 'world-v2/light-detail', resolution: width },
-    );
-  }
-  if (options.loadReference !== false) layers.push({ key: 'reference', file: 'reference', resolution: 1775 });
   const loader = new THREE.TextureLoader();
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
   let landDetail: THREE.Texture | undefined;
@@ -369,7 +385,7 @@ export function createEarthHero(host: HTMLElement, options: EarthHeroOptions = {
       if (disposed || request !== detailRequest) { texture.dispose(); return; }
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = Math.min(maxAnisotropy, 8);
-      if (compactSurface && !state.contextLost) renderer.initTexture(texture);
+      if (!state.contextLost) renderer.initTexture(texture);
       landDetail = texture;
       if (surface) {
         surface.uniforms.uLandingDetail.value = texture;
@@ -391,21 +407,28 @@ export function createEarthHero(host: HTMLElement, options: EarthHeroOptions = {
       if (surface) surface.uniforms.uLandingDetail.value = surface.uniforms.uDetail.value;
       landDetail?.dispose();
       landDetail = undefined;
-      if (compactSurface || camera.zoom > 1) loadLandDetail();
+      if (camera.zoom > 1 || descentAlignment > 0) loadLandDetail();
     }
     invalidate();
   }
 
-  // Warm the first region with the mobile globe so the descent does not
-  // have to upload a new map just as the visitor starts scrolling.
-  if (compactSurface) loadLandDetail();
   const ready = (async () => {
+    // Decode in parallel. Serialize GPU uploads across refreshes so the
+    // first draw does not decode and upload the entire atlas in one task.
+    let upload = Promise.resolve();
     const results = await Promise.allSettled(layers.map(async ({ key, file, resolution }) => {
       const texture = await loader.loadAsync(key === 'reference' ? `${base}/reference.png` : `${base}/${file}-${resolution}.webp`);
       texture.colorSpace = ['day', 'night', 'detail', 'lightDetail', 'reference'].includes(key) ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.wrapS = key === 'reference' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
       texture.anisotropy = Math.min(maxAnisotropy, compactSurface ? 4 : 8);
       textures.push(texture);
+      await (texture.image as HTMLImageElement).decode?.();
+      upload = upload.then(async () => {
+        if (disposed || state.contextLost) return;
+        await new Promise(requestAnimationFrame);
+        if (!disposed && !state.contextLost) renderer.initTexture(texture);
+      });
+      await upload;
       return { key, texture };
     }));
     if (disposed) { textures.forEach(t => t.dispose()); return; }

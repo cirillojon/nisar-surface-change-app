@@ -127,6 +127,15 @@ def test_unknown_story_is_404(client):
     assert client.get("/api/findings/nowhere").status_code == 404
 
 
+def test_invalid_theme_and_gallery_moments(client):
+    assert client.get("/api/stories?theme=invalid").status_code == 400
+    assert client.get("/api/stories/feed?theme=invalid").status_code == 400
+    for route in ("findings/jamuna", "stories/jamuna/export.geojson"):
+        assert client.get(f"/api/{route}?moment=0").status_code == 200
+        for value in ("-1", "1.7", "800", "abc"):
+            assert client.get(f"/api/{route}?moment={value}").status_code == 400
+
+
 def test_finding_is_reproducible_and_honest(client, loaded):
     f = client.get("/api/findings/okavango-flood-pulse?moment=1").get_json()
     assert f["id"] == "okavango-flood-pulse/1"
@@ -259,7 +268,8 @@ def test_coverage_check_counts_frames_and_revisit(client, monkeypatch):
     assert "seasonal series" in gcov["verdict"]
     goff = next(p for p in body["products"] if p["product"] == "GOFF")
     assert goff["error"] == "CMR is down"
-    assert body["summary"] == "NISAR has GCOV passes here."
+    assert body["status"] == "partial"
+    assert body["summary"] == "Partial results. NISAR has GCOV passes here. Could not check GOFF."
 
 
 def test_coverage_check_validates_input(client):

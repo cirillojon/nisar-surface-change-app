@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useCatalogContext } from "./catalog/CatalogContext.js";
+import DateField from "./DateField.jsx";
 import DataExplorer from "./DataExplorer.jsx";
 
 // Longer lists start collapsed; the explorer above is the main view.
@@ -44,14 +45,8 @@ function SearchForm({ products, draft, setDraft, loading, lockedProduct, coverag
           })}
         </select>
       </label>
-      <label>
-        From
-        <input type="date" value={draft.start} max={draft.end} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
-      </label>
-      <label>
-        To
-        <input type="date" value={draft.end} min={draft.start} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
-      </label>
+      <DateField label="From" value={draft.start} max={draft.end} onChange={(v) => setDraft({ ...draft, start: v })} />
+      <DateField label="To" value={draft.end} min={draft.start} onChange={(v) => setDraft({ ...draft, end: v })} />
       <button type="submit" className="btn btn-primary" disabled={loading}>
         {loading ? "Searching…" : "Search"}
       </button>

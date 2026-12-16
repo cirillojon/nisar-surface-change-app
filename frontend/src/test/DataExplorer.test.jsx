@@ -97,6 +97,7 @@ describe("<DataExplorer /> sharp imagery", () => {
   });
 
   it("ignores the sharp imagery for other products", async () => {
+    fetchBrowseBounds.mockResolvedValue([-1.2, -1.2, 3.2, 3.2]);
     mount({ imagery, product: "GUNW" });
     await screen.findByText(/pass 2 of 2/i);
     expect(screen.queryByRole("combobox", { name: "Image layer" })).toBeNull();

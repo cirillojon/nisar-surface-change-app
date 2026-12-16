@@ -114,6 +114,17 @@ export default function TimeLane({ lane, t0, span, selectedDate, passes, onSelec
   const geometry = laneGeometry(lane, { t0, span, selectedDate });
   const { x, visible, bottom, band, highlight } = geometry;
 
+  const drag = useRef(null);
+  const interactive = Boolean(onSelectDate && passes.length);
+  const current = Math.max(0, passes.indexOf(selectedDate));
+  const step = (e) => {
+    const next = { ArrowLeft: current - 1, ArrowDown: current - 1, ArrowRight: current + 1,
+      ArrowUp: current + 1, Home: 0, End: passes.length - 1 }[e.key];
+    if (next == null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (passes[next] && passes[next] !== selectedDate) onSelectDate(passes[next]);
+  };
   const pick = (e) => {
     const rect = seriesRef.current.getBoundingClientRect();
     if (!rect.width || !passes.length) return;
@@ -125,12 +136,37 @@ export default function TimeLane({ lane, t0, span, selectedDate, passes, onSelec
     <div
       className={`lane-plot ${lane.className ?? ""}`}
       style={{ "--lane": lane.color }}
-      role="img"
       aria-label={lane.description}
-      onPointerDown={pick}
-      onPointerMove={(e) => {
-        if (e.buttons === 1) pick(e);
+      {...(interactive ? {
+        role: "slider", tabIndex: 0, "aria-valuemin": 1, "aria-valuemax": passes.length,
+        "aria-valuenow": current + 1, "aria-valuetext": selectedDate ?? passes[current], onKeyDown: step,
+      } : { role: "img" })}
+      onPointerDown={(e) => {
+        if (!interactive || e.button !== 0 || e.isPrimary === false) return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, scrubbing: e.pointerType !== "touch" };
+        if (drag.current.scrubbing) pick(e);
       }}
+      onPointerMove={(e) => {
+        const start = drag.current;
+        if (!start || e.pointerId !== start.id) return;
+        if (!start.scrubbing) {
+          const dx = Math.abs(e.clientX - start.x);
+          const dy = Math.abs(e.clientY - start.y);
+          if (Math.max(dx, dy) < 6) return;
+          if (dy >= dx) { drag.current = null; return; }
+          start.scrubbing = true;
+        }
+        pick(e);
+      }}
+      onPointerUp={(e) => {
+        if (drag.current && e.pointerId === drag.current.id) {
+          if (!drag.current.scrubbing) pick(e);
+          drag.current = null;
+        }
+      }}
+      onPointerCancel={() => { drag.current = null; }}
+      onLostPointerCapture={() => { drag.current = null; }}
     >
       <LaneScale lane={lane} geometry={geometry} />
       <div ref={seriesRef} className="lane-series" data-scale={visible.length > 0}>

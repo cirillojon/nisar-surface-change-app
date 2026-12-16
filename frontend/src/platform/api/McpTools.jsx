@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { API_BASE } from "../../services/api.js";
+import { TOUR_LINE } from "../../services/tour.js";
 import CodeBlock from "../docs/CodeBlock.jsx";
+import { AI_ENABLED } from "../features.js";
 import { schemaFields } from "./spec.js";
 
 /* The MCP tool reference, rendered live from GET /api/tools: the same
@@ -105,7 +107,7 @@ const EXAMPLE_ARGS = {
   search_granules: { bbox: [91.0, 24.6, 91.6, 25.2], product: "GCOV", limit: 5 },
   area_rain: { bbox: [91.0, 24.6, 91.6, 25.2], start: "2026-06-01", end: "2026-09-30" },
   list_land_change: { kind: "volcano" },
-  height_profile: { line: [[-155.335, 19.392], [-155.231, 19.425]] },
+  height_profile: { line: TOUR_LINE },
   search_docs: { query: "why is HV higher over crops" },
   find_place: { query: "Lake Chad" },
   open_in_workspace: { site: "Mexico City" },
@@ -137,8 +139,9 @@ export default function McpTools() {
       <p className="pf-eyebrow">MCP server</p>
       <h1>Tool reference</h1>
       <p className="pf-lede">
-        Every tool the MCP server exposes, listed live from the backend’s tool registry. The same tools power
-        the <a href="/docs/developers/assistant">AI assistant</a>. Run any of them here: the request is the
+        Every tool the MCP server exposes, listed live from the backend’s tool registry.{" "}
+        {AI_ENABLED && <>The same tools power the <a href="/docs/developers/assistant">AI assistant</a>. </>}
+        Run any of them here. The request is the
         JSON-RPC <code>tools/call</code> an MCP client sends, and the result is what the agent reads.
       </p>
       {error && <div className="pf-callout pf-callout-warn">Couldn’t load tools from the backend ({error}). Is it running?</div>}

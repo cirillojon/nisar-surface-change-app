@@ -202,7 +202,7 @@ export const STEPS = [
     target: ['[data-tour="share-save"]'],
     spotlight: [".story-share"],
     interactive: true,
-    title: "Save / share",
+    title: "Story options",
     body: "Evidence card, printable brief, CSV and a link.",
     hint: "Click “Save to My findings…”.",
     enter: (a) => {

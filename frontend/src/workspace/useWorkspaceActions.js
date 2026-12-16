@@ -5,15 +5,21 @@
 // render (the tour, the catalog, the land player) are there by then.
 
 import { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 
+import { savedPlaceParams } from "../services/notebook.js";
 import { storyQuery } from "../services/queries.js";
 import { TOUR_BOX, TOUR_IMAGERY, TOUR_LINE } from "../services/tour.js";
+import { pauseAllPlayback } from "../services/usePlayback.js";
 import {
+  addPairEvidence, captureFraming,
   momentDraft as buildMomentDraft,
   placeDraft as buildPlaceDraft,
   viewDraft as buildViewDraft,
 } from "./drafts.js";
 import { aoiAround, areaForPlace } from "./mapLayers.js";
+import { investigationPath, validInvestigationView } from "./investigation.js";
+import { storyPair } from "./research/measure.js";
 import { DEFAULT_MODE, modeForPlace } from "./navigation.js";
 
 export const NARROW_LAYOUT = "(max-width: 760px)";
@@ -23,7 +29,11 @@ const narrow = () => window.matchMedia(NARROW_LAYOUT).matches;
 function useLayoutActions(ws) {
   const { ui, refs, sel } = ws;
   const { setDrawing } = ui;
-  const cancelDraw = useCallback(() => setDrawing(null), [setDrawing]);
+  const { setMeasuring } = ui;
+  const cancelDraw = useCallback(() => {
+    setDrawing(null);
+    setMeasuring(false);
+  }, [setDrawing, setMeasuring]);
   const stopDraw = useCallback(() => {
     const button = ui.drawing === "line" ? refs.lineButtonRef : refs.drawButtonRef;
     cancelDraw();
@@ -34,10 +44,23 @@ function useLayoutActions(ws) {
     cancelDraw,
     stopDraw,
     // 2D map or 3D globe (a drawing carries on in the other).
-    setMapView: (view) => ui.setMapView(view),
+    setMapView: (view) => {
+      if (view !== ui.mapView) {
+        const current = refs.cameraRef.current?.() ?? sel.camera;
+        sel.setOtherCamera(current ?? null);
+        sel.setCamera(sel.otherCamera?.length === (view === "3d" ? 6 : 3) ? sel.otherCamera : null);
+        setMeasuring(false);
+      }
+      ui.setMapView(view);
+    },
+    fitSelection: () => {
+      sel.setCamera(null);
+      ui.setFitKey((key) => key + 1);
+    },
     // No WebGL: back to the 2D map, and the 3D button says why.
     globeUnavailable: () => ui.setGlobeUnavailable(true),
     toggleDraw: (tool = "area") => {
+      setMeasuring(false);
       if (ui.drawing !== tool) {
         ui.setMode("investigate");
         if (narrow()) ui.setPanelOpen(false);
@@ -48,7 +71,12 @@ function useLayoutActions(ws) {
     // Something was selected: show its panel beside the map, or on a phone
     // (where the panel would cover the map) the map itself.
     revealSelection: () => {
-      if (refs.sidebarRef.current?.contains(document.activeElement)) refs.mapTitleRef.current?.focus({ preventScroll: true });
+      // A link can finish loading while the user is already in Research
+      // tools. Move focus only when the panel or its contents go away.
+      const focused = document.activeElement;
+      if (refs.sidebarRef.current?.contains(focused) && (narrow() || focused.closest(".sidebar-scroll"))) {
+        refs.mapTitleRef.current?.focus({ preventScroll: true });
+      }
       if (narrow()) {
         ui.setPanelOpen(false);
         refs.mapTitleRef.current?.scrollIntoView({ block: "nearest" });
@@ -68,6 +96,7 @@ function useLayoutActions(ws) {
     },
     // The default workspace: Stories, nothing selected, the whole world.
     resetView: () => {
+      ui.setFocused(false);
       sel.clear();
       ui.setMode(DEFAULT_MODE);
       ui.setPanelOpen(!narrow());
@@ -105,7 +134,6 @@ function selectionActions(ws, layout) {
   const selectSite = (id) => {
     if (id !== v.selectedSiteId) sel.select({ kind: "site", id });
     else if (v.siteError) siteQuery.retry();
-    sel.setEvidenceOpen(true);
     cancelDraw();
     revealSelection();
   };
@@ -187,7 +215,8 @@ function showSiteDate(ws, date) {
 }
 
 /** Opening a story, an evidence card or a saved finding, and the dates a story asks for. */
-function storyActions(ws, layout, selection) {
+function useStoryActions(ws, layout) {
+  const navigate = useNavigate();
   const { data, sel, ui, refs, v } = ws;
   const { cancelDraw, narrow: isNarrow, scrollToMap } = layout;
   // A curated story by slug, on a date and layer. Opening the one already
@@ -236,18 +265,51 @@ function storyActions(ws, layout, selection) {
   // Put a saved finding back on the map: its place, date and layer.
   const showSavedFinding = (finding) => {
     const view = finding.view ?? {};
-    const slug = view.site ?? view.place;
-    if (slug) {
-      openStory(slug, { date: view.site ? view.date : null, layer: view.layer, panel: !isNarrow() });
-      if (!data.storyIndex.has(slug)) ui.setMode("investigate");
-    } else if (view.bbox) selection.selectArea(view.bbox, view.label ? { label: view.label } : null);
-    else if (view.line) selection.selectLine(view.line);
+    // A presentation can advance or exit before the router commits this slide.
+    const options = ws.notebook.presentation ? { state: { presentationSlide: finding.id } } : undefined;
+    if (view.mapView || view.bbox || view.line || view.catalog || view.site && view.layer) {
+      if (!validInvestigationView(view)) {
+        ui.setMapWarning("This saved map has invalid coordinates or settings.");
+        return;
+      }
+      navigate(investigationPath(view), options);
+    } else if (view.place) {
+      // The gallery link waits for its passes and works without a curated story.
+      cancelDraw();
+      ui.setOpenFinding(null);
+      ui.setPanelOpen(!isNarrow());
+      navigate({ search: new URLSearchParams(savedPlaceParams(finding)).toString() }, options);
+    } else if (view.site) {
+      openStory(view.site, { date: view.date, layer: view.layer, panel: !isNarrow() });
+      if (!data.storyIndex.has(view.site)) ui.setMode("investigate");
+    }
     scrollToMap();
   };
   return {
     openStory,
     showFindingOnMap,
     showSavedFinding,
+    // A report on this place changes the comparison in situ. No route
+    // transition, sidebar switch or automatic fit to the whole study.
+    applyResult: (view) => {
+      const { from, to, layer } = view;
+      const { camera } = captureFraming(ws, { view }).view;
+      if (camera) sel.setCamera(camera);
+      sel.setInspection(null);
+      sel.setReceived(null);
+      sel.setComparison({ from, to, layer, restored: true });
+      if (view.place) {
+        sel.setLandDates({ from, to });
+        sel.setLandLayer(layer);
+      } else {
+        sel.setKeepDate(true);
+        sel.setSiteBefore(null);
+        showSiteDate(ws, to);
+        sel.setSiteLayer(layer);
+      }
+      if (isNarrow()) ui.setPanelOpen(false);
+      scrollToMap();
+    },
     openFindingCard: (ref) => {
       ui.setOpenFinding(ref ? { slug: ref.slug, moment: ref.moment ?? null, title: ref.title, label: ref.label } : null);
       sel.setShareOpen(false);
@@ -272,6 +334,12 @@ function dateActions(ws, layout) {
     toggleCatalog(false);
     ws.refs.mapTitleRef.current?.focus({ preventScroll: true });
   };
+  const selectMoment = (moment) => {
+    sel.setPreviewDate(null);
+    sel.setComparison(null);
+    const pair = moment?.stat === "change" && moment.start < moment.end && (moment.focus ?? moment.end) === moment.end;
+    sel.setSiteBefore(pair && v.site?.scenes?.some((s) => s.date === moment.start) ? moment.start : null);
+  };
   const selectAnalysisDate = (date) => {
     if (v.aoi) return ws.catalog.actions.selectDate(date);
     // The record can arrive before the passes: show this date once they do.
@@ -283,15 +351,51 @@ function dateActions(ws, layout) {
     if (index >= 0) sel.setSceneIndex(index);
     return undefined;
   };
+  // A cursor move is a preview. Only the date editor or an explicit
+  // moment selection should replace an existing pair.
+  const previewPass = (date) => {
+    if (!v.site?.scenes?.some((s) => s.date === date)) return selectAnalysisDate(date);
+    if (sel.catalogOpen) returnToStudy();
+    sel.setInspection(null);
+    sel.setKeepDate(true);
+    const story = v.activeStory && storyPair(v.storyDetail, v.shownDate);
+    const applied = sel.siteBefore ?? ws.images.comparison?.from;
+    if (!applied && story?.to !== v.shownDate) return selectAnalysisDate(date);
+    if (!applied) sel.setSiteBefore(story.from);
+    sel.setPreviewDate(date === v.shownDate ? null : date);
+  };
   return {
+    previewPass,
+    previewChartDate: (date) => {
+      pauseAllPlayback();
+      previewPass(date);
+    },
     toggleCatalog,
     returnToStudy,
     selectAnalysisDate,
+    selectMoment,
     // A story's chart or text asks for a date (and maybe a layer) of its site.
-    onStorySelectDate: (date, layer) => {
+    onStorySelectDate: (date, layer, moment) => {
       if (!v.site?.scenes?.some((pass) => pass.date === date)) return;
+      pauseAllPlayback();
       if (sel.catalogOpen) returnToStudy();
+      sel.setInspection(null);
       sel.setKeepDate(true);
+      // The story buttons switch the visible image. The date editor and
+      // explicit chart moments still change the comparison itself.
+      const hero = v.storyDetail?.saw?.moments?.[v.storyDetail.hero_moment ?? 0];
+      if (hero && moment?.stat === "change" && moment.start === hero.start && moment.end === hero.end) {
+        const applied = sel.siteBefore ?? ws.images.comparison?.from;
+        if (!applied) {
+          selectMoment(moment);
+          selectAnalysisDate(moment.end);
+          if (layer) sel.setSiteLayer(layer);
+        }
+        sel.setPreviewDate(date === (applied ? v.shownDate : moment.end) ? null : date);
+        layout.scrollToMap();
+        return;
+      }
+      selectMoment(moment);
       selectAnalysisDate(date);
       if (layer) sel.setSiteLayer(layer);
       layout.scrollToMap();
@@ -307,6 +411,69 @@ function dateActions(ws, layout) {
   };
 }
 
+/** Add the working map settings to the snapshot made from the data. */
+function configureDraft(ws, draft, report) {
+  if (!draft) return null;
+  const { view, evidence } = draft;
+  const { ui, sel, v, catalog } = ws;
+  if (ui.mode === "investigate") view.mode = "investigate";
+  view.mapView = ws.globeShown ? "3d" : "2d";
+  view.opacity = ui.overlayOpacity;
+  view.evidenceOpen = sel.evidenceOpen;
+  if (v.site) {
+    view.product = v.site.product;
+    if (v.site.product === "GUNW") view.layerLabel = "Line-of-sight displacement";
+    const story = v.activeStory && storyPair(v.storyDetail, v.shownDate);
+    const from = report?.view.from ?? sel.siteBefore ?? ws.images.comparison?.from ?? (story?.to === v.shownDate ? story?.from : null);
+    if (from) {
+      view.from = evidence.start = from;
+      view.to = evidence.end = view.date;
+      const activePair = !report || (from === ws.draft?.view.from && view.to === ws.draft?.view.to && view.layer === ws.draft?.view.layer);
+      if (activePair && !sel.catalogOpen && v.displayScene && v.displayScene.date !== view.to) view.previewDate = v.displayScene.date;
+    }
+  }
+  if (v.landSite) {
+    view.product = "GCOV";
+    view.removeShift = sel.landShift;
+    const pass = ws.land.passes.find((p) => p.date === view.to);
+    Object.assign(evidence, { coverage: pass?.valid_pct, mode: pass?.polarizations, quality: pass?.quality });
+  }
+  if (view.from) {
+    const reference = (v.site?.scenes ?? v.landSite?.passes)?.find((pass) => pass.date === view.from);
+    if (reference) evidence.reference = [
+      reference.date, reference.mode ?? reference.polarizations, reference.quality,
+      reference.valid_pct != null && `${reference.valid_pct}% valid`, reference.granule_id,
+    ].filter(Boolean).join(" · ");
+  }
+  if (v.aoi) {
+    view.drawn = Boolean(v.aoi.drawn);
+    view.clipped = Boolean(v.aoi.clipped);
+  }
+  if (!report && catalog.target && catalog.results.query) {
+    const { product, start, end } = catalog.results.query;
+    const { mode, layer, day } = catalog.view;
+    view.catalog = { product, start, end, mode, layer, date: day?.date ?? catalog.ui.date, granuleId: catalog.ui.granuleId };
+    if (v.aoi) {
+      view.product = product;
+      evidence.start = start;
+      evidence.end = end;
+      evidence.granule = catalog.ui.granuleId;
+    }
+  }
+  if (v.profileLine) {
+    const { from, to, motion, frame, correction, display } = sel.profileView ?? {};
+    Object.assign(view, { product: "GUNW", from, to, motion });
+    Object.assign(evidence, { start: from, end: to, frame, correction });
+    if (display) {
+      evidence.label = motion === "los" ? "Median line-of-sight change" : "Median height change assuming vertical motion";
+      evidence.display = display;
+    }
+  }
+  if (sel.camera?.length === (ws.globeShown ? 6 : 3)) view.camera = sel.camera;
+  addPairEvidence(ws, draft, report);
+  return draft;
+}
+
 /** The drafts saved to My findings, from what is shown (drafts.js builds them). */
 function draftActions(ws) {
   const { data, sel, v } = ws;
@@ -317,25 +484,40 @@ function draftActions(ws) {
     buildMomentDraft({ site: v.site, changeType: changeType(), siteLayer: sel.siteLayer, storyTitle, moment, index });
   // A gallery place's story or view: the two dates its change map compares.
   const placeDraft = (kind) =>
-    buildPlaceDraft({ place: v.landSite, kind, layer: sel.landLayer, dates: ws.land.compared, story: placeStory() });
+    buildPlaceDraft({ place: v.landSite, kind, layer: ws.land.layer, dates: ws.land.compared, story: placeStory() });
+  // Use the same evidence builder for both surfaces, with an explicit
+  // date pair and layer when sharing a report before applying it.
+  const viewDraft = (report) => configureDraft(ws, buildViewDraft({
+    place: v.landSite,
+    placeLayer: report?.view.layer ?? ws.land.layer,
+    placeDates: report?.view ?? ws.land.compared,
+    placeStory: placeStory(),
+    site: v.site,
+    scene: report && v.site ? v.site.scenes.find((p) => p.date === report.view.to) : v.scene,
+    changeType: changeType(),
+    siteLayer: report?.view.layer ?? sel.siteLayer,
+    siteHasStory: Boolean(v.site && data.storyIndex.has(v.site.slug)),
+    profileLine: v.profileLine,
+    aoi: v.aoi,
+    areaSeries: ws.catalog.observation,
+  }), report);
   return {
     momentDraft,
     placeDraft,
-    // Whatever is on the map now ("Save view").
-    viewDraft: () => buildViewDraft({
-      place: v.landSite,
-      placeLayer: sel.landLayer,
-      placeDates: ws.land.compared,
-      placeStory: placeStory(),
-      site: v.site,
-      scene: v.scene,
-      changeType: changeType(),
-      siteLayer: sel.siteLayer,
-      siteHasStory: Boolean(v.site && data.storyIndex.has(v.site.slug)),
-      profileLine: v.profileLine,
-      aoi: v.aoi,
-      areaSeries: ws.catalog.observation,
-    }),
+    viewDraft: () => viewDraft(),
+    // A single-pass link opens in Investigate, where a curated pair
+    // cannot supersede the requested image.
+    imageDraft: (framing) => {
+      const draft = buildViewDraft({ site: v.site, scene: v.displayScene, siteLayer: sel.siteLayer, changeType: changeType() });
+      const { camera, mapView, opacity, basemap, product, evidenceOpen } = framing;
+      Object.assign(draft.view, { camera, mapView, opacity, basemap, product, evidenceOpen });
+      addPairEvidence(ws, draft);
+      return draft;
+    },
+    shareResult: (report) => {
+      const draft = viewDraft(report);
+      if (draft) ws.ui.setShareDraft(captureFraming(ws, draft));
+    },
     // A story's own moment (its "Save / share"), from the moment on the map.
     storyDraft: ({ story, moment, momentIndex }) =>
       (story.source === "site" ? moment && momentDraft(story.title, moment, momentIndex) : placeDraft("moment")),
@@ -348,15 +530,16 @@ function saveActions(ws, drafts) {
   const openSaveFor = (draft) => {
     if (!draft) return;
     sel.setShareOpen(false);
-    ui.setSaveDraft(draft);
+    ui.setSaveDraft(captureFraming(ws, draft));
   };
   return {
     openSaveFor,
     commitSave: (finding, { storyId, newStory }) => {
-      const target = newStory ? notebook.createStory(newStory) : storyId;
-      notebook.saveFinding(finding, { storyId: target });
+      const result = notebook.commitFinding(finding, { storyId, newStory });
+      if (!result.id) return result;
       ui.setSaveDraft(null);
-      ui.setSavedNote(finding.title);
+      ui.setSavedNote({ title: finding.title, persisted: result.persisted, warning: result.warning });
+      return result;
     },
     // An evidence card's Save: its place may not be on the map yet, so build from the card itself.
     saveFindingCard: (ref, card) => {
@@ -375,8 +558,10 @@ function saveActions(ws, drafts) {
       const story = await data.queryClient.fetchQuery(storyQuery(slug)).catch(() => null);
       if (!story || signal.aborted) return;
       const moments = story.saw?.moments ?? [];
-      const date = v.shownDate;
-      const shown = moments.find((m) => m.end === date) ?? moments.find((m) => date && date >= m.start && date <= m.end);
+      const date = v.displayScene?.date ?? v.shownDate;
+      const hero = moments[story.hero_moment ?? 0];
+      const shown = hero && (hero.start === date || hero.end === date) ? hero
+        : moments.find((m) => m.end === date) ?? moments.find((m) => date && date >= m.start && date <= m.end);
       const momentIndex = story.source === "site" ? shown?.index ?? story.hero_moment ?? 0 : null;
       openSaveFor(drafts.storyDraft({ story, moment: momentIndex == null ? null : moments[momentIndex], momentIndex }));
     },
@@ -391,7 +576,7 @@ export function useWorkspaceActions(ws) {
   return {
     ...layout,
     ...selection,
-    ...storyActions(ws, layout, selection),
+    ...useStoryActions(ws, layout),
     ...dateActions(ws, layout),
     ...drafts,
     ...saveActions(ws, drafts),

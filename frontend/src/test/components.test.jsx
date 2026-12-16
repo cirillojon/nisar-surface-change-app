@@ -100,6 +100,24 @@ describe("<ScenePlayer />", () => {
     expect(onIndexChange).toHaveBeenCalledWith(0);
   });
 
+  it("spaces passes by elapsed time and lets keyboard users jump gaps in a single step", () => {
+    const onIndexChange = vi.fn();
+    const record = [...scenes, { ...scenes[0], date: "2026-07-07" }];
+    const { container } = render(<ScenePlayer {...props} scenes={record} index={1} onIndexChange={onIndexChange} />);
+    const slider = screen.getByLabelText("Scene date");
+    expect(slider).toHaveAttribute("max", "36");
+    expect(slider).toHaveValue("12");
+    expect(container.querySelectorAll(".pass-ticks i")).toHaveLength(3);
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(onIndexChange).toHaveBeenLastCalledWith(2);
+    fireEvent.change(slider, { target: { value: "3" } });
+    expect(onIndexChange).toHaveBeenLastCalledWith(0);
+    const jump = screen.getByLabelText("Jump to pass");
+    expect(jump.options[2].text).toContain("+24 days");
+    fireEvent.change(jump, { target: { value: "2" } });
+    expect(onIndexChange).toHaveBeenLastCalledWith(2);
+  });
+
   it("plays onto a frame as soon as its image has loaded, and stops when paused from outside", async () => {
     vi.useFakeTimers();
     try {

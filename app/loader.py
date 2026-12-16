@@ -21,13 +21,13 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional
 
 from app import db
 from app.change_types import CHANGE_TYPES, METRICS
-from app.models import LoadJob, Observation, Scene, Site
+from app.models import LoadJob, Observation, Scene, Site, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ DEFAULT_TTL_HOURS = 24.0
 
 def _record_attempt(success: bool, item_count: int = 0, error: Optional[str] = None):
     job = db.session.get(LoadJob, SOURCE_ID)
-    now = datetime.utcnow()
+    now = utc_now()
     if job is None:
         job = LoadJob(source_id=SOURCE_ID)
         db.session.add(job)
@@ -59,7 +59,7 @@ def _record_attempt(success: bool, item_count: int = 0, error: Optional[str] = N
 def _within_ttl(job: Optional[LoadJob], ttl_hours: float) -> bool:
     if job is None or job.last_success_at is None:
         return False
-    return datetime.utcnow() - job.last_success_at < timedelta(hours=ttl_hours)
+    return utc_now() - job.last_success_at < timedelta(hours=ttl_hours)
 
 
 def read_sites(path: Path = SITES_PATH) -> list[dict]:

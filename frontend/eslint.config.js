@@ -8,7 +8,12 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
   // Basis transcoder is vendored upstream code, with its license alongside it.
-  globalIgnores(["dist", "coverage", "public/decoders/**"]),
+  globalIgnores(["dist", "coverage", "playwright-report/**", "test-results/**", "public/decoders/**"]),
+  {
+    files: ["scripts/**/*.mjs"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ["**/*.{js,jsx}"],
     extends: [

@@ -14,14 +14,16 @@
  *
  * Older versions saved only story references under `nisar.findings.v1`;
  * those are read once into the notebook and left where they were.
- * Storage can be unavailable (private windows, blocked site data): every
- * access is guarded and the notebook simply starts empty. */
-import { useCallback, useEffect, useState } from "react";
+ * A write is only called saved once it can be read back. Keep the full
+ * working copy in this tab until persistence or explicit recovery. */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { investigationLink } from "../workspace/investigation.js";
+import { workspaceParams } from "../workspace/navigation.js";
+import { backupText, mergeNotebooks, parseNotebook, salvageNotebook, validFinding } from "./notebookBackup.js";
 
 const KEY = "nisar.notebook.v1";
 const LEGACY_KEY = "nisar.findings.v1";
 const EVENT = "nisar-notebook-change";
-const MAX_FINDINGS = 200;
 
 export const findingKey = (f) => `${f.slug}/${f.moment ?? ""}`;
 
@@ -45,48 +47,125 @@ function fromLegacy(rows) {
     }));
 }
 
-function clean(data) {
-  const findings = Array.isArray(data?.findings) ? data.findings.filter((f) => f && typeof f.id === "string") : [];
+const WARNINGS = {
+  blocked: "This browser blocked storage. Changes are in this tab only.",
+  full: "Browser storage is full. Changes are in this tab only.",
+  failed: "Saving could not be verified. Keep this tab open and export a backup.",
+  conflict: "Another tab changed the notebook. Your copy is still here. Merge to keep both versions.",
+  corrupt: "Some data could not be read. Only recovered items are shown. The original is untouched. New changes stay in this tab.",
+};
+
+// Retain a failed write across navigation within the app, even if no
+// workspace is mounted when the user comes back.
+let pending = null;
+
+function snapshot(data, raw, problem = null, dirty = false) {
+  return { data, raw, problem, dirty, warning: WARNINGS[problem] ?? null };
+}
+
+function persist(previous, data) {
+  const failed = (problem) => snapshot(data, previous.raw, problem, true);
+  if (previous.problem === "corrupt") return { ...failed("corrupt"), original: previous.original };
+  let raw;
+  try {
+    raw = window.localStorage.getItem(KEY);
+  } catch {
+    return failed("blocked");
+  }
+  const next = JSON.stringify(data);
+  // Compare against the exact copy we edited, including when a storage
+  // event hasn't reached us yet. Verify also after a successful setItem.
+  if (raw === next) return snapshot(data, next);
+  if (raw !== (previous.raw ?? null)) return failed("conflict");
+  try {
+    window.localStorage.setItem(KEY, next);
+    const confirmed = window.localStorage.getItem(KEY);
+    if (confirmed !== next) return failed(confirmed === raw ? "failed" : "conflict");
+    return snapshot(data, next);
+  } catch (error) {
+    if (error?.name === "QuotaExceededError") return failed("full");
+    return failed(error?.name === "SecurityError" ? "blocked" : "failed");
+  }
+}
+
+function load() {
+  let raw;
+  let legacy;
+  try {
+    raw = window.localStorage.getItem(KEY);
+    if (raw === null) legacy = window.localStorage.getItem(LEGACY_KEY);
+  } catch {
+    return snapshot(EMPTY, undefined, "blocked");
+  }
+  try {
+    if (raw !== null) return snapshot(parseNotebook(raw), raw);
+    if (!legacy) return snapshot(EMPTY, null);
+    const rows = JSON.parse(legacy);
+    if (!Array.isArray(rows)) throw new Error();
+    const data = { findings: fromLegacy(rows), stories: [] };
+    if (data.findings.length !== rows.length || !data.findings.every(validFinding)) throw new Error();
+    if (data.findings.length) return persist(snapshot(EMPTY, null), data);
+    return snapshot(EMPTY, null);
+  } catch {
+    return { ...snapshot(salvageNotebook(raw), raw, "corrupt"), original: raw ?? legacy };
+  }
+}
+
+const active = (row) => !row.deletedAt;
+
+function visible(data) {
+  const findings = data.findings.filter(active);
   const ids = new Set(findings.map((f) => f.id));
-  const stories = (Array.isArray(data?.stories) ? data.stories : [])
-    .filter((s) => s && typeof s.id === "string")
-    .map((s) => ({ ...s, findingIds: (s.findingIds ?? []).filter((id) => ids.has(id)) }));
-  return { findings, stories };
+  return {
+    findings,
+    stories: data.stories.filter(active).map((s) => ({ ...s, findingIds: s.findingIds.filter((id) => ids.has(id)) })),
+  };
 }
 
 export function readNotebook() {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (raw) return clean(JSON.parse(raw));
-    const legacy = JSON.parse(window.localStorage.getItem(LEGACY_KEY) || "[]");
-    const migrated = { findings: Array.isArray(legacy) ? fromLegacy(legacy) : [], stories: [] };
-    if (migrated.findings.length) window.localStorage.setItem(KEY, JSON.stringify(migrated));
-    return migrated;
-  } catch {
-    return { ...EMPTY };
-  }
+  return visible((pending ?? load()).data);
 }
 
-function write(data) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(data));
-  } catch {
-    /* storage unavailable: keep the notebook for this page view only */
-  }
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: data }));
+function warnOnClose(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function publish(next) {
+  pending = next.dirty ? next : null;
+  if (pending) window.addEventListener("beforeunload", warnOnClose);
+  else window.removeEventListener("beforeunload", warnOnClose);
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
+  return { persisted: !next.problem, warning: next.warning };
 }
 
 /** Is this curated story moment already saved? */
 export const savesMoment = (finding, ref) =>
   finding.kind === "moment" && finding.source?.slug === ref.slug && (finding.source?.moment ?? null) === (ref.moment ?? null);
 
+function storyRecord(title, at, notes = "") {
+  return { id: newId("s"), title: title || "Untitled story", notes, findingIds: [], createdAt: at, updatedAt: at };
+}
+
 /** The notebook and everything that changes it. */
 export function useNotebook() {
-  const [data, setData] = useState(readNotebook);
+  const [state, setState] = useState(() => pending ?? load());
+  const latest = useRef(state);
   useEffect(() => {
-    const onChange = (e) => setData(e.detail ?? readNotebook());
+    const onChange = (e) => {
+      latest.current = e.detail;
+      setState(e.detail);
+    };
     const onStorage = (e) => {
-      if (e.key === KEY) setData(readNotebook());
+      if (e.key !== KEY && e.key !== null) return;
+      const local = latest.current;
+      if (e.newValue === local.raw && e.key === KEY) return;
+      // Don't replace an open editor or a temporary copy on another tab's save.
+      if (local.dirty || local.data.findings.length || local.data.stories.length) {
+        publish(snapshot(local.data, local.raw, "conflict", true));
+      } else {
+        publish(load());
+      }
     };
     window.addEventListener(EVENT, onChange);
     window.addEventListener("storage", onStorage);
@@ -97,98 +176,140 @@ export function useNotebook() {
   }, []);
 
   const change = useCallback((fn) => {
-    const next = clean(fn(readNotebook()));
-    setData(next);
-    write(next);
-    return next;
+    const current = latest.current;
+    return publish(persist(current, fn(current.data)));
   }, []);
 
-  /** Save a finding ({ kind, title, notes, source, view, evidence }); returns its id. */
-  const saveFinding = useCallback((finding, { storyId = null } = {}) => {
+  const commitFinding = useCallback((finding, { storyId = null, newStory = null } = {}) => {
     const at = now();
     const id = newId("f");
-    change((d) => ({
-      findings: [{ ...finding, id, createdAt: at, updatedAt: at }, ...d.findings].slice(0, MAX_FINDINGS),
-      stories: d.stories.map((s) => (s.id === storyId ? { ...s, findingIds: [...s.findingIds, id], updatedAt: at } : s)),
+    const story = newStory ? storyRecord(newStory, at) : null;
+    const entry = { ...finding, id, createdAt: at, updatedAt: at };
+    if (!validFinding(entry)) {
+      return { id: null, warning: "This view could not be saved. Check the location and dates, then try again." };
+    }
+    if (storyId && !latest.current.data.stories.some((s) => active(s) && s.id === storyId)) {
+      return { id: null, warning: "That story is no longer available. Choose a different story." };
+    }
+    const result = change((d) => ({
+      findings: [entry, ...d.findings],
+      stories: story
+        ? [{ ...story, findingIds: [id] }, ...d.stories]
+        : d.stories.map((s) => s.id === storyId ? { ...s, findingIds: [...s.findingIds, id], updatedAt: at } : s),
     }));
-    return id;
+    return { id, ...result };
   }, [change]);
+
+  const saveFinding = useCallback((finding, options) => commitFinding(finding, options).id, [commitFinding]);
 
   const updateFinding = useCallback((id, patch) => change((d) => ({
     ...d,
-    findings: d.findings.map((f) => (f.id === id ? { ...f, ...patch, id, updatedAt: now() } : f)),
+    findings: d.findings.map((f) => f.id === id ? { ...f, ...patch, id, updatedAt: now() } : f),
   })), [change]);
 
-  const removeFinding = useCallback((id) => change((d) => ({
-    findings: d.findings.filter((f) => f.id !== id),
-    stories: d.stories.map((s) => ({ ...s, findingIds: s.findingIds.filter((x) => x !== id) })),
-  })), [change]);
-
-  const createStory = useCallback((title, notes = "") => {
-    const at = now();
-    const id = newId("s");
-    change((d) => ({ ...d, stories: [{ id, title: title || "Untitled story", notes, findingIds: [], createdAt: at, updatedAt: at }, ...d.stories] }));
-    return id;
+  const createStory = useCallback((title, notes) => {
+    const story = storyRecord(title, now(), notes);
+    change((d) => ({ ...d, stories: [story, ...d.stories] }));
+    return story.id;
   }, [change]);
 
   const updateStory = useCallback((id, patch) => change((d) => ({
     ...d,
-    stories: d.stories.map((s) => (s.id === id ? { ...s, ...patch, id, updatedAt: now() } : s)),
+    stories: d.stories.map((s) => s.id === id ? { ...s, ...patch, id, updatedAt: now() } : s),
   })), [change]);
 
-  const removeStory = useCallback((id) => change((d) => ({ ...d, stories: d.stories.filter((s) => s.id !== id) })), [change]);
-
-  const addToStory = useCallback((storyId, findingId) => change((d) => ({
+  const editOrder = (storyId, edit) => change((d) => ({
     ...d,
-    stories: d.stories.map((s) => (s.id === storyId && !s.findingIds.includes(findingId)
-      ? { ...s, findingIds: [...s.findingIds, findingId], updatedAt: now() }
-      : s)),
-  })), [change]);
+    stories: d.stories.map((s) => s.id === storyId
+      ? { ...s, findingIds: edit(s.findingIds, d.findings), updatedAt: now() } : s),
+  }));
 
-  const removeFromStory = useCallback((storyId, findingId) => change((d) => ({
-    ...d,
-    stories: d.stories.map((s) => (s.id === storyId
-      ? { ...s, findingIds: s.findingIds.filter((x) => x !== findingId), updatedAt: now() }
-      : s)),
-  })), [change]);
+  const moveInStory = (storyId, findingId, step) => editOrder(storyId, (order, rows) => {
+    const ids = new Set(rows.filter(active).map((f) => f.id));
+    const shown = order.filter((id) => ids.has(id));
+    const other = shown[shown.indexOf(findingId) + step];
+    if (!other) return order;
+    return order.map((id) => id === findingId ? other : id === other ? findingId : id);
+  });
 
-  /** Move a finding one place up (-1) or down (+1) in a story. */
-  const moveInStory = useCallback((storyId, findingId, step) => change((d) => ({
-    ...d,
-    stories: d.stories.map((s) => {
-      if (s.id !== storyId) return s;
-      const ids = [...s.findingIds];
-      const i = ids.indexOf(findingId);
-      const j = i + step;
-      if (i < 0 || j < 0 || j >= ids.length) return s;
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-      return { ...s, findingIds: ids, updatedAt: now() };
-    }),
-  })), [change]);
+  const retry = () => {
+    const current = latest.current;
+    if (!current.dirty) return publish(load());
+    if (current.problem !== "conflict") return publish(persist(current, current.data));
+    const disk = load();
+    if (disk.problem) return { persisted: false, warning: disk.warning };
+    return publish(persist(disk, mergeNotebooks(disk.data, current.data)));
+  };
 
-  const isSaved = useCallback((ref) => data.findings.some((f) => savesMoment(f, ref)), [data]);
+  const recover = () => {
+    // Only replace the exact unreadable bytes the user chose to reset.
+    const current = latest.current;
+    if (current.problem !== "corrupt") return;
+    return publish(persist({ ...current, problem: null }, current.data));
+  };
+
+  const importBackup = (text) => {
+    const incoming = parseNotebook(text, { backup: true });
+    const current = latest.current.data;
+    const combined = mergeNotebooks(current, incoming);
+    const count = combined.findings.length + combined.stories.length - current.findings.length - current.stories.length;
+    return { count, ...change(() => combined) };
+  };
+
+  const emptyTrash = () => change(visible);
+  const { findings, stories } = visible(state.data);
+  const trash = [...state.data.findings, ...state.data.stories].filter((row) => row.deletedAt)
+    .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
 
   return {
-    findings: data.findings,
-    stories: data.stories,
-    saveFinding,
-    updateFinding,
-    removeFinding,
-    createStory,
-    updateStory,
-    removeStory,
-    addToStory,
-    removeFromStory,
+    findings, stories, trash,
+    status: { problem: state.problem, warning: state.warning, dirty: state.dirty },
+    original: state.problem === "corrupt" ? state.original ?? state.raw : null,
+    retry, recover, importBackup,
+    exportBackup: () => backupText(latest.current.data),
+    reload: () => {
+      const disk = load();
+      if (disk.problem) return { persisted: false, warning: disk.warning };
+      return publish(disk);
+    },
+    commitFinding, saveFinding, updateFinding, createStory, updateStory,
+    removeFinding: (id) => updateFinding(id, { deletedAt: now() }),
+    removeStory: (id) => updateStory(id, { deletedAt: now() }),
+    restore: (item) => (item.findingIds ? updateStory : updateFinding)(item.id, { deletedAt: null }),
+    emptyTrash,
+    addToStory: (storyId, id) => editOrder(storyId, (order) => order.includes(id) ? order : [...order, id]),
+    removeFromStory: (storyId, id) => editOrder(storyId, (order) => order.filter((x) => x !== id)),
     moveInStory,
-    isSaved,
+    isSaved: (ref) => findings.some((f) => savesMoment(f, ref)),
   };
 }
 
 // ── Sharing ──────────────────────────────────────────────────────────
 
+/** Older gallery entries kept the two dates only in their evidence snapshot. */
+export function savedPlaceParams({ view, evidence }, finding = null) {
+  const from = view.from ?? evidence?.start;
+  const to = view.to ?? evidence?.end;
+  return workspaceParams({
+    mode: view.mode ?? "investigate",
+    place: view.place,
+    date: to,
+    comparison: from && to ? { from, to, layer: view.layer } : null,
+    finding,
+  });
+}
+
 /** A link that puts a saved finding back on the map (where the URL can say it). */
 export function findingLink(finding, origin = window.location.origin) {
   const v = finding.view ?? {};
+  // Keep short gallery URLs when the comparison describes the whole view.
+  const detailed = v.camera || v.basemap || v.bbox || v.line || v.catalog || (v.site && v.layer)
+    || v.mapView === "3d" || (v.opacity != null && v.opacity !== 0.85) || v.removeShift === false || v.evidenceOpen === false;
+  if (finding.kind === "view" && detailed) return investigationLink(finding, { origin });
+  if (v.place) {
+    const card = finding.kind === "moment" ? finding.source : null;
+    return `${origin}/workspace?${new URLSearchParams(savedPlaceParams(finding, card))}`;
+  }
   if (finding.kind === "moment" && finding.source?.slug) {
     const m = finding.source.moment;
     return `${origin}/workspace?mode=stories&finding=${encodeURIComponent(finding.source.slug)}${m != null ? `:${m}` : ""}`;
@@ -197,8 +318,6 @@ export function findingLink(finding, origin = window.location.origin) {
   if (v.site) {
     params.set("site", v.site);
     if (v.date) params.set("date", v.date);
-  } else if (v.place) {
-    params.set("place", v.place);
   } else {
     return null; // a drawn area or line: the notes and evidence say where
   }
@@ -210,6 +329,9 @@ const bullet = (label, value) => (value == null || value === "" ? null : `- ${la
 function evidenceLines(e = {}, view = {}) {
   return [
     bullet("Place", view.name),
+    bullet("Values", e.readings),
+    bullet("Comparison", e.comparisonNote),
+    bullet("Reference pass", e.reference),
     bullet("Measurement", e.label && e.display ? `${e.label}: ${e.display}` : e.display ?? e.label),
     bullet("What the app showed", e.caption),
     bullet("Dates", e.start && e.end && e.start !== e.end ? `${e.start} to ${e.end}` : e.date ?? e.start),

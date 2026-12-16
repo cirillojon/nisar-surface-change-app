@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { ArchiveRestore, Download, HardDrive, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { downloadText, findingLink, slugify, storyMarkdown } from "../services/notebook.js";
+import InvestigationShare from "../workspace/components/InvestigationShare.jsx";
+import "./notebook.css";
 
 const dayFmt = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const fmt = (iso) => (iso ? dayFmt.format(new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso)) : "");
@@ -70,6 +73,8 @@ function FindingData({ f }) {
     <section className="note-data" aria-label="From the data">
       <p className="note-label">From the data · app-generated</p>
       <p className="small">{evidenceLine(f) || "—"}</p>
+      {e.readings && <p className="small">{e.readings}</p>}
+      {e.comparisonNote && <p className="small muted">{e.comparisonNote}</p>}
       {e.caption && <p className="small muted">{e.caption}</p>}
       {e.footprint && <p className="small muted">{e.footprint}</p>}
       {e.mode && <p className="small muted">Acquisition mode {e.mode}</p>}
@@ -105,7 +110,7 @@ function StoryActions({ f, stories, inStory, notebook, onMove }) {
           {others.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
       )}
-      <button type="button" className="btn btn-small btn-link" onClick={() => window.confirm(`Delete “${f.title}”?`) && notebook.removeFinding(f.id)}>
+      <button type="button" className="btn btn-small btn-link" onClick={() => notebook.removeFinding(f.id)}>
         Delete
       </button>
     </>
@@ -113,6 +118,7 @@ function StoryActions({ f, stories, inStory, notebook, onMove }) {
 }
 
 function FindingActions({ f, editor, onShow, onOpenEvidence, story }) {
+  const [sharing, setSharing] = useState(false);
   if (editor.editing) {
     return (
       <>
@@ -121,7 +127,10 @@ function FindingActions({ f, editor, onShow, onOpenEvidence, story }) {
       </>
     );
   }
-  const link = findingLink(f);
+  const link = f.kind === "moment" && findingLink(f);
+  const sharedView = f.view?.place
+    ? { ...f.view, from: f.view.from ?? f.evidence?.start, to: f.view.to ?? f.evidence?.end }
+    : f.view;
   return (
     <>
       <button type="button" className="btn btn-small btn-primary" onClick={() => onShow(f)}>Show on map</button>
@@ -129,7 +138,12 @@ function FindingActions({ f, editor, onShow, onOpenEvidence, story }) {
       {f.kind === "moment" && f.source?.slug && (
         <button type="button" className="btn btn-small btn-secondary" onClick={() => onOpenEvidence(f)}>Evidence card</button>
       )}
-      {link && <CopyLinkButton link={link} />}
+      {(f.kind === "view" || f.view?.camera) && f.view ? (
+        <>
+          <button type="button" className="btn btn-small btn-secondary" onClick={() => setSharing(true)}>Share investigation</button>
+          {sharing && <InvestigationShare draft={{ ...f, view: sharedView }} onClose={() => setSharing(false)} />}
+        </>
+      ) : link && <CopyLinkButton link={link} />}
       <StoryActions f={f} {...story} />
     </>
   );
@@ -202,6 +216,11 @@ function UserStory({ story, findings, notebook, onShow, onOpenEvidence }) {
         ) : (
           <>
             <button type="button" className="btn btn-small btn-secondary" onClick={editor.start}>Edit</button>
+            {items.length > 0 && notebook.setPresentation && <button type="button" className="btn btn-small btn-primary"
+              data-present-story={story.id}
+              onClick={() => notebook.setPresentation({ id: story.id, title: story.title, notes: story.notes, items, index: 0 })}>
+              Present story
+            </button>}
             <button
               type="button"
               className="btn btn-small btn-secondary"
@@ -213,7 +232,7 @@ function UserStory({ story, findings, notebook, onShow, onOpenEvidence }) {
             <button
               type="button"
               className="btn btn-small btn-link"
-              onClick={() => window.confirm(`Delete the story “${story.title}”? Its findings stay saved.`) && notebook.removeStory(story.id)}
+              onClick={() => notebook.removeStory(story.id)}
             >
               Delete story
             </button>
@@ -242,6 +261,124 @@ function UserStory({ story, findings, notebook, onShow, onOpenEvidence }) {
   );
 }
 
+function NotebookStorage({ notebook }) {
+  const { status, trash } = notebook;
+  const input = useRef(null);
+  const [notice, setNotice] = useState("");
+  const [failure, setFailure] = useState("");
+  const [reading, setReading] = useState(false);
+  const conflict = status.problem === "conflict";
+  const corrupt = status.problem === "corrupt";
+
+  function download(original = false) {
+    setFailure("");
+    setNotice("");
+    try {
+      const file = original ? "original" : "backup";
+      const date = new Date().toISOString().slice(0, 10);
+      downloadText(`nisar-${file}-${date}.json`, original ? notebook.original : notebook.exportBackup(), "application/json");
+      setNotice("Download started. Keep the file private. It includes your notes and locations.");
+    } catch {
+      setFailure("Download failed. Check your browser’s download settings and try again.");
+    }
+  }
+
+  function readFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setFailure("");
+    setNotice("");
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { count } = notebook.importBackup(reader.result);
+        setNotice(count ? `Added ${count} ${count === 1 ? "item" : "items"}. Your existing work is unchanged.` : "Everything in this backup is already here.");
+      } catch (error) {
+        setFailure(`Import stopped. ${error.message} Your notebook is unchanged.`);
+      }
+    };
+    reader.onerror = () => setFailure("Could not read this file. Try a different backup.");
+    reader.onloadend = () => setReading(false);
+    setReading(true);
+    reader.readAsText(file);
+  }
+
+  function retry() {
+    setFailure("");
+    setNotice("");
+    if (corrupt && !window.confirm("Replace the unreadable notebook with this tab’s copy? Download the original first if you need it.")) return;
+    const result = corrupt ? notebook.recover() : notebook.retry();
+    if (result.persisted) setNotice(conflict ? "Both copies are saved in this browser." : "Notebook saved in this browser.");
+    else setFailure(result.warning);
+  }
+
+  return (
+    <section className="notebook-storage" aria-label="Notebook storage">
+      {status.warning ? (
+        <div className="notebook-warning">
+          <p role="alert">{status.warning}</p>
+          <div className="note-actions">
+            <button type="button" className="btn btn-small btn-secondary" onClick={retry}>
+              {conflict ? "Merge copies" : corrupt ? "Replace unreadable copy" : "Retry storage"}
+            </button>
+            {corrupt && (
+              <button type="button" className="btn btn-small btn-link" onClick={() => download(true)}>Download original</button>
+            )}
+            {conflict && (
+              <button type="button" className="btn btn-small btn-link" onClick={() => {
+                if (window.confirm("Discard this tab’s copy and load the browser copy? Export a backup first to keep your current work.")) {
+                  const result = notebook.reload();
+                  setFailure(result.warning ?? "");
+                  setNotice("");
+                }
+              }}>Load browser copy</button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="notebook-location"><HardDrive aria-hidden="true" size={15} />Stored in this browser only</p>
+      )}
+      <div className="note-actions">
+        <button type="button" className="btn btn-small btn-secondary" onClick={() => download()}>
+          <Download aria-hidden="true" size={14} /> Export backup
+        </button>
+        <button type="button" className="btn btn-small btn-secondary" disabled={reading} onClick={() => input.current.click()}>
+          <Upload aria-hidden="true" size={14} /> {reading ? "Reading…" : "Import backup"}
+        </button>
+        <input hidden ref={input} aria-label="Notebook backup file" type="file" accept=".json,application/json" onChange={readFile} />
+      </div>
+      <p className="muted">A backup includes notes, locations and deleted items. Import keeps both versions of changed entries.</p>
+      {notice && <p role="status">{notice}</p>}
+      {failure && failure !== status.warning && <p role="alert" className="error">{failure}</p>}
+      {!!trash.length && (
+        <div className="notebook-trash">
+          <div role="status">
+            <span>Deleted “{trash[0].title}”</span>
+            <button type="button" className="btn btn-small btn-link" onClick={() => notebook.restore(trash[0])}>Undo</button>
+          </div>
+          <details>
+            <summary>Deleted items ({trash.length})</summary>
+            <ul>
+              {trash.map((item) => (
+                <li key={(item.findingIds ? "s" : "f") + item.id}>
+                  <span>{item.title} <small className="muted">{item.findingIds ? "Story" : "Finding"} · {fmt(item.deletedAt)}</small></span>
+                  <button type="button" aria-label={`Restore ${item.title}`} className="btn btn-small btn-secondary" onClick={() => notebook.restore(item)}>
+                    <ArchiveRestore aria-hidden="true" size={14} /> Restore
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn btn-small btn-link" onClick={() => {
+              if (window.confirm("Permanently remove every deleted item? This cannot be undone.")) notebook.emptyTrash();
+            }}>Empty deleted items</button>
+          </details>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
  * My findings: what the viewer saved and wrote, and the stories they
  * build from it. Separate from the curated stories, and labeled so the
@@ -249,6 +386,7 @@ function UserStory({ story, findings, notebook, onShow, onOpenEvidence }) {
  */
 export default function NotebookPanel({ notebook, onShow, onOpenEvidence }) {
   const [newTitle, setNewTitle] = useState("");
+  const [shown, setShown] = useState(20);
   const { findings, stories } = notebook;
   const create = (ev) => {
     ev.preventDefault();
@@ -257,9 +395,7 @@ export default function NotebookPanel({ notebook, onShow, onOpenEvidence }) {
   };
   return (
     <section className="notebook" aria-label="My findings" data-tour="notebook">
-      <p className="small muted notebook-intro">
-        Saved in this browser.
-      </p>
+      <NotebookStorage notebook={notebook} />
 
       <h2 className="findings-heading">Your stories</h2>
       {stories.map((s) => (
@@ -279,7 +415,7 @@ export default function NotebookPanel({ notebook, onShow, onOpenEvidence }) {
       <h2 className="findings-heading">Saved findings</h2>
       {findings.length ? (
         <ul className="note-list">
-          {findings.map((f) => (
+          {findings.slice(0, shown).map((f) => (
             <FindingItem
               key={f.id}
               f={f}
@@ -293,9 +429,14 @@ export default function NotebookPanel({ notebook, onShow, onOpenEvidence }) {
         </ul>
       ) : (
         <p className="small muted">
-          Nothing saved yet. Open a place and press <strong>Save view</strong> above the map, or a story&apos;s{" "}
-          <strong>Save / share</strong>.
+          Nothing saved yet. Open a place and press <strong>Save view</strong> above the map, or save a story
+          from <strong>Story options</strong>.
         </p>
+      )}
+      {findings.length > shown && (
+        <button type="button" className="btn btn-small btn-link" onClick={() => setShown(shown + 20)}>
+          Show more findings ({findings.length - shown} remaining)
+        </button>
       )}
     </section>
   );

@@ -1,0 +1,56 @@
+.globe-map.overview-globe {
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse closest-side, #153353 70%, #0c1b2a 84%, #050b12 104%);
+}
+
+.overview-globe .globe-canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.overview-globe .globe-canvas:active {
+  cursor: grabbing;
+}
+
+.overview-globe canvas[data-ready] + .map-loading {
+  display: none;
+}
+
+.overview-markers button {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  cursor: pointer;
+  background: var(--marker);
+  border-radius: 50%;
+  border: 1.5px solid var(--fg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 70%);
+}
+
+.overview-markers button:is(:hover, :focus-visible) {
+  z-index: 1;
+  outline: 4px solid color-mix(in srgb, var(--marker) 50%, transparent);
+}
+
+.overview-globe .overview-detail {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 10px;
+  inset-block-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--paper);
+}
+
+/* The view, coverage and orbit switches occupy the lower left. Use a
+   second row when the sidebar or a narrow viewport limits map width. */
+@container map-canvas (max-width: 480px) {
+  .overview-globe .overview-detail {
+    inset-block-end: calc(var(--control-height) + 24px);
+  }
+}

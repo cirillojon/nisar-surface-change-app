@@ -24,7 +24,7 @@ function useChainRecord(siteId, area) {
  * (a link, a finding) stays put, as does a closed card. Used by the record's
  * body, which starts afresh for each record (see ChainBody's key).
  */
-function useMoments(chain, { selectedDate, onSelectDate, onSelectLayer, keepDate, open }) {
+function useMoments(chain, { selectedDate, onSelectDate, onSelectLayer, onSelectMoment, keepDate, open }) {
   const first = chain.moments?.[0] ?? null;
   const opensOnFirst = Boolean(first) && !keepDate && open;
   const [momentId, setMomentId] = useState(() => (opensOnFirst ? first.id : null));
@@ -44,7 +44,8 @@ function useMoments(chain, { selectedDate, onSelectDate, onSelectLayer, keepDate
     setMomentId(moment.id);
     setExplained(true);
     setPopupHidden(false);
-    if (moment.focus !== selectedDate) onSelectDate?.(moment.focus);
+    onSelectMoment?.(moment);
+    if (onSelectMoment || moment.focus !== selectedDate) onSelectDate?.(moment.focus);
     if (moment.layer) onSelectLayer?.(moment.layer);
   };
   return { momentId, explained, popupHidden, hidePopup: () => setPopupHidden(true), select };
@@ -81,9 +82,9 @@ function CatalogNotice({ onReturnToStudy }) {
 const chainKey = ({ siteId, area }) => (area ? `${area.bbox}|${area.start}|${area.end}` : `site-${siteId}`);
 
 /** The card's own state: the related series picked, and which disclosures are open. */
-function useChainUi() {
+function useChainUi(compactContext) {
   const [relatedId, setRelatedId] = useState(null);
-  const [compareOpen, setCompareOpen] = useState(true);
+  const [compareOpen, setCompareOpen] = useState(!compactContext);
   const [momentsOpen, setMomentsOpen] = useState(null);
   const [infoOpen, setInfoOpen] = useState(false);
   const bodyRef = useRef(null);
@@ -109,7 +110,7 @@ function recordView(chain, props, ui) {
     related: relatedOf({ chain, area, radar: series.radar, relatedId: ui.relatedId }),
     onSaveMoment,
     usePopup: Boolean(showMomentPopup && momentHost),
-    shared: { axis, passes, selectedDate, onSelectDate },
+    shared: { axis, passes, selectedDate, onSelectDate: props.onPreviewDate ?? onSelectDate },
   };
 }
 
@@ -200,7 +201,7 @@ function ChainBody({ chain, view, ui, props }) {
 export default function ImpactChain(rawProps) {
   const props = { siteId: null, area: null, open: true, showMomentPopup: true, ...rawProps };
   const { data: chain, error, refetch } = useChainRecord(props.siteId, props.area);
-  const ui = useChainUi();
+  const ui = useChainUi(props.compactContext);
   const heading = props.area ? "Your area over time" : "What NISAR saw";
   const loaded = chain && chain.available !== false;
   const view = loaded ? recordView(chain, props, ui) : null;
@@ -208,6 +209,7 @@ export default function ImpactChain(rawProps) {
   return (
     <EvidenceCard
       heading={heading}
+      sideHost={props.sideHost}
       passDate={props.selectedDate}
       passLabel={view && passLabel(view.passes, props.selectedDate)}
       reading={view && <ObservationReading series={view.series} value={view.pass?.value} infoOpen={ui.infoOpen} onToggleInfo={ui.toggleInfo} />}

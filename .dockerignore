@@ -4,8 +4,9 @@
 .gitattributes
 .github/
 
-# Frontend (built and hosted separately on Vercel)
+# Only the search_docs corpus is needed from the separately built frontend.
 frontend/
+!frontend/src/content/docs/**/*.mdx
 
 # Not needed at runtime
 tests/
@@ -13,6 +14,10 @@ scripts/
 pipeline/
 mcp_server/
 docs/
+!docs/DATA_AND_METHODS.md
+!docs/ARCHITECTURE.md
+!docs/DEPLOYMENT.md
+!docs/TROUBLESHOOTING.md
 notes/
 README.md
 CONTRIBUTING.md

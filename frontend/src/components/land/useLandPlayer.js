@@ -77,7 +77,10 @@ export function useLandPlayer({ site, dbRange, dates: chosen, layer: chosenLayer
   const everyHv = hvPasses === passes.length;
   // Where HV is missing on some passes, color frames would alternate with
   // gray ones and look like change: start in HH, which every pass has.
-  const layer = chosenLayer ?? (everyHv ? "color" : "hh");
+  // Old saves can request color even for an HH-only gallery. Respect the
+  // same availability rules as the layer picker when restoring a link.
+  const unavailable = (chosenLayer === "color" && !hvPasses) || (chosenLayer === "hv" && !everyHv);
+  const layer = unavailable ? "hh" : chosenLayer ?? (everyHv ? "color" : "hh");
   const changing = layer === "change";
   const mapUrl = useLayerMapper(changing ? "color" : layer, images);
   const maps = useMemo(

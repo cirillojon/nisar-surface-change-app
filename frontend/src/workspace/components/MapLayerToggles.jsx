@@ -1,5 +1,5 @@
 /**
- * Map-wide layers beside the 2D/3D switch: the global coverage heatmap and
+ * Map-wide layers in the Layers menu: the global coverage heatmap and
  * NISAR's computed path, each a pressed-or-not button that opens its panel.
  */
 export default function MapLayerToggles({ coverage, orbit, onToggle }) {
@@ -12,7 +12,7 @@ export default function MapLayerToggles({ coverage, orbit, onToggle }) {
         onClick={() => onToggle("coverage")}
         title="Heatmap of where and how often NISAR has imaged the Earth"
       >
-        Coverage
+        Regional coverage
       </button>
       <button
         type="button"

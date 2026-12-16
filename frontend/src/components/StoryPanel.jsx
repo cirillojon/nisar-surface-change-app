@@ -6,6 +6,7 @@ import { storyQuery } from "../services/queries.js";
 import { STATUS_LABEL } from "../services/landchange.js";
 import { footprintText } from "../services/chain.js";
 import { LandChangeCallout } from "./LandChangePanel.jsx";
+import "./story-reading.css";
 
 const dayFmt = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const shortDayFmt = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -158,10 +159,19 @@ function StoryEvidence({ story, selectedDate, onSelectDate, onCompareImages, act
   if (!lead?.display) return null;
 
   if (lead.readings?.length === 2) {
+    // The curated change is authoritative. Do not recompute it from rounded endpoint labels.
+    const change = /^([+−-])([\d.]+) (pts|dB)$/.exec(lead.display);
+    const matchesMap = activeChangePair?.from === lead.start && activeChangePair?.to === lead.end
+      && (!lead.layer || lead.layer === activeChangePair?.layer);
+    const year = lead.start?.slice(0, 4);
+    const sameYear = year && year === lead.end?.slice(0, 4);
     return (
       <div className="story-lead" role="group" aria-label="Featured NISAR evidence">
-        <p className="story-lead-label">{saw.label}</p>
-        <div className="story-pass-pair">
+        <p className="story-answer">{saw.label} {change
+          ? <>{change[1] === "+" ? "rose" : "fell"} <strong>{change[2]} {change[3] === "pts" ? "percentage points" : change[3]}</strong>.</>
+          : <strong>{lead.display}</strong>}</p>
+        <p className="story-lead-label">Story dates{sameYear && ` · ${year}`}</p>
+        <div className="story-pass-pair segmented">
           {lead.readings.map(({ date, display }) => (
             <button
               key={date}
@@ -169,10 +179,10 @@ function StoryEvidence({ story, selectedDate, onSelectDate, onCompareImages, act
               className="story-evidence-action story-pass"
               aria-label={`Show ${dayFmt.format(day(date))} on the map · ${display}`}
               aria-current={date === selectedDate || undefined}
-              onClick={() => onSelectDate?.(date, lead.layer)}
+              onClick={() => onSelectDate?.(date, lead.layer, lead)}
             >
-              <time dateTime={date}>{shortDayFmt.format(day(date))}</time>
-              <strong>{display}</strong>
+              <time dateTime={date}>{(sameYear ? shortDayFmt : dayFmt).format(day(date))}</time>
+              {!matchesMap && <strong>{display}</strong>}
             </button>
           ))}
         </div>
@@ -195,7 +205,7 @@ function StoryEvidence({ story, selectedDate, onSelectDate, onCompareImages, act
             className="story-evidence-action"
             aria-label={`Show ${m.title} on the chart · ${m.display}`}
             aria-current={selected || undefined}
-            onClick={() => onSelectDate?.(date, m.layer)}
+            onClick={() => onSelectDate?.(date, m.layer, m)}
           >
             <span>{isRate ? m.title : shortDayFmt.format(day(date))}</span><strong>{m.display}</strong>
           </button>
@@ -209,6 +219,8 @@ function StoryEvidence({ story, selectedDate, onSelectDate, onCompareImages, act
 function ShareMenu({ story, isSite, moment, open, onToggle, onSave, onOpenFinding }) {
   const [copied, setCopied] = useState(null);
   const query = moment != null ? `?moment=${moment}` : "";
+  const evidence = story?.saw?.moments?.[moment];
+  const dates = isSite ? span(evidence?.start, evidence?.end) : span(...(story?.saw?.suggested ?? []));
   const copy = async () => {
     const link = `${window.location.origin}/workspace?mode=stories&finding=${encodeURIComponent(story.slug)}${moment != null ? `:${moment}` : ""}`;
     try {
@@ -220,25 +232,35 @@ function ShareMenu({ story, isSite, moment, open, onToggle, onSave, onOpenFindin
     window.setTimeout(() => setCopied(null), 1800);
   };
   return (
-    <div className="story-share" data-tour="share">
+    <div className="story-share" data-tour="share" role="group" aria-label="Story actions"
+      onKeyDownCapture={(event) => {
+        if (open && event.key === "Escape") {
+          event.stopPropagation();
+          event.currentTarget.querySelector(".story-share-toggle").focus();
+          onToggle();
+        }
+      }}>
       <button
         type="button"
-        className="btn btn-small btn-secondary story-share-toggle"
+        className="btn btn-small btn-link story-share-toggle"
         disabled={!story}
         aria-expanded={open}
         aria-controls="story-share-menu"
         onClick={onToggle}
       >
-        Save / share
+        Story options
       </button>
       {story && open && (
-        <div id="story-share-menu" className="story-share-menu" role="group" aria-label="Save or share this story">
+        <div id="story-share-menu" className="story-share-menu" role="group" aria-label="Story evidence and exports">
+          <p className="small">
+            <strong>{evidence?.title ?? "Story evidence"}</strong>
+            {dates && <span className="story-record">{dates}</span>}
+          </p>
           {onSave && (
             <button type="button" className="btn btn-small btn-primary" data-tour="share-save" onClick={onSave}>
               Save to My findings…
             </button>
           )}
-          <p className="small muted">The app&apos;s evidence for {isSite && moment != null ? "the moment on the map" : "this story"}:</p>
           <div className="finding-actions-row">
             {onOpenFinding && (
               <button type="button" className="btn btn-small btn-secondary" onClick={onOpenFinding}>
@@ -254,7 +276,7 @@ function ShareMenu({ story, isSite, moment, open, onToggle, onSave, onOpenFindin
               </a>
             )}
             <button type="button" className="btn btn-small btn-secondary" onClick={copy}>
-              {copied === "ok" ? "Copied ✓" : copied === "blocked" ? "Copy blocked" : "Copy link"}
+              {copied === "ok" ? "Link copied" : copied === "blocked" ? "Copy blocked" : "Copy evidence link"}
             </button>
           </div>
         </div>
@@ -263,13 +285,18 @@ function ShareMenu({ story, isSite, moment, open, onToggle, onSave, onOpenFindin
   );
 }
 
-/** The moment Save / share works on: the one being looked at, else the story's key one. */
+/** The story's two featured images always open the same evidence and exports. */
 function shownMoment(story, selectedDate) {
   const moments = story?.saw?.moments ?? [];
   if (story?.source !== "site") return { index: null, moment: null };
+  const heroIndex = story.hero_moment ?? 0;
+  const hero = moments[heroIndex];
+  if (selectedDate && hero?.readings?.some(({ date }) => date === selectedDate)) {
+    return { index: heroIndex, moment: hero };
+  }
   const shown = moments.find((m) => m.end === selectedDate)
     ?? moments.find((m) => selectedDate && selectedDate >= m.start && selectedDate <= m.end);
-  const index = shown?.index ?? story.hero_moment ?? 0;
+  const index = shown?.index ?? heroIndex;
   return { index, moment: moments[index] ?? null };
 }
 
@@ -313,6 +340,7 @@ function StoryTitle({ heading, title, story }) {
 /** The story's lead: its featured evidence, record, question and main limit. */
 function StoryLead({ story, selectedDate, onSelectDate, onCompareImages, activeChangePair }) {
   const keyLimit = story.key_limit || story.cant_see?.[0];
+  const paired = story.saw?.moments?.[story.hero_moment ?? 0]?.readings?.length === 2;
   return (
     <>
       <StoryEvidence
@@ -322,8 +350,7 @@ function StoryLead({ story, selectedDate, onSelectDate, onCompareImages, activeC
         onCompareImages={onCompareImages}
         activeChangePair={activeChangePair}
       />
-      <StoryRecord site={story.site ?? {}} />
-      <p className="story-question">{story.question}</p>
+      {(!paired || (story.origin === "auto" && !story.hypotheses.length)) && <p className="story-question">{story.question}</p>}
       {keyLimit && <p className="story-main-limit">{keyLimit}</p>}
     </>
   );
@@ -333,11 +360,12 @@ function Hypotheses({ story, selectedDate, onSelectDate, onCompareImages }) {
   const isSite = story.source === "site";
   const moments = story.saw?.moments ?? [];
   return (
-    <section className="story-chapter" aria-labelledby="story-why-h">
-      <div className="story-chapter-head">
+    <details className="story-chapter story-why" aria-labelledby="story-why-h">
+      <summary>
         <h3 id="story-why-h">Possible explanations</h3>
         <span>Untested</span>
-      </div>
+      </summary>
+      {moments[story.hero_moment ?? 0]?.readings?.length === 2 && <p>{story.question}</p>}
       {story.hypotheses.length > 1 && <p className="small muted">Several explanations may apply.</p>}
       <ul className="hypotheses">
         {story.hypotheses.map((h) => (
@@ -346,13 +374,13 @@ function Hypotheses({ story, selectedDate, onSelectDate, onCompareImages }) {
             h={h}
             moments={moments}
             selectedDate={selectedDate}
-            onMoment={(m) => onSelectDate?.(m.focus ?? m.end, m.layer)}
+            onMoment={(m) => onSelectDate?.(m.focus ?? m.end, m.layer, m)}
             imagePair={isSite ? null : h.imagery_pair ?? story.saw?.suggested}
             onCompareImages={onCompareImages}
           />
         ))}
       </ul>
-    </section>
+    </details>
   );
 }
 
@@ -363,6 +391,7 @@ function MethodAndLimits({ story }) {
   return (
     <details className="story-chapter story-about">
       <summary><h3>Method &amp; limits</h3></summary>
+      <StoryRecord site={story.site ?? {}} />
       <p>{story.place}</p>
       <p><strong>How radar sees it.</strong> {story.channel}</p>
       {record && <p className="small muted">{record}</p>}

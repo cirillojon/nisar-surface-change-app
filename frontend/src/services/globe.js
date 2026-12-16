@@ -17,6 +17,15 @@ export const GLOBE_IMAGERY_URL = onBothHosts(IMAGERY_URL);
 // The whole Earth, from far enough out to see it round, Africa and Europe in front.
 export const GLOBE_HOME = { lon: 10, lat: 20, height: 2.2e7 };
 
+// Cesium's fov spans the long side. Keep the Earth within the short side.
+export function wholeEarthHeight(scene) {
+  const { clientWidth: w, clientHeight: h } = scene.canvas;
+  if (!w || !h) return GLOBE_HOME.height;
+  const ratio = Math.max(w, h) / Math.min(w, h);
+  return scene.globe.ellipsoid.maximumRadius *
+    (Math.hypot(1, ratio / (.86 * Math.tan(scene.camera.frustum.fov / 2))) - 1);
+}
+
 const GALLERY_COLOR = "#f59e0b";
 const SITE_COLOR = "#38bdf8";
 const FOCUS_COLOR = "#facc15";
@@ -25,19 +34,28 @@ const FOCUS_COLOR = "#facc15";
  * Every place's marker: study sites colored by change type, before & after
  * places in amber. `kind` and `ref` say what a click opens.
  */
-export function markersOf({ sites = [], places = [], colorOf = {} }) {
-  return [
+export function markersOf({ sites = [], places = [], colorOf = {}, selectedSiteId, selectedPlace, focusBbox }) {
+  const markers = [
     ...places.map((p) => ({ kind: "place", ref: p.slug, label: `${p.name} · before & after`, color: GALLERY_COLOR, size: 12, lon: p.lon, lat: p.lat })),
     ...sites.map((s) => ({
       kind: "site",
       ref: s.id,
       label: s.name,
       color: colorOf[s.change_type] ?? SITE_COLOR,
-      size: 14,
+      size: (s.markerRadius ?? 7) * 2,
       lon: s.longitude,
       lat: s.latitude,
     })),
   ];
+  // Keep the locator at regional scale. Inside the study it would cover
+  // measurements and can be mistaken for a classified pixel.
+  if (focusBbox) {
+    const [west, south, east, north] = focusBbox;
+    const width = (east - west) * Math.cos((south + north) * Math.PI / 360);
+    const selected = markers.find((item) => item.ref === (item.kind === "site" ? selectedSiteId : selectedPlace));
+    if (selected) selected.hideWithin = Math.max(width, north - south) * 111000 * 7;
+  }
+  return markers;
 }
 
 /**
@@ -85,7 +103,7 @@ export function overlayShapes({ outlines = [], lines = [], points = [], referenc
         rings(o.positions)
           .filter((ring) => ring.length > 1)
           .map((ring) => ({ coords: [...lonLat(ring), lonLat(ring)[0]], color: o.color, dashed: Boolean(o.dashed), label: o.label ?? null }))),
-      ...lines.map((l) => ({ coords: lonLat(l.positions), color: l.color, dashed: false, label: l.label ?? null })),
+      ...lines.map((l) => ({ coords: lonLat(l.positions), color: l.color, weight: l.weight, dashed: false, label: l.label ?? null })),
     ],
     points: points.map((p) => ({ lon: p.lon, lat: p.lat, color: p.color, label: p.label, size: 10 })),
   };
@@ -104,12 +122,14 @@ export const spanAtZoom = (zoom, widthPx) => (widthPx * 360) / (256 * 2 ** zoom)
  * closer than the 2D map would zoom), and widened east by the share of the
  * view the evidence card covers, so the place stays clear of it.
  */
-const MARGIN = 1.4;
-export function cameraBox([w, s, e, n], { minSpan = 0, covered = 0 } = {}) {
+// Insets are fractions of the viewport on each side. Keep at least 40%
+// of the viewport available even in a temporarily collapsed pane.
+const margin = (inset) => Math.max(1.4, 1 / Math.max(0.4, 1 - 2 * inset));
+export function cameraBox([w, s, e, n], { minSpan = 0, covered = 0, insetX = 0, insetY = 0 } = {}) {
   const cx = (w + e) / 2;
   const cy = (s + n) / 2;
-  const half = Math.max((e - w) * MARGIN, minSpan) / 2;
-  const halfLat = Math.min(Math.max((n - s) * MARGIN, minSpan * 0.6) / 2, 89);
+  const half = Math.max((e - w) * margin(insetX), minSpan) / 2;
+  const halfLat = Math.min(Math.max((n - s) * margin(insetY), minSpan * 0.6) / 2, 89);
   const share = Math.min(Math.max(covered, 0), 0.6);
   // The card covers `share` of the view: the box gets that much more room on its right.
   const east = cx + half + (2 * half * share) / (1 - share);

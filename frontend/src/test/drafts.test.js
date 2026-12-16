@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { findingLink } from "../services/notebook.js";
 import { LAYER_LABEL, fmtDay, momentDraft, nisarSource, placeDraft, viewDraft } from "../workspace/drafts.js";
 
 const changeType = {
@@ -132,7 +133,8 @@ describe("placeDraft", () => {
       story: { title: "Etna erupts" },
     });
     expect(draft.source).toEqual({ slug: "etna", moment: null, story: "Etna erupts" });
-    expect(draft.view).toMatchObject({ mode: "stories", layer: "change", layerLabel: "Change map" });
+    expect(draft.view).toMatchObject({ mode: "stories", from: "2026-07-11", to: "2026-08-16", layer: "change", layerLabel: "Change map" });
+    expect(findingLink(draft, "")).toBe("/workspace?mode=stories&place=etna&finding=etna&compare=2026-07-11%2C2026-08-16%2Cchange");
     expect(draft.evidence).toMatchObject({ start: "2026-07-11", end: "2026-08-16" });
     expect(draft.evidence.limits).toEqual(["Reported event (not a NISAR measurement): Eruption, 2026-08-01"]);
   });
@@ -165,6 +167,16 @@ describe("viewDraft", () => {
       granule: "G1",
       footprint: "Every pass imaged the whole box.",
     });
+  });
+
+  it("captures the displayed polarization rather than a different headline metric", () => {
+    const reading = { metric: "hh_db", observed_on: scene.date, value: -13 };
+    const draft = viewDraft({
+      site: { ...site, observations: [...site.observations, reading] },
+      scene, changeType, siteLayer: "hh",
+    });
+    expect(draft.evidence.label).toBe("HH backscatter");
+    expect(draft.evidence.display).toBe("−13 dB");
   });
 
   it("uses the change type's first metric when the site has no story metric", () => {

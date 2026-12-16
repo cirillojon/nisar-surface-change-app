@@ -1,0 +1,62 @@
+/* Keep explanatory prose in the sidebar and reserve the emphasis for the result. */
+.story-list .story-method {
+  margin-block: 16px 6px;
+  padding: 0;
+  background: transparent;
+  color: var(--fg-muted);
+}
+.story-list .site-items > li + li { border: 0; }
+.story-list .story-item { padding-block: 9px; }
+.story-head .story-head-row { margin-bottom: 10px; }
+.story-head-row .btn-link { min-height: 34px; padding-inline: 0; font-size: 13px; }
+.story-head .story-lead .story-answer {
+  margin-block: 2px 8px;
+  font-size: 16px;
+  line-height: 1.38;
+  font-variant-numeric: tabular-nums;
+}
+.story-panel .story-head h2, .detail.panel.land-reading > h2 {
+  margin-block: 6px 12px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.story-head .story-main-limit, .land-reading p { line-height: 1.55; }
+.story-panel .story-chapter > summary, .story-panel .story-data > summary,
+.land-reading .sources > summary, .story-list .story-method > summary {
+  padding-block: 7px;
+  cursor: pointer;
+  color: var(--fg);
+  font-size: 14px;
+}
+.story-panel .story-chapter > summary h3 { display: inline; font-size: inherit; font-weight: 500; }
+.story-why > summary span { color: var(--fg-muted); font-size: 12px; margin-inline-start: 9px; }
+.story-why[open] > summary { margin-bottom: 6px; }
+.story-panel :is(details.story-chapter, .story-data) {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 1px solid var(--border);
+}
+.story-panel .story-share-menu { padding: 12px; gap: 10px; }
+.story-panel .story-share-menu .btn { min-height: 32px; }
+.story-panel .story-share-menu p { margin: 0; }
+.land-reading .land-observation { margin-block: 12px 0; }
+.story-lead.story-image-evidence .land-observation { font-size: 14px; line-height: 1.55; }
+.land-reading .land-change-toggle, .story-image-evidence .land-change-toggle {
+  padding-inline: 0;
+  min-height: 36px;
+  margin-block: 3px 8px;
+  color: var(--accent);
+}
+.land-reading .land-event {
+  margin-block: 8px;
+  padding-block: 12px;
+  border-block: 1px solid var(--border);
+}
+.land-reading .land-event h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.land-reading .land-event p { margin-block: 4px 0; }
+@media (max-width: 760px) {
+  .story-panel summary, .story-panel .btn, .land-reading .btn, .story-view-switch .btn { min-height: 40px; }
+}

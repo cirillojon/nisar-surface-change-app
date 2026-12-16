@@ -42,6 +42,7 @@ export function selectionOf({ sel, site, siteError, data, mode, openFinding }) {
   // The pass shown: the one picked, else the date asked for (a link, a finding), else the latest.
   const sceneIndex = sel.sceneIndex ?? defaultSceneIndex(site, sel.pendingDate);
   const scene = site?.scenes?.[sceneIndex];
+  const preview = sel.previewDate && site?.scenes?.find((pass) => pass.date === sel.previewDate);
   // A study site that was just picked, from its list row, until its passes arrive.
   const pendingSite = selectedSiteId !== null && !site ? data.sites.find((s) => s.id === selectedSiteId) ?? null : null;
   const landSite = landSlug ? data.landChange?.sites.find((s) => s.slug === landSlug) ?? null : null;
@@ -63,6 +64,7 @@ export function selectionOf({ sel, site, siteError, data, mode, openFinding }) {
     siteError,
     sceneIndex,
     scene,
+    displayScene: preview || scene,
     shownDate: scene?.date ?? null,
     pendingSite,
     landSite,
@@ -103,15 +105,18 @@ export function siteImagesOf(site, scene) {
   const metrics = new Set((site.observations ?? []).map((o) => o.metric));
   return {
     siteLayers: imageLayerOptions({ hh: metrics.has("hh_db"), hv: metrics.has("hv_db") }),
-    items: [scene, ...(site.scenes ?? [])].filter((s) => s?.image_url).map((s) => ({ url: assetUrl(s.image_url) })),
+    // Keep the current pass first without enqueuing it again with the series.
+    items: [...new Set([scene, ...(site.scenes ?? [])].map((s) => s?.image_url).filter(Boolean))]
+      .map((path) => ({ url: assetUrl(path) })),
   };
 }
 
 /** The image on the map: a place's (or the tour's), else the site's pass in its layer, unless the catalog's images are shown. */
 function sceneOverlayOf({ v, land, catalogOnMap, siteLayers, mapSiteUrl, opacity }) {
   if (land.overlay) return { ...land.overlay, opacity };
-  if (catalogOnMap || !v.scene?.image_url) return null;
-  const url = assetUrl(v.scene.image_url);
+  const image = v.displayScene ?? v.scene;
+  if (catalogOnMap || !image?.image_url) return null;
+  const url = assetUrl(image.image_url);
   return { url: siteLayers ? mapSiteUrl(url) : url, bbox: v.site.bbox, opacity };
 }
 

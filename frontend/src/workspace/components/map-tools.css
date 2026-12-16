@@ -1,0 +1,227 @@
+/* Map furniture lives outside the draggable surface. Keep attribution, the
+   radar date and the background date separate at all widths. */
+.map-status {
+  container: map-status / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--paper);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.map-status button, .layers-options button, .background-choice, .ruler-actions button, .place-external {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  min-height: 30px;
+  color: var(--fg);
+  padding: 4px 7px;
+  font: inherit;
+  cursor: pointer;
+}
+.map-status button:is(:hover, :focus-visible), .layers-options button:is(:hover, :focus-visible), .background-choice:hover, .ruler-actions button:hover, .place-external:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border);
+}
+.map-status button:disabled, .ruler-actions button:disabled { opacity: .54; cursor: default; }
+.map-status button[aria-pressed=true], .layers-options button[aria-pressed=true], .ruler-actions button[aria-pressed=true], .ruler-actions .ruler-use {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--selected-control-border);
+}
+.background-choice { position: relative; text-align: left; }
+.background-choice:focus-within { outline: 2px solid var(--focus); }
+.background-choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.background-source { color: var(--fg-muted); font-size: 11px; }
+.map-geography { display: flex; gap: 14px; align-items: center; flex: 1; justify-content: center; white-space: nowrap; }
+.map-scale { text-align: center; border: 1px solid currentColor; border-top: 0; padding-bottom: 1px; font-size: 10px; }
+.map-center {
+  user-select: all;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  width: 18ch;
+}
+.map-status input.map-center[readonly] {
+  /* This is a selectable readout, exempt from the mobile typing-field minimum. */
+  font-size: inherit !important;
+}
+@container map-status (width < 760px) {
+  .map-status > button span { display: none; }
+  .map-geography { gap: 4px; flex-direction: column; font-size: 11px; }
+  .map-status button { min-width: 34px; min-height: 36px; padding: 4px; }
+}
+@container map-status (width < 460px) {
+  .map-geography { order: 2; flex: 1 0 100%; flex-direction: row; gap: 16px; font-size: 11px; }
+  .map-status .layers-menu { margin-right: auto; }
+}
+.map-status { flex-wrap: wrap; }
+
+/* The ruler never starts an analysis until a separate, explicit action. */
+.app-shell[data-measuring] .map-corner-controls, .app-shell[data-measuring] .map-layer-panels { display: none; }
+.app-shell[data-measuring] .map { cursor: crosshair; }
+.app-shell[data-measuring] .map .leaflet-interactive { pointer-events: none; }
+.app-shell[data-measuring] .map-canvas::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%);
+  pointer-events: none; border: 1px solid white; background: #222328; border-radius: 50%; z-index: 490;
+}
+.ruler-sheet {
+  display: grid;
+  pointer-events: auto;
+  padding: 9px;
+  max-width: 100%;
+  gap: 5px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.35;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--paper);
+  box-shadow: 0 4px 14px var(--map-control-shadow);
+}
+.ruler-sheet small { display: block; font-size: 12px; color: var(--fg-muted); }
+.ruler-actions { display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap; }
+.ruler-actions:empty { display: none; }
+.ruler-actions button { min-height: 32px; background: var(--bg-elevated); }
+.ruler-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@container map-canvas (height < 385px) {
+  .ruler-sheet { gap: 2px; padding: 4px; }
+  .ruler-sheet > small:first-of-type { display: none; }
+}
+
+.app-shell[data-map-focus] :is(.panel-action, .tour-button, .map-draw-tools) { display: none; }
+
+/* A local locator preview avoids replacing a selection on the first search. */
+.place-results { max-height: max(120px, calc(100cqh - 130px)); overflow-y: auto; overscroll-behavior: contain; }
+.place-preview { display: flex; align-items: center; gap: 10px; padding: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.place-preview small { display: block; color: var(--fg-muted); }
+.place-locator {
+  flex: 0 0 32%;
+  position: relative;
+  aspect-ratio: 2;
+  border-radius: 4px;
+  background: var(--bg) url("/earth/opening/albedo-1024.webp") center / cover no-repeat;
+}
+.place-locator i {
+  position: absolute; transform: translate(-50%,-50%);
+  width: 9px; height: 9px; border: 2px solid white; border-radius: 50%;
+  background: var(--action-bg); box-shadow: 0 0 2px 1px #171719;
+}
+.place-external { color: var(--accent); font-size: 12px; }
+.map-canvas .map-draw-tools:focus-within { z-index: 750; }
+@container map-canvas (width < 580px) {
+  .map-draw-buttons .draw-action span { display: none; }
+  .map-draw-tools .draw-action { min-width: 38px; padding-inline: 5px; }
+}
+/* Keep the shared evidence link in the toolbar, out of the map controls. */
+.map-actions:has(.investigation-status) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(5, auto);
+  justify-content: end;
+  row-gap: 3px;
+}
+.map-actions .investigation-status {
+  position: static;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: end;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+}
+
+/* Preserve the attribution line, including when it wraps on a small map. */
+.map-canvas {
+  --map-credit-space: 23px;
+}
+.map-canvas .map-layer-panels {
+  /* Keep pan, zoom and reset accessible beside either layer panel. */
+  --layer-start: calc(24px + var(--map-control-size));
+  inset-inline-start: var(--layer-start);
+  inset-block-end: var(--map-credit-space);
+  inline-size: min(352px, 100% - var(--layer-start) - 10px);
+  max-block-size: calc(100% - var(--map-credit-space) - 12px);
+  scroll-padding-block-start: calc(var(--control-height) + 12px);
+  border-radius: var(--card-radius);
+  box-shadow: var(--menu-shadow);
+}
+.map-canvas:has(.map-layer-panels) .ir-tools:not([data-active]) { visibility: hidden; }
+@container map-canvas (width < 370px) {
+  .map-layer-fields .layer-select { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .map-layer-row .map-layer-when { flex-basis: 100%; }
+}
+@container map-canvas (height < 244px) {
+  /* In a shallow globe, the camera controls move to the top row. */
+  .map-canvas:has(.globe-map) .map-layer-panels {
+    --layer-start: 10px;
+    max-block-size: calc(100% - var(--map-credit-space) - var(--map-control-size) - 18px);
+  }
+}
+.map-canvas .ir-tools { bottom: calc(var(--map-credit-space) + 10px); }
+@container map-canvas (width <= 680px) {
+  .map-layer-panels, .ir-tools { --map-credit-space: 38px; }
+}
+.map-frame:has(.scene-comparison[open], .map-layer-panel, .ir-tools button[aria-expanded=true])
+  .map-evidence[data-tour-active=false] { visibility: hidden; }
+@container map-canvas (width <= 620px) {
+  .map-canvas .map-evidence[data-tour-active=false] {
+    inset-block-end: 86px;
+    block-size: min(215px, max(88px, calc(100% - 201px)));
+  }
+  .map-canvas .map-evidence[data-tour-active=false]:has(.chain-reopen) {
+    inset-block-end: calc(48px + var(--control-height));
+    block-size: 40px;
+  }
+  .map-evidence .chain-reopen { font-size: 12px; min-height: 40px; }
+  .map-frame .map-canvas:has(.map-evidence:not([hidden]) .chain[data-open=true]) .ir-tools:not([data-active]) {
+    inset-block: 62px auto;
+    max-height: calc(100% - 108px);
+  }
+}
+@container map-canvas (width < 450px) or (height <= 370px) {
+  .map-canvas .ir-tools[data-active] { bottom: 42px; }
+  .map-canvas .ir-tools .ir-key-preview { display: none; }
+}
+/* In landscape the reset button can reach all the way to the credit
+   line. Reserve its column even when the evidence lives in the sidebar. */
+@container map-canvas (height < 266px) {
+  .map-canvas .ir-tools:not([data-active]) {
+    left: calc(22px + var(--map-control-size));
+    max-width: calc(100% - 32px - var(--map-control-size));
+    max-height: max(54px, calc(100% - var(--map-credit-space) - 68px));
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .map-canvas .ir-tools:not([data-active]) { min-height: 52px; }
+  .map-canvas .ir-tools button, .map-canvas .map-evidence .chain-reopen { min-height: 44px; min-width: 44px; }
+}
+.leaflet-container.map:focus-visible { outline-offset: -3px; }
+.leaflet-sites-pane path[role="button"]:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}

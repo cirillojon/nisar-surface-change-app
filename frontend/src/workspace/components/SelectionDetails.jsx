@@ -37,6 +37,8 @@ export default function SelectionDetails({
   onLandLayerChange,
   // A drawn line.
   profileLine,
+  profileView,
+  onProfileViewChange,
   // A study site.
   site,
   selectedDate,
@@ -83,7 +85,8 @@ export default function SelectionDetails({
       />
     );
   } else if (profileLine) {
-    details = <ProfilePanel key={JSON.stringify(profileLine)} line={profileLine} onBack={onBack} />;
+    details = <ProfilePanel key={JSON.stringify(profileLine)} line={profileLine} onBack={onBack}
+      view={profileView} onViewChange={onProfileViewChange} />;
   } else if (site) {
     details = (
       <SiteDetail

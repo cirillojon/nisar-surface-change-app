@@ -11,6 +11,7 @@ python-dotenv==1.1.1
 
 # NASA CMR search (NISAR granule discovery)
 requests==2.32.5
+tzdata>=2025.2; sys_platform == "win32"
 
 # Logging
 python-json-logger==2.0.7

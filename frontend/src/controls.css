@@ -1,0 +1,297 @@
+/* Shared fields. Keep layout (width, parent grid, margins) with each form. */
+:root {
+  --menu-shadow: 0 8px 24px var(--map-widget-shadow), 0 2px 6px var(--map-control-shadow);
+  --field-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23b8bac4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Date entry and the two timeline/map labels wrap real form controls. */
+#root :where(select:not(.pass-jump select, .background-choice select), .date-entry, .background-choice,
+  .save-field :is(input:not([type=checkbox]), textarea), .note-title-input, .investigation-link,
+  .pf-tryit-field :is(input, textarea), .note-item textarea, .user-story textarea, .notebook-new input) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding: 6px var(--control-inset);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background-color: var(--bg-elevated);
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+#root select { appearance: none; }
+#root select:not(.pass-jump select, .background-choice select) {
+  padding-inline-end: 30px;
+  background-image: var(--field-arrow);
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#root select, #root .background-choice { cursor: pointer; }
+#root .map-layer-fields .layer-select select { white-space: normal; overflow-wrap: anywhere; }
+#root select:disabled { cursor: default; opacity: .6; }
+#root select option { background: var(--paper); color: var(--fg); }
+#root select option:disabled { color: var(--fg-muted); }
+
+@media (hover: hover) {
+  #root :is(select:enabled, .date-entry, .background-choice, .note-title-input, .save-field textarea):hover {
+    border-color: var(--fg-muted);
+  }
+}
+#root :is(.date-entry, .background-choice):focus-within, #root select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Use the browser's top layer, keyboard navigation and option semantics.
+   Other engines retain their system picker and the same closed field. */
+@supports (appearance: base-select) {
+  #root select, #root select::picker(select) { appearance: base-select; }
+  #root select:not(.pass-jump select, .background-choice select) {
+    display: flex;
+    align-items: center;
+  }
+  #root select::picker-icon { display: none; }
+  #root select:open { border-color: var(--focus); }
+  #root select::picker(select) {
+    box-sizing: border-box;
+    margin-block: 4px;
+    padding: 4px;
+    width: max-content;
+    min-width: min(anchor-size(width), 100vw - 20px);
+    max-width: min(23rem, 100vw - 20px);
+    max-height: min(23rem, 48dvh);
+    border: 1px solid var(--control-border);
+    border-radius: var(--card-radius);
+    background: var(--paper);
+    color: var(--fg);
+    box-shadow: var(--menu-shadow);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  #root select option {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 7px var(--control-inset);
+    min-height: var(--control-height);
+    font: 400 14px/1.35 var(--control-font);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  #root select option::checkmark { display: none; }
+  #root select option:disabled { cursor: default; opacity: .8; }
+  #root select option:enabled:hover { background: var(--bg-elevated); }
+  #root select option:checked { background: var(--accent-soft); color: var(--accent); }
+  #root select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    #root select::picker(select), #root .calendar:popover-open {
+      animation: field-open 140ms var(--ease-out);
+    }
+  }
+}
+
+@keyframes field-open {
+  from { opacity: 0; transform: translateY(2px) scale(.985); }
+}
+
+@container filter-fields (width < 266px) {
+  .story-filters .date-field { grid-column: 1 / -1; }
+}
+.date-field {
+  min-width: 0;
+  flex: 1 1 142px;
+  display: grid;
+  gap: 4px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+#root .date-entry {
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#root .date-entry input {
+  margin: 0;
+  padding: 0 0 0 var(--control-inset);
+  min-width: 0;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.date-entry:has(> button) input::-webkit-calendar-picker-indicator { display: none; }
+.date-entry input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+.date-entry input::-webkit-datetime-edit { padding: 0; }
+
+#root :is(.date-entry > button, .calendar button) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  min-height: calc(var(--control-height) - 2px);
+  border: 0;
+  border-radius: 7px;
+  color: var(--fg);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+#root .date-entry > button { width: 30px; color: var(--fg-muted); }
+#root .calendar {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  width: min(288px, 100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--control-border);
+  border-radius: var(--card-radius);
+  background: var(--paper);
+  color: var(--fg);
+  box-shadow: var(--menu-shadow);
+  font: 400 14px/1.4 var(--control-font);
+  font-variant-numeric: tabular-nums;
+}
+.calendar-nav, .calendar-actions { display: flex; align-items: center; justify-content: space-between; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar-days span { text-align: center; color: var(--fg-muted); font-size: 12px; padding-block: 6px; }
+.calendar-actions { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+#root .calendar-nav button { width: var(--control-height); }
+#root .calendar-actions button { padding-inline: 10px; color: var(--accent); }
+#root .calendar button:disabled { opacity: .4; cursor: default; }
+#root .calendar button[aria-current] { box-shadow: inset 0 0 0 1px var(--accent); }
+#root .calendar button[aria-pressed=true] { color: var(--bg); background: var(--accent); }
+#root .date-entry button:enabled:hover, #root .date-entry button[aria-expanded=true] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#root .date-entry button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (max-width: 760px), (pointer: coarse) {
+  #root .date-entry > button { width: 42px; }
+  .date-field { flex-basis: 160px; }
+  @container filter-fields (width < 330px) {
+    .story-filters .date-field { grid-column: 1 / -1; }
+  }
+  #root .calendar { width: min(326px, 100vw - 16px); }
+}
+@media (forced-colors: active) {
+  #root select:not(.pass-jump select, .background-choice select) { appearance: auto; background-image: none; }
+  #root .calendar button[aria-pressed=true] { outline: 2px solid Highlight; }
+}
+
+/* A single track and selected state for mutually exclusive views. */
+.segmented { display: inline-flex; }
+#root .segmented {
+  --segment-height: 30px;
+  --segment-pad: 10px;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+#root .segmented:empty { display: none; }
+#root .segmented.rs-presets { flex-wrap: nowrap; }
+#root .segmented.rs-presets button { flex: 1 1 auto; }
+#root .segmented > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  margin: 0;
+  min-width: 0;
+  min-height: var(--segment-height);
+  padding: 4px var(--segment-pad);
+  font: 500 13px/1.25 var(--control-font);
+  text-decoration: none;
+  color: var(--fg-muted);
+  background: transparent;
+  border-radius: 7px;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+#root .segmented > button:disabled { cursor: default; opacity: .55; }
+@media (hover: hover) {
+  #root .segmented > button:enabled:hover {
+    background: var(--bg-elevated);
+    color: var(--fg);
+  }
+}
+#root .segmented > button:is([aria-pressed=true], [aria-selected=true], [aria-current=true]) {
+  background: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent), 0 1px 3px var(--map-widget-shadow);
+}
+#root .segmented > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+#root .story-pass-pair > button { min-block-size: var(--segment-height); flex: 1 1 0; }
+#root .story-pass-pair > button > :first-child { color: inherit; }
+#root .story-pass-pair:has(strong) > button {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 1px;
+  min-height: 44px;
+}
+#root .story-pass-pair { justify-self: start; min-width: min(100%, 168px); flex-wrap: nowrap; }
+#root .layer-toggle { flex-wrap: nowrap; }
+#root .segmented:is(.lane-options, .layer-toggle, .map-view-toggle, .pf-lang-tabs, .rs-presets) { --segment-pad: 7px; }
+#root .map-status .map-view-toggle { flex-wrap: nowrap; flex-shrink: 0; }
+#root .map-status .map-view-toggle button { min-width: 34px; }
+#root .ir-actions .ir-modes { display: contents; }
+#root .ir-actions .segmented { --segment-pad: 7px; flex-wrap: nowrap; }
+#root .ir-tools[data-inspecting] .segmented { --segment-pad: 5px; }
+#root .ir-tools[data-inspecting] .segmented button { font-size: 12px; gap: 2px; }
+#root .rs-dialog nav.segmented { max-width: calc(100% - 36px); }
+@media (max-width: 550px) {
+  #root .rs-dialog nav.segmented {
+    width: auto;
+    max-width: none;
+    --segment-pad: 5px;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #root .segmented { --segment-height: 44px; }
+  #root .map-layer-panel .btn { min-height: 42px; min-width: 42px; }
+  #root .map-status .map-view-toggle button { min-width: 44px; }
+  #root .ir-actions .segmented { --segment-pad: 6px; }
+  #root .segmented.rs-presets button { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  #root .ir-actions .segmented button { font-size: 12px; }
+  #root .ir-actions .segmented { --segment-pad: 5px; }
+}
+@media (forced-colors: active) {
+  #root .segmented > button:is([aria-pressed=true], [aria-selected=true], [aria-current=true]) { border: 1px solid Highlight; }
+}
+
+/* Set the family after component font shorthands. The control keeps its
+   size and weight, and multiline labels keep their own line height. */
+#root :is(button, select, input, .btn, .pf-btn, .pf-tab, .background-choice, .mk-layer > span):not(.leaflet-control-zoom-in, .leaflet-control-zoom-out) {
+  font-family: var(--control-font);
+}

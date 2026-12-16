@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAssistant } from "./assistant/assistantStore.jsx";
@@ -128,7 +128,8 @@ function PaletteDialog({ onClose: close, children }) {
   const dialogRef = useRef(null);
   // Stable, so a new onClose from the page doesn't close and reopen the dialog.
   const onClose = useStableCallback(close);
-  useEffect(() => {
+  // Close while the dialog is still attached so the browser restores focus.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     const viewport = window.visualViewport;
     const sizeToViewport = () => {

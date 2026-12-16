@@ -37,7 +37,7 @@ function RelatedLane({ driver, axis, passes, selectedDate, onSelectDate, windowD
 /** Buttons to pick one related series, or none. */
 function LaneOptions({ lanes, related, onPick }) {
   return (
-    <div className="lane-options" role="group" aria-label="Related data">
+    <div className="lane-options segmented" role="group" aria-label="Related data">
       {lanes.map((lane) => (
         <button key={lane.id} type="button" className="lane-option" aria-pressed={lane === related} onClick={() => onPick(lane.id)}>
           {lane.label}
@@ -63,7 +63,7 @@ export function CompareSection({ chain, hasRadar, related, moment, open, onToggl
   if (!lanes.length && !context && !driverError) return null;
   return (
     <details className="chain-disclosure" open={open} onToggle={(event) => onToggle(event.currentTarget.open)}>
-      <summary>Compare</summary>
+      <summary>{lanes.length ? lanes.map((lane) => lane.label).join(" & ") : "Related observations"}</summary>
       <section className="chain-related" aria-label="Related data" data-tour="compare">
         <LaneOptions lanes={lanes} related={shown} onPick={onPickRelated} />
         {context && (

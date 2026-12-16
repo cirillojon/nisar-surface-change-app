@@ -210,7 +210,7 @@ describe("StoryPanel", () => {
 
     const title = screen.getByRole("heading", { name: story.title });
     const back = screen.getByRole("button", { name: "← All stories" });
-    const share = screen.getByRole("button", { name: "Save / share" });
+    const share = screen.getByRole("button", { name: "Story options" });
     expect(share).toBeDisabled();
     expect(screen.getByText("Loading the story…")).toBeVisible();
     expect(screen.queryByText(story.question)).toBeNull();
@@ -221,7 +221,7 @@ describe("StoryPanel", () => {
 
     expect(screen.getByRole("heading", { name: story.title })).toBe(title);
     expect(screen.getByRole("button", { name: "← All stories" })).toBe(back);
-    expect(screen.getByRole("button", { name: "Save / share" })).toBe(share);
+    expect(screen.getByRole("button", { name: "Story options" })).toBe(share);
     expect(share).toBeEnabled();
     expect(screen.getByRole("group", { name: "Featured NISAR evidence" })).toBeVisible();
     expect(screen.getByText(story.question)).toBeVisible();
@@ -244,6 +244,8 @@ describe("StoryPanel", () => {
     }
     expect(screen.getByText("Untested", { exact: true })).toBeVisible();
 
+    expect(screen.getByText(hypothesis.consistent_with)).not.toBeVisible();
+    fireEvent.click(screen.getByText("Possible explanations").closest("summary"));
     const card = screen.getByRole("heading", { level: 4, name: /Rain in Angola/ }).closest("li");
     expect(within(card).getByText(hypothesis.consistent_with)).toBeVisible();
     expect(within(card).getByText("Caveat").closest("p")).toHaveTextContent("The box covers only part of the delta.");
@@ -255,7 +257,7 @@ describe("StoryPanel", () => {
     const more = within(card).getByRole("button", { name: hypothesis.driver });
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(within(card).getByRole("button", { name: "Show Early July on the map · 11.0%" }));
-    expect(onSelectDate).toHaveBeenCalledWith("2026-07-08", undefined);
+    expect(onSelectDate).toHaveBeenCalledWith("2026-07-08", undefined, story.saw.moments[0]);
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
@@ -268,8 +270,11 @@ describe("StoryPanel", () => {
     expect(screen.queryByText(/See how far the flood spread/)).not.toBeInTheDocument();
 
     // Save / share: the viewer's notebook, the evidence card, a brief, the data.
-    fireEvent.click(screen.getByRole("button", { name: "Save / share" }));
-    const menu = screen.getByRole("group", { name: "Save or share this story" });
+    fireEvent.click(screen.getByRole("button", { name: "Story options" }));
+    const menu = screen.getByRole("group", { name: "Story evidence and exports" });
+    expect(within(menu).getByRole("button", { name: "Copy evidence link" })).toBeVisible();
+    expect(menu).toHaveTextContent("Early July");
+    expect(menu).toHaveTextContent("Jul 8, 2026");
     expect(within(menu).getByRole("link", { name: "Printable brief" })).toHaveAttribute("href", "/brief/okavango-flood-pulse?moment=0");
     expect(within(menu).getByRole("link", { name: "CSV" })).toHaveAttribute(
       "href", "http://api.test/api/stories/okavango-flood-pulse/series.csv",
@@ -327,13 +332,14 @@ describe("StoryPanel", () => {
     fireEvent.click(within(evidence).getByRole("button", { name: "Show the change map" }));
     expect(onCompareImages).toHaveBeenCalledWith("2026-06-18", "2026-10-28", "change");
     rerender(panel({ from: "2026-06-18", to: "2026-10-28" }));
-    fireEvent.click(within(evidence).getByRole("button", { name: "Show the images" }));
+    fireEvent.click(within(evidence).getByRole("button", { name: "View radar images" }));
     expect(onCompareImages).toHaveBeenLastCalledWith("2026-06-18", "2026-10-28", null);
     const notes = screen.getByText("dates and change map");
     expect(notes).not.toBeVisible();
     fireEvent.click(screen.getByText("Image notes & sources"));
     expect(notes).toBeVisible();
     expect(screen.getByText("Likely: verify")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Possible explanations").closest("summary"));
     const more = screen.getByRole("button", { name: hypothesis.driver });
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("Wind can brighten open water.")).toBeVisible();
@@ -342,7 +348,7 @@ describe("StoryPanel", () => {
     expect(more).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(more);
     expect(screen.getByText(hypothesis.alternative)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Save / share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Story options" }));
     expect(screen.queryByRole("link", { name: "CSV" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Evidence card" }));
     expect(onOpenFinding).toHaveBeenCalledWith(expect.objectContaining({ slug: "jakobshavn", moment: null }));
@@ -361,7 +367,13 @@ describe("StoryPanel", () => {
     expect(early).toHaveAttribute("aria-current", "true");
     fireEvent.click(screen.getByRole("button", { name: /Show Oct 24.*1\.7%/ }));
     fireEvent.click(early);
-    expect(onSelectDate.mock.calls).toEqual([["2026-10-24", "water"], ["2026-07-08", "water"]]);
+    expect(onSelectDate.mock.calls).toEqual([["2026-10-24", "water", moments[1]], ["2026-07-08", "water", moments[1]]]);
+    expect(screen.getByRole("group", { name: "Featured NISAR evidence" })).toHaveTextContent("Open water fell 9.3 percentage points.");
+    expect(screen.getByText(story.cant_see[0], { selector: ".story-main-limit" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Story options" }));
+    expect(screen.getByRole("link", { name: "Printable brief" })).toHaveAttribute("href", "/brief/okavango-flood-pulse?moment=1");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Copy evidence link" }), { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Story options" })).toHaveFocus();
   });
 
   it("shows an error when the story can't load", async () => {
@@ -408,6 +420,7 @@ describe("FindingCard", () => {
     });
     render(<FindingCard slug="sylhet-haor-floods" moment={2} />);
     const table = await screen.findByRole("table");
+    expect(screen.getByRole("region", { name: "Evidence by pass" })).toHaveAttribute("tabindex", "0");
     const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers).toEqual(["Pass", "%, shared area", "%, pixels it imaged", "Mode", "Quality", "Box imaged"]);
     expect(within(table).getAllByRole("row")[1]).toHaveTextContent("37.736.34005_DHDH");
@@ -513,6 +526,20 @@ describe("My findings (the notebook)", () => {
 });
 
 describe("CoverageCheck", () => {
+  it("counts unframed passes and can retry a partially available catalog", async () => {
+    const gcov = { product: "GCOV", pass_dates: 2, median_revisit_days: 12, frames: [] };
+    const period = { start: "2026-10-01", end: "2026-11-01" };
+    fetchCoverageCheck
+      .mockResolvedValueOnce({ ...period, status: "partial", products: [gcov, { product: "GUNW", error: "Catalog timeout" }] })
+      .mockResolvedValueOnce({ ...period, status: "complete", products: [gcov, { product: "GUNW", pass_dates: 1 }] });
+    render(<CoverageCheck bbox={[22.5, -19.7, 23.2, -19.1]} />);
+    expect((await screen.findByText("GCOV")).closest("li")).toHaveTextContent("2 passes, every 12 d");
+    expect(screen.getByText(/when the frame is unknown/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry coverage check" }));
+    expect(await screen.findByText("1 pass")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry coverage check" })).toBeNull();
+  });
+
   it("summarizes passes per product on the best frame", async () => {
     fetchCoverageCheck.mockResolvedValue({
       summary: "NISAR has GCOV passes here.",
@@ -526,7 +553,7 @@ describe("CoverageCheck", () => {
     });
     render(<CoverageCheck bbox={[22.5, -19.7, 23.2, -19.1]} />);
     const gcov = (await screen.findByText("GCOV")).closest("li");
-    expect(fetchCoverageCheck).toHaveBeenCalledWith("22.5,-19.7,23.2,-19.1");
+    expect(fetchCoverageCheck).toHaveBeenCalledWith("22.5,-19.7,23.2,-19.1", expect.any(AbortSignal));
     expect(gcov).toHaveTextContent("11 passes, every 12 d");
     expect(gcov).toHaveTextContent("Enough passes to chart a seasonal series.");
     expect(screen.getByText("GOFF").closest("li")).toHaveTextContent("none");
