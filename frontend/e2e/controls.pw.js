@@ -109,6 +109,14 @@ test("the date calendar respects the catalog bounds without submitting the form"
 test.describe("short touch screen", () => {
   test.use({ viewport: { width: 320, height: 650 }, hasTouch: true });
   test("coverage and orbit controls clear the zoom buttons", async ({ page }) => {
+    // Recorded from /api/nisar/orbit. The layout check should work during
+    // CelesTrak outages too. The backend suite exercises propagation and caching.
+    await page.clock.setFixedTime(new Date("2026-12-16T03:46:00Z"));
+    await page.route(/\/api\/nisar\/orbit\?/, (route) => route.fulfill({ json: {
+      start: "2026-12-16T03:45:00Z", step_s: 60, period_min: 99.83,
+      elements: { source: "CelesTrak", epoch: "2026-12-15T13:15:19Z", stale: false },
+      points: [[0, -173.888, -72.6364, 777.8], [60, 178.8137, -75.6567, 778.5], [120, 168.106, -78.3645, 778.9]],
+    } }));
     await page.goto(story);
     await openPanel(page);
     const zoom = page.locator(".leaflet-top.leaflet-left");
@@ -121,6 +129,7 @@ test.describe("short touch screen", () => {
       const panel = page.locator(".map-layer-panels");
       const controls = await zoom.boundingBox();
       expect((await panel.boundingBox()).x).toBeGreaterThanOrEqual(controls.x + controls.width);
+      if (name === "Orbit") await expect(panel.locator(".map-layer-readout")).toContainText("779 km");
       await panel.getByRole("combobox", { name: field }).tap();
       await page.keyboard.press("Escape");
       await button(page, close).tap();

@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.pw.js",
-  snapshotPathTemplate: "{testDir}/visual/{arg}{ext}",
+  snapshotPathTemplate: "{testDir}/visual/{platform}/{arg}{ext}",
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 12_000 },
