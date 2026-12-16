@@ -1,6 +1,6 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit.",
- "generated_at": "2026-12-15T06:05:55+00:00",
+ "generated_at": "2026-12-16T06:04:26+00:00",
  "sites": [
   {
    "slug": "auto-fournaise",
@@ -4042,6 +4042,21 @@
       "water_pct": 4.9,
       "hv_db": -20.91
      }
+    },
+    {
+     "date": "2026-12-14",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "4005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_038_042_D_067_4005_DHDH_A_20261214T025459_20261214T025534_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-12-14.webp",
+     "hh": "auto/auto-wildfire-prescribed-fire-ruby-springs-rx-harney/2026-12-14.hh.png",
+     "stats": {
+      "hh_db": -12.86,
+      "water_pct": 9.2,
+      "hv_db": -21.52
+     }
     }
    ]
   },
@@ -4269,6 +4284,21 @@
       "hh_db": -11.33,
       "water_pct": 2.5,
       "hv_db": -16.69
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_038_046_D_097_2005_DHDH_A_20261214T095118_20261214T095153_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-12-14.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034210-2026-12/2026-12-14.hh.png",
+     "stats": {
+      "hh_db": -9.8,
+      "water_pct": 0.9,
+      "hv_db": -15.7
      }
     }
    ]
@@ -5205,6 +5235,21 @@
       "water_pct": 0.1,
       "hv_db": -16.47
      }
+    },
+    {
+     "date": "2026-12-11",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_038_002_D_097_2005_DHDH_A_20261211T083624_20261211T083658_P05036_F_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034261-2026-12/2026-12-11.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034261-2026-12/2026-12-11.hh.png",
+     "stats": {
+      "hh_db": -9.87,
+      "water_pct": 0.1,
+      "hv_db": -16.33
+     }
     }
    ]
   },
@@ -5303,6 +5348,21 @@
       "hh_db": -9.83,
       "water_pct": 0.2,
       "hv_db": -16.78
+     }
+    },
+    {
+     "date": "2026-12-11",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_038_002_D_097_2005_DHDH_A_20261211T083624_20261211T083658_P05036_F_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-australia-1034262-2026-12/2026-12-11.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-australia-1034262-2026-12/2026-12-11.hh.png",
+     "stats": {
+      "hh_db": -10.28,
+      "water_pct": 0.3,
+      "hv_db": -16.77
      }
     }
    ]
@@ -5643,6 +5703,21 @@
      "hh": "auto/auto-wildfire-wildfire-in-ghana-1034239-2026-12/2026-12-02.hh.png",
      "stats": {
       "hh_db": -8.54,
+      "water_pct": 0.0,
+      "hv_db": -14.25
+     }
+    },
+    {
+     "date": "2026-12-14",
+     "quality": "validated",
+     "polarizations": "HH+HV",
+     "valid_pct": 100.0,
+     "mode": "2005_DHDH",
+     "granule": "NISAR_L2_PR_GCOV_038_044_A_006_2005_DHDH_A_20261214T054000_20261214T054034_P05036_N_F_J_001",
+     "image": "auto/auto-wildfire-wildfire-in-ghana-1034239-2026-12/2026-12-14.webp",
+     "hh": "auto/auto-wildfire-wildfire-in-ghana-1034239-2026-12/2026-12-14.hh.png",
+     "stats": {
+      "hh_db": -8.74,
       "water_pct": 0.0,
       "hv_db": -14.25
      }
