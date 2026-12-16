@@ -62,7 +62,8 @@ jobs:
 
   frontend:
     name: Frontend and production integration
-    runs-on: ubuntu-latest
+    # Playwright 1.59 has Chromium dependencies for 24.04, but not 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
       run:
