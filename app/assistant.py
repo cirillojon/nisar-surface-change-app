@@ -108,32 +108,7 @@ def _tool_defs() -> list[dict]:
     ]
 
 
-_JSON_TYPES = {
-    "string": str, "number": (int, float), "integer": int,
-    "array": list, "object": dict, "boolean": bool,
-}
-
-
-def _validate(schema: dict, args: Any) -> str | None:
-    """A problem with ``args`` against a tool's (flat) JSON Schema, or None."""
-    if not isinstance(args, dict):
-        return "arguments must be an object"
-    props = schema.get("properties", {})
-    for key in schema.get("required", []):
-        if key not in args:
-            return f"missing required argument {key!r}"
-    for key, value in args.items():
-        spec = props.get(key)
-        if spec is None:
-            return f"unknown argument {key!r}"
-        expected = _JSON_TYPES.get(spec.get("type"))
-        if expected and not isinstance(value, expected) or (
-            spec.get("type") in ("number", "integer") and isinstance(value, bool)
-        ):
-            return f"{key!r} must be a {spec.get('type')}"
-        if "enum" in spec and value not in spec["enum"]:
-            return f"{key!r} must be one of {spec['enum']}"
-    return None
+_validate = tool_registry.argument_problem
 
 
 def _clean_history(messages: Any) -> list[dict]:
@@ -163,6 +138,8 @@ def _context_block(context: Any) -> str:
 
 def _summarize(name: str, result: Any) -> str:
     if isinstance(result, dict):
+        if name == "coverage_check":
+            return result["summary"]
         for key in ("sites", "granules", "results", "instruments", "change_types", "products", "drivers"):
             if isinstance(result.get(key), list):
                 return f"{len(result[key])} {key.replace('_', ' ')}"

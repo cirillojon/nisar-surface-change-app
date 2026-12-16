@@ -1,5 +1,6 @@
 """Open water compared over the footprint every pass imaged (scripts/shared_footprint.py)."""
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -96,12 +97,18 @@ def test_the_loader_refuses_open_water_without_enough_shared_coverage(tmp_path):
         loader.read_nisar_observations(path, ["x"], tmp_path)
 
 
-def test_committed_open_water_matches_the_shared_footprint_pipeline():
+def test_committed_open_water_matches_the_shared_footprint_pipeline(tmp_path):
     """The committed values are what scripts/shared_footprint.py computes from
     the committed images, and every water site states how they were computed."""
     committed = json.loads((DATA / "nisar_observations.json").read_text(encoding="utf-8"))["sites"]
     entry = json.loads(json.dumps(committed["sylhet-haor-floods"]))
-    fp = sf.apply_from_images(entry, "sylhet-haor-floods", DATA / "scenes")
+    slug = "sylhet-haor-floods"
+    originals = DATA / "scenes" / slug
+    shutil.copytree(originals, tmp_path / slug, ignore=shutil.ignore_patterns(sf.FOOTPRINT_NAME))
+    fp = sf.apply_from_images(entry, slug, tmp_path)
+    # Encoders may produce different bytes for the same overlay.
+    with Image.open(tmp_path / fp["image"]) as generated, Image.open(originals / sf.FOOTPRINT_NAME) as expected:
+        np.testing.assert_array_equal(np.asarray(generated.convert("RGBA")), np.asarray(expected.convert("RGBA")))
     assert fp == committed["sylhet-haor-floods"]["footprint"]
     assert [s["values"] for s in entry["scenes"]] == [s["values"] for s in committed["sylhet-haor-floods"]["scenes"]]
     for slug, site in committed.items():

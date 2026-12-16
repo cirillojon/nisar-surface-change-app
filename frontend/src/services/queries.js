@@ -40,11 +40,11 @@ export const sitesQuery = () => queryOptions({ queryKey: ["sites"], queryFn: fet
 
 /** One study site with its passes and observations (`id` null: none). */
 export const siteQuery = (id) =>
-  queryOptions({ queryKey: ["site", id], queryFn: () => fetchSite(id), enabled: id != null });
+  queryOptions({ queryKey: ["site", id], queryFn: ({ signal }) => fetchSite(id, signal), enabled: id != null });
 
 /** A site's NISAR record: its series, moments and related series. */
 export const siteChainQuery = (id) =>
-  queryOptions({ queryKey: ["site-chain", id], queryFn: () => fetchSiteChain(id), enabled: id != null });
+  queryOptions({ queryKey: ["site-chain", id], queryFn: ({ signal }) => fetchSiteChain(id, signal), enabled: id != null });
 
 /**
  * A drawn area's record: its dates and the related series (daily rain at
@@ -53,7 +53,7 @@ export const siteChainQuery = (id) =>
 export const areaChainQuery = (bbox, start, end) =>
   queryOptions({
     queryKey: ["area-chain", bbox, start, end],
-    queryFn: () => loadAreaChain(bbox, start, end),
+    queryFn: ({ signal }) => loadAreaChain(bbox, start, end, signal),
     enabled: Boolean(bbox && start && end),
   });
 
@@ -82,36 +82,46 @@ export const findingQuery = (slug, moment = null) =>
 
 /** Which NISAR products cover a box, how often, on which frames (`bbox` as a comma string). */
 export const coverageCheckQuery = (bbox) =>
-  queryOptions({ queryKey: ["coverage-check", bbox], queryFn: () => fetchCoverageCheck(bbox), enabled: Boolean(bbox) });
+  queryOptions({ queryKey: ["coverage-check", bbox], queryFn: ({ signal }) => fetchCoverageCheck(bbox, signal), enabled: Boolean(bbox) });
 
 /** How many granules of each product cover a box between two dates. */
 export const coverageQuery = ({ bbox, start, end }) =>
   queryOptions({
     queryKey: ["coverage", bbox.join(","), start, end],
-    queryFn: () => fetchCoverage({ bbox, start, end }),
+    queryFn: ({ signal }) => fetchCoverage({ bbox, start, end }, signal),
   });
 
 /** NISAR granules of a product over a box between two dates (NASA CMR, via the backend). */
 export const granulesQuery = ({ bbox, product = "GCOV", start, end, limit = 20 }) =>
   queryOptions({
     queryKey: ["granules", product, bbox.join(","), start, end, limit],
-    queryFn: () => searchGranules({ bbox, product, start, end, limit }),
+    queryFn: ({ signal }) => searchGranules({ bbox, product, start, end, limit }, signal),
   });
 
 /** Map bounds of a granule's browse image (from its KML). */
 export const browseBoundsQuery = (kmlUrl) =>
-  queryOptions({ queryKey: ["browse-bounds", kmlUrl], queryFn: () => fetchBrowseBounds(kmlUrl) });
+  queryOptions({ queryKey: ["browse-bounds", kmlUrl], queryFn: ({ signal }) => fetchBrowseBounds(kmlUrl, signal) });
 
 /** One SME2 granule rendered over a box. */
 export const sme2SceneQuery = ({ granule, bbox }) =>
   queryOptions({
     queryKey: ["sme2-scene", granule, bbox.join(",")],
-    queryFn: () => fetchSme2Scene({ granule, bbox }),
+    queryFn: ({ signal }) => fetchSme2Scene({ granule, bbox }, signal),
   });
 
 /** The height-profile job for a line: started (or found) on the backend. */
 export const profileJobQuery = (line) =>
-  queryOptions({ queryKey: ["profile-job", JSON.stringify(line)], queryFn: () => startProfile(line), enabled: Boolean(line) });
+  queryOptions({
+    queryKey: ["profile-job", JSON.stringify(line)],
+    queryFn: async () => {
+      if (navigator.onLine !== false) return startProfile(line);
+      const { savedViews } = await import("../workspace/research/offline.js");
+      const saved = (await savedViews()).find((item) => item.profile && JSON.stringify(item.view.line) === JSON.stringify(line));
+      if (!saved) throw new Error("Reconnect to process this line or open a downloaded profile.");
+      return { state: "done", result: saved.profile };
+    },
+    enabled: Boolean(line),
+  });
 
 // How often a running height-profile job is asked how it is doing.
 export const PROFILE_POLL_MS = 2000;
@@ -120,7 +130,7 @@ export const PROFILE_POLL_MS = 2000;
 export const profileQuery = (id) =>
   queryOptions({
     queryKey: ["profile", id],
-    queryFn: () => fetchProfile(id),
+    queryFn: ({ signal }) => fetchProfile(id, signal),
     enabled: id != null,
     staleTime: 0,
     // Until the job is done or failed, or the backend loses track of it.
@@ -133,7 +143,7 @@ export const profileQuery = (id) =>
 
 /** Places matching a submitted name (`q` empty: none). */
 export const placeSearchQuery = (q) =>
-  queryOptions({ queryKey: ["places", q.toLowerCase()], queryFn: () => searchPlaces(q), enabled: q.length >= 2 });
+  queryOptions({ queryKey: ["places", q.toLowerCase()], queryFn: ({ signal }) => searchPlaces(q, signal), enabled: q.length >= 2 });
 
 /** What the global coverage heatmap can show (`enabled` false: not asked yet). */
 export const coverageMapInfoQuery = (enabled = true) =>
@@ -143,7 +153,7 @@ export const coverageMapInfoQuery = (enabled = true) =>
 export const coverageMapGridQuery = ({ product, metric, month, window }) =>
   queryOptions({
     queryKey: ["coverage-map-grid", product, metric, month, window],
-    queryFn: () => fetchCoverageMapGrid({ product, metric, month, window }),
+    queryFn: ({ signal }) => fetchCoverageMapGrid({ product, metric, month, window }, signal),
     enabled: Boolean(product && metric && month && window),
   });
 
@@ -151,6 +161,6 @@ export const coverageMapGridQuery = ({ product, metric, month, window }) =>
 export const orbitQuery = ({ start, end, step = 60 }) =>
   queryOptions({
     queryKey: ["orbit", start, end, step],
-    queryFn: () => fetchOrbit({ start, end, step }),
+    queryFn: ({ signal }) => fetchOrbit({ start, end, step }, signal),
     enabled: Boolean(start && end),
   });

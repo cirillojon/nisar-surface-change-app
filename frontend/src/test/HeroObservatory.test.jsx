@@ -43,7 +43,7 @@ describe("NISAR hero imagery", () => {
     await mount({ isIntersecting: false });
     expect(fetchSites).not.toHaveBeenCalled();
     await act(async () => intersection([{ isIntersecting: true }]));
-    expect(fetchSite).toHaveBeenCalledWith(site.id);
+    expect(fetchSite).toHaveBeenCalledWith(site.id, expect.any(AbortSignal));
   });
 
   it("waits for the opening map before showing the playback controls", async () => {

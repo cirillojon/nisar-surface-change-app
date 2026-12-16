@@ -69,8 +69,8 @@ export function monthTicks(t0, t1, max = 7) {
  * Related data for a custom area: rain at its center. NISAR values come
  * from the explorer.
  */
-export async function loadAreaChain(bbox, start, end) {
-  const [context] = await Promise.allSettled([fetchAreaContext(bbox, start, end)]);
+export async function loadAreaChain(bbox, start, end, signal) {
+  const [context] = await Promise.allSettled([fetchAreaContext(bbox, start, end, signal)]);
   return {
     available: true,
     window_days: context.value?.window_days ?? 12,
@@ -91,9 +91,10 @@ export function footprintText(footprint) {
     return `The passes share only ${footprint.pct_of_box}% of the box, too little to compare open water.`;
   }
   if (footprint.pct_of_box >= 99.95) return "Every pass imaged the whole box.";
-  let text = `Over the ${footprint.pct_of_box}% of the box every pass imaged; the hatched area on the map is left out.`;
+  const passes = footprint.passes ? `all ${footprint.passes} passes` : "every pass";
+  let text = `We compare the same ground imaged by ${passes}. It covers ${footprint.pct_of_box}% of the study box. Hatched areas are excluded.`;
   if (footprint.method === "image" && footprint.estimated?.length) {
-    text += ` Passes that imaged more are estimated to within about ±${footprint.uncertainty_pp} points.`;
+    if (Number.isFinite(footprint.uncertainty_pp)) text += ` Footprint uncertainty is about ±${footprint.uncertainty_pp} percentage points per estimated pass.`;
   }
   return text;
 }

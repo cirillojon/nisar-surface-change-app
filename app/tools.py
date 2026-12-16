@@ -16,16 +16,17 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
 import requests
+from flask import current_app, has_app_context
 
 from app import auto, chains, db, geocode, nisar, stories
 from app.change_types import change_type_list
 from app.models import Site
-from app.validators import validate_bbox, validate_optional_date
+from app.validators import date_window, validate_bbox, validate_db_integer, validate_optional_date
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "frontend" / "src" / "content" / "docs"
@@ -40,6 +41,14 @@ CAVEAT = (
 
 class ToolError(ValueError):
     """Bad arguments or nothing found; the message is shown to the caller."""
+
+
+class ToolUnavailable(ToolError):
+    """The upstream service failed, with details for the HTTP response."""
+
+    def __init__(self, result):
+        super().__init__(result["error"])
+        self.result = result
 
 
 @dataclass(frozen=True)
@@ -86,16 +95,9 @@ def _dates(start, end, default_days=None) -> tuple[date, date]:
     try:
         end_d = validate_optional_date(end, "end")
         start_d = validate_optional_date(start, "start")
+        return date_window(start_d, end_d, default_days)
     except ValueError as exc:
         raise ToolError(str(exc)) from None
-    if default_days is not None:
-        end_d = end_d or date.today()
-        start_d = start_d or end_d - timedelta(days=default_days)
-    if start_d is None or end_d is None:
-        raise ToolError("start and end dates are required (YYYY-MM-DD)")
-    if start_d > end_d:
-        raise ToolError("start must be on or before end")
-    return start_d, end_d
 
 
 def resolve_site(ref) -> Site:
@@ -104,7 +106,11 @@ def resolve_site(ref) -> Site:
         raise ToolError("site is required")
     text = str(ref).strip()
     if text.isdigit():
-        site = db.session.get(Site, int(text))
+        try:
+            site_id = validate_db_integer(text, "site")
+        except ValueError as exc:
+            raise ToolError(str(exc)) from None
+        site = db.session.get(Site, site_id)
         if site:
             return site
     site = Site.query.filter_by(slug=text).first()
@@ -324,6 +330,8 @@ def height_profile(line) -> dict:
         status = profiles.start(line)
     except ValueError as exc:
         raise ToolError(str(exc)) from None
+    except profiles.ProfileUnavailable as exc:
+        raise ToolUnavailable({"status": "unavailable", "error": str(exc)}) from None
     except profiles.ProfileError as exc:
         raise ToolError(str(exc)) from None
     pid = status["id"]
@@ -386,6 +394,9 @@ def search_docs(query: str, limit: int = 4) -> dict:
         raise ToolError("query is required")
     scored = []
     for doc in _doc_index():
+        if (doc["path"] == "/docs/developers/assistant" and has_app_context()
+                and "assistant" not in current_app.blueprints):
+            continue
         low = doc["text"].lower()
         title = doc["title"].lower()
         score = sum(low.count(w) + 8 * title.count(w) for w in words)
@@ -441,7 +452,10 @@ def coverage_check_tool(bbox, start: str | None = None, end: str | None = None) 
     except ValueError as exc:
         raise ToolError(str(exc)) from None
     start_d, end_d = _story_call(stories.default_window, start_d, end_d)
-    return stories.coverage_check(box, start_d, end_d)
+    result = stories.coverage_check(box, start_d, end_d)
+    if result["status"] == "unavailable":
+        raise ToolUnavailable(result)
+    return result
 
 
 # A searched place larger than this (degrees a side) is searched as a box
@@ -617,7 +631,8 @@ TOOLS: list[Tool] = [
     Tool("coverage_check", "Check NISAR coverage over an area",
          "Can NISAR answer a question here? For a bounding box and window (default: the last year), count "
          "passes per product (GCOV, GUNW, GOFF, SME2), the median days between passes, the track/frames "
-         "and the quality mix, with a plain verdict on what each product could support.",
+         "and the quality mix, with a plain verdict on what each product could support. "
+         "Partial results identify products that could not be checked. Unavailable coverage is an error.",
          {"type": "object", "required": ["bbox"], "properties": {
              "bbox": BBOX_SCHEMA, "start": DATE_SCHEMA, "end": DATE_SCHEMA}},
          coverage_check_tool),
@@ -639,19 +654,64 @@ TOOLS: list[Tool] = [
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 
 
+_JSON_TYPES = {"string": (str,), "number": (int, float), "integer": (int,), "array": (list,)}
+
+
+def _value_problem(key: str, spec: dict, value: Any) -> str | None:
+    """Validate the scalar and array constraints used by the registry."""
+    kind = spec["type"]
+    # Exact types keep JSON booleans out of numeric arguments.
+    if type(value) not in _JSON_TYPES[kind]:
+        article = "an" if kind in ("integer", "array") else "a"
+        return f"{key!r} must be {article} {kind}"
+    if "enum" in spec and value not in spec["enum"]:
+        return f"{key!r} must be one of {spec['enum']}"
+    if "minimum" in spec and value < spec["minimum"]:
+        return f"{key!r} must be at least {spec['minimum']}"
+    if "maximum" in spec and value > spec["maximum"]:
+        return f"{key!r} must be at most {spec['maximum']}"
+    if spec.get("format") == "date":
+        try:
+            if date.fromisoformat(value).isoformat() != value:
+                raise ValueError
+        except ValueError:
+            return f"{key!r} must be a date (YYYY-MM-DD)"
+    if kind in ("string", "array"):
+        unit = "Length" if kind == "string" else "Items"
+        if not spec.get("min" + unit, 0) <= len(value) <= spec.get("max" + unit, len(value)):
+            return f"{key!r} has invalid length"
+    if kind == "array":
+        for i, item in enumerate(value):
+            problem = _value_problem(f"{key}[{i}]", spec["items"], item)
+            if problem:
+                return problem
+    return None
+
+
+def argument_problem(schema: dict, args: Any) -> str | None:
+    """Shared checks for assistant, HTTP and MCP arguments before dispatch."""
+    if not isinstance(args, dict):
+        return "arguments must be a JSON object"
+    for key in schema.get("required", []):
+        if args.get(key) in (None, ""):
+            return f"missing required argument {key!r}"
+    for key, value in args.items():
+        spec = schema["properties"].get(key)
+        if spec is None:
+            return f"unknown argument {key!r}"
+        problem = _value_problem(key, spec, value)
+        if problem:
+            return problem
+    return None
+
+
 def call_tool(name: str, arguments: dict | None) -> Any:
     tool = TOOLS_BY_NAME.get(name)
     if tool is None:
         raise KeyError(name)
-    args = arguments or {}
-    if not isinstance(args, dict):
-        raise ToolError("arguments must be a JSON object")
-    allowed = set(tool.input_schema.get("properties", {}))
-    unknown = set(args) - allowed
-    if unknown:
-        raise ToolError(f"unknown argument(s): {', '.join(sorted(unknown))}")
-    missing = [k for k in tool.input_schema.get("required", []) if args.get(k) in (None, "")]
-    if missing:
-        raise ToolError(f"missing argument(s): {', '.join(missing)}")
+    args = {} if arguments is None else arguments
+    problem = argument_problem(tool.input_schema, args)
+    if problem:
+        raise ToolError(problem)
     return tool.handler(**args)
 

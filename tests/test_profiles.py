@@ -1,5 +1,8 @@
 """Height profiles along a line: geometry, pair chains, displacement history, job API."""
+import multiprocessing
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -31,6 +34,7 @@ def _granule(ref, sec, frame="034_A_020", footprint=None):
     ([[0, 0], ["a", 1]], "[lon, lat]"),
     ([[0, 0], [True, 1]], "[lon, lat]"),
     ([[0, 0], [200, 0]], "within"),
+    ([[0, 0], [10**400, 0]], "within"),
     ([[0, 0], [0.001, 0]], "at least 1 km"),
     ([[0, 0], [2, 0]], "at most 100 km"),
 ])
@@ -221,6 +225,108 @@ def test_profile_job_runs_and_is_cached(client, jobs):
     again = client.post("/api/nisar/profiles", json={"line": LINE})
     assert again.status_code == 200 and again.get_json()["state"] == "done"
     assert len(jobs) == 1
+
+
+def test_simultaneous_profile_starts(client, jobs, monkeypatch):
+    # Every request has already missed the result cache when the race starts.
+    gate = threading.Barrier(8, timeout=10)
+
+    def token():
+        gate.wait()
+        return "test-token"
+
+    monkeypatch.setattr(profiles, "earthdata_token", token)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        replies = list(pool.map(profiles.start, [LINE] * 8))
+    pid = profiles.profile_id(LINE)
+    assert all(r["id"] == pid and r["state"] in ("queued", "running", "done") for r in replies)
+    assert _wait(client, pid)["state"] == "done"
+    assert jobs == [LINE]
+
+
+def _hold_profile(ready, stop):
+    """A separate server worker that exits with a profile still in progress."""
+    def slow_compute(line, progress):
+        progress(stage="Reading NISAR data")
+        ready.set()
+        threading.Event().wait(60)  # The daemon dies with this worker.
+
+    profiles.compute = slow_compute
+    profiles.start(LINE)
+    assert stop.wait(60)
+
+
+def test_profile_claim_survives_slow_job_and_releases_on_worker_exit(client, jobs):
+    ctx = multiprocessing.get_context("spawn")
+    ready, stop = ctx.Event(), ctx.Event()
+    owner = ctx.Process(target=_hold_profile, args=(ready, stop))
+    owner.start()
+    pid = profiles.profile_id(LINE)
+    try:
+        assert ready.wait(30)
+        # Delayed progress must never steal a live worker's job.
+        profiles._status(pid, state="running", updated_at=0)
+        assert profiles.start(LINE)["state"] == "running"
+        assert not jobs
+        profiles._status(pid, state="running")
+    finally:
+        stop.set()
+        owner.join(timeout=10)
+        if owner.is_alive():
+            owner.kill()
+            owner.join()
+    assert owner.exitcode == 0
+    # The last status is fresh but its owner is gone. A retry must run now.
+    assert profiles.start(LINE)["state"] == "queued"
+    assert _wait(client, pid)["state"] == "done"
+    assert jobs == [LINE]
+
+
+@pytest.mark.parametrize("failure", ["status", "thread"])
+def test_profile_startup_failure_releases_claim(client, jobs, monkeypatch, failure):
+    def fail(*args, **kwargs):
+        raise RuntimeError("startup failed")
+
+    with monkeypatch.context() as patch:
+        if failure == "status":
+            patch.setattr(profiles, "_status", fail)
+        else:
+            patch.setattr(threading.Thread, "start", fail)
+        assert client.post("/api/nisar/profiles", json={"line": LINE}).status_code == 503
+    assert not jobs
+    if failure == "thread":
+        assert profiles.get(profiles.profile_id(LINE))["state"] == "error"
+    retry = client.post("/api/nisar/profiles", json={"line": LINE})
+    assert retry.status_code == 202
+    assert _wait(client, retry.get_json()["id"])["state"] == "done"
+    assert jobs == [LINE]
+
+
+def test_profile_failed_write_preserves_previous_status(tmp_path):
+    path = tmp_path / "status.json"
+    profiles._write(path, {"state": "queued"})
+    with pytest.raises(TypeError):
+        profiles._write(path, {"bad": object()})
+    assert profiles._read(path) == {"state": "queued"}
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_profile_completing_mid_poll_never_returns_done_without_result(jobs, monkeypatch):
+    pid = profiles.profile_id(LINE)
+    profiles._status(pid, state="running")
+    read = profiles._read
+
+    def finish_on_miss(path):
+        data = read(path)
+        if path.name == "result.json" and data is None:
+            profiles._write(path, {"line": LINE})
+            profiles._status(pid, state="done")
+        return data
+
+    monkeypatch.setattr(profiles, "_read", finish_on_miss)
+    current = profiles.get(pid)
+    assert current["state"] == "running" or current["result"]["line"] == LINE
+    assert profiles.get(pid)["result"]["line"] == LINE
 
 
 def test_profile_job_reports_errors(client, jobs, monkeypatch):

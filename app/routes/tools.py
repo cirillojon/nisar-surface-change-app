@@ -40,11 +40,13 @@ def list_tools():
 def call_tool(name):
     if name not in registry.TOOLS_BY_NAME:
         return jsonify({'error': f'unknown tool {name!r}'}), 404
-    args = request.get_json(silent=True)
-    if args is None:
-        args = {}
+    args = request.get_json(silent=True) if request.get_data() else {}
+    if not isinstance(args, dict):
+        return jsonify({'error': 'arguments must be a JSON object'}), 400
     try:
         result = registry.call_tool(name, args)
+    except registry.ToolUnavailable as exc:
+        return jsonify({'tool': name, 'result': exc.result, 'error': str(exc)}), 503
     except registry.ToolError as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception:

@@ -47,7 +47,8 @@ export default function HeroEarth({ landing }) {
       const instance = createEarthHero(element, {
         assetBase: `${import.meta.env.BASE_URL}earth`,
         loadReference: false,
-        quality: window.matchMedia?.(COMPACT_DESCENT_QUERY)?.matches ? "low" : "auto",
+        quality: window.matchMedia?.(COMPACT_DESCENT_QUERY)?.matches || navigator.connection?.saveData ||
+          /^(slow-)?2g$/.test(navigator.connection?.effectiveType) ? "low" : "auto",
         layout: heroGlobeLayout,
         descentFocus: DESCENT_FOCUS,
         descentTarget: target.current,
@@ -73,9 +74,11 @@ export default function HeroEarth({ landing }) {
     <div className="pf-hero-earth">
       <div className="pf-hero-earth-visual">
         <div ref={host} className="pf-hero-earth-mount">
+          {!unavailable && <img className="earth-preview" src={`${import.meta.env.BASE_URL}earth/opening/preview.webp`} alt="" />}
           {unavailable && (
             <div className="pf-hero-earth-poster-view" aria-hidden="true">
-              <img className="pf-hero-earth-poster" src={`${import.meta.env.BASE_URL}earth/reference.png`} alt="" />
+              <img className="pf-hero-earth-poster" src={`${import.meta.env.BASE_URL}earth/reference.png`}
+                srcSet={`${import.meta.env.BASE_URL}earth/opening/preview.webp 768w`} alt="" />
             </div>
           )}
         </div>

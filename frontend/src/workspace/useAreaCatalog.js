@@ -42,7 +42,8 @@ function searchStatus(results) {
 export function useAreaCatalog({ target, search, explorer, setSearch, setExplorer, opacity, backscatterLegend }) {
   const results = useCatalogSearch(target, search);
   const shown = shownResults(target, results);
-  const ui = explorer?.key === shown.key ? explorer : freshExplorer(shown.key);
+  // A shared view names the day rather than its changing index in the catalog.
+  const ui = explorer?.key === shown.key ? explorer : { ...freshExplorer(shown.key), ...explorer?.restore };
   const view = useExplorer({
     product: shown.product,
     granules: results.granules,
@@ -57,13 +58,17 @@ export function useAreaCatalog({ target, search, explorer, setSearch, setExplore
   const last = view.days.length - 1;
   // Change the view of these results (a new set starts afresh).
   const update = (change) => setExplorer((prev) => {
-    const base = prev?.key === shown.key ? prev : freshExplorer(shown.key);
+    const base = prev?.key === shown.key ? prev : { ...ui, date: null, index: ui.date ? view.current : null };
     return { ...base, ...change(base) };
   });
 
   const actions = {
     // Search again (an unchanged form searches again, as a retry).
-    submit: (draft) => (sameSearch(draft, results.query) ? results.retry() : setSearch({ ...draft })),
+    submit: (draft) => {
+      if (sameSearch(draft, results.query)) return results.retry();
+      setExplorer(null);
+      setSearch({ ...draft });
+    },
     setMode: (mode) => update(() => ({ mode })),
     setLayer: (layer) => update(() => ({ layer })),
     setIndex: (next) => update((base) => {

@@ -1,0 +1,79 @@
+/* Keep the map mounted and preserve each finding’s saved camera. */
+.pf-workspace .app-shell:has(> .story-presentation) {
+  display: grid;
+  grid-template-columns: clamp(320px, 29vw, 460px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100dvh - var(--topbar-h));
+  min-height: 0;
+  overflow: hidden;
+}
+.app-shell:has(> .story-presentation) .app-body[data-sidebar-open] {
+  grid-area: 1 / 2;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.app-shell:has(> .story-presentation) .workspace {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.app-shell:has(> .story-presentation) .app-body[data-sidebar-open] .workspace .map-frame {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.app-shell:has(> .story-presentation) .app-body > :is(.map-header, .sidebar),
+.app-shell:has(> .story-presentation) .map-frame > :not(.map-canvas),
+.app-shell:has(> .story-presentation) .map-canvas > :not(.map),
+.app-shell:has(> .story-presentation) :is(.leaflet-top, .globe-controls) {
+  display: none;
+}
+.app-shell:has(> .story-presentation[data-map-ready=false]) .map-canvas {
+  visibility: hidden;
+}
+.story-presentation {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+  border-inline-end: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.story-presentation nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.story-presentation nav button { padding: 6px 10px; min-height: 40px; }
+.story-presentation article {
+  padding: 18px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.story-presentation h2 { font-size: 1.3rem; line-height: 1.25; margin: 14px 0; }
+.story-presentation h3 { margin: 20px 0 8px; font-size: 13px; color: var(--fg-muted); }
+.story-presentation strong { font-size: 1.1rem; }
+.story-presentation p { margin-block: 0 8px; }
+.story-presentation .briefing-notes { white-space: pre-wrap; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .pf-workspace .app-shell:has(> .story-presentation) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44% minmax(0, 1fr);
+  }
+  .app-shell:has(> .story-presentation) .app-body[data-sidebar-open] { grid-area: 1 / 1; }
+  .story-presentation { grid-area: 2 / 1; border-top: 1px solid var(--border); }
+  .story-presentation article { padding: 12px 16px; }
+}
+@media (max-width: 530px) and (orientation: landscape) {
+  .pf-workspace .app-shell:has(> .story-presentation) { grid-template-columns: 58% 1fr; }
+  .story-presentation nav { font-size: 11px; padding: 4px; flex-wrap: wrap; }
+}

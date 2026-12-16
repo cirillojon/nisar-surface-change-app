@@ -28,6 +28,8 @@ from typing import Optional
 
 import requests
 
+from app.bundled import file_version
+
 SNAPSHOT_PATH = Path(__file__).parent / "data" / "drivers.json"
 
 RAIN_URL = "https://archive-api.open-meteo.com/v1/archive"
@@ -269,9 +271,13 @@ def before_pass(series, day: date, aggregate: str, window_days: int = WINDOW_DAY
 
 # ─── Sources ─────────────────────────────────────────────────────────
 
-@lru_cache(maxsize=1)
 def snapshot() -> dict:
     """Committed driver series for the curated sites: ``{slug: {driver_id: series}}``."""
+    return _snapshot(file_version(SNAPSHOT_PATH))
+
+
+@lru_cache(maxsize=1)
+def _snapshot(version: tuple) -> dict:
     if not SNAPSHOT_PATH.exists():
         return {}
     return json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8")).get("sites", {})

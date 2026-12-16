@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { loadImage } from "../services/imageCache.js";
+import { useNearby } from "./useNearby.js";
 import desktopArt from "./coverage-desktop-art.js";
 import { COMPACT_DESCENT_QUERY } from "./earth/home-descent.js";
 import crops from "./media/coverage/crops.webp";
@@ -241,14 +242,15 @@ function CoveragePhoto({ topic, art, phase, onAnimationEnd }) {
   const touch = window.matchMedia?.("(any-pointer: coarse)")?.matches;
   const compact = window.matchMedia?.(COMPACT_DESCENT_QUERY)?.matches;
   const loading = phase === "fading" || !compact ? "eager" : "lazy";
+  const [photo, nearby] = useNearby(!compact || topic.id !== "ice" || Boolean(phase));
   // Wide desktops reveal this scene even when the full image is still downloading.
   const preview = !compact && !touch && topic.id === "ice"
     ? (art.landscape ? glaciersLandscapePreview : glaciersPortraitPreview)
     : null;
 
   return (
-    <img className="pf-coverage-photo" data-topic={topic.id} data-phase={phase}
-      data-art={art.landscape ? "landscape" : "portrait"} src={art.src}
+    <img ref={photo} className="pf-coverage-photo" data-topic={topic.id} data-phase={phase}
+      data-art={art.landscape ? "landscape" : "portrait"} src={nearby ? art.src : glaciersPortraitPreview}
       width={art.width} height={art.height}
       style={{
         objectPosition: art.position,

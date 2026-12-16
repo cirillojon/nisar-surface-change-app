@@ -317,6 +317,10 @@ html[data-mode="workspace"] .pf-topbar-row {
 .pf-workspace[hidden] {
   display: none;
 }
+.pf-workspace > .pf-loading {
+  margin: 0;
+  min-height: 100dvh;
+}
 .pf-workspace .app-shell {
   height: calc(100dvh - var(--topbar-h));
 }
@@ -511,6 +515,7 @@ html[data-mode="workspace"] .pf-topbar-row {
   }
 }
 .pf-prose code {
+  overflow-wrap: anywhere;
   font-size: 0.88em;
   padding: 1px 5px;
   border-radius: 5px;
@@ -846,8 +851,10 @@ html[data-mode="workspace"] .pf-topbar-row {
   font-size: 14px;
   color: var(--pf-muted);
 }
-.pf-field-enum code {
-  margin-right: 4px;
+.pf-field-enum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .pf-field-children summary {
   font-size: 13px;
@@ -892,24 +899,6 @@ html[data-mode="workspace"] .pf-topbar-row {
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.pf-lang-tabs {
-  display: flex;
-  gap: 2px;
-}
-.pf-lang-tab {
-  font: inherit;
-  font-size: 12.5px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 0;
-  color: #9aa0ad;
-  background: transparent;
-  cursor: pointer;
-}
-.pf-lang-tab[aria-selected="true"] {
-  color: #fff;
-  background: #2b2f39;
 }
 .pf-tryit-form {
   display: grid;
@@ -2407,6 +2396,7 @@ html[data-mode="workspace"] .pf-topbar-row {
 }
 .pf-embedded {
   margin-top: 8px;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {

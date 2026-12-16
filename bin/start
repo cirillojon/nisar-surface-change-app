@@ -170,7 +170,8 @@ mode_prod() {
   local timeout="${GUNICORN_TIMEOUT:-30}"
   local keep_alive="${KEEP_ALIVE:-5}"
   local max_requests="${MAX_REQUESTS:-1000}"
-  local max_requests_jitter="${MAX_REQUESTS_JITTER:-50}"
+  # Stagger recycling so the four workers do not all go cold together.
+  local max_requests_jitter="${MAX_REQUESTS_JITTER:-2000}"
   local log_level="${LOG_LEVEL:-info}"
 
   cat <<EOF
@@ -196,7 +197,7 @@ EOF
       --error-logfile - \
       --forwarded-allow-ips="*" \
       --preload \
-      "app:create_app()"
+      "app:create_app(preload=True)"
 }
 
 # ─── Entrypoint ──

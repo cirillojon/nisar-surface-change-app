@@ -68,19 +68,28 @@ function Progress({ job }) {
   );
 }
 
-function Result({ result }) {
-  const [mode, setMode] = useState("vertical");
-  const [index, setIndex] = useState(result.dates.length - 1);
-  // "From" date: changes are shown relative to it.
-  const [base, setBase] = useState(0);
+function Result({ result, view, onViewChange }) {
+  const [local, setLocal] = useState(null);
+  const selected = view ?? local;
+  const update = onViewChange ?? setLocal;
+  const mode = selected?.motion ?? "vertical";
+  const at = (date, fallback) => result.dates.includes(date) ? result.dates.indexOf(date) : fallback;
+  const index = at(selected?.to, result.dates.length - 1);
+  const base = at(selected?.from, 0);
+  const setMode = (motion) => update((prev) => ({ ...prev, motion }));
+  const setBase = (i) => update((prev) => ({ ...prev, from: result.dates[i] }));
+  const setIndex = (i) => update((prev) => ({ ...prev, to: result.dates[i] }));
   const [playing, setPlaying] = useState(false);
   const last = result.dates.length - 1;
 
   useEffect(() => {
     if (!playing) return undefined;
-    const timer = setInterval(() => setIndex((i) => (i >= last ? 0 : i + 1)), PLAY_MS);
+    const timer = setInterval(() => update((prev) => {
+      const i = result.dates.indexOf(prev?.to);
+      return { ...prev, to: result.dates[i < 0 || i >= last ? 0 : i + 1] };
+    }), PLAY_MS);
     return () => clearInterval(timer);
-  }, [playing, last]);
+  }, [playing, last, update, result.dates]);
 
   const pts = result.points;
   const rows = (mode === "vertical" ? result.vertical_mm : result.los_mm).map(toNumbers);
@@ -92,9 +101,18 @@ function Result({ result }) {
   const date = result.dates[index];
   const fromDate = result.dates[base];
   const change = rel[index];
+  const summary = changeSummary(pts.dist_km, change);
+  const display = summary && base !== index ? fmtMm(summary.median) : null;
+  useEffect(() => {
+    if (!onViewChange) return;
+    onViewChange((prev) => {
+      if (prev?.from === fromDate && prev?.to === date && prev?.motion === mode && prev?.frame === result.frame
+          && prev?.display === display && prev?.correction === result.corrections) return prev;
+      return { from: fromDate, to: date, motion: mode, frame: result.frame, correction: result.corrections, display };
+    });
+  }, [date, display, fromDate, mode, onViewChange, result.frame, result.corrections]);
   // The first date is zero by construction, so only later From dates add their own noise.
   const noise = base === 0 ? result.noise_mm : Math.round(result.noise_mm * Math.SQRT2 * 10) / 10;
-  const summary = changeSummary(pts.dist_km, change);
   const vel = pts.velocity_mm_yr.map((v, i) =>
     finite(v) && mode === "vertical" && finite(pts.incidence_deg[i])
       ? v / Math.cos((pts.incidence_deg[i] * Math.PI) / 180)
@@ -125,7 +143,7 @@ function Result({ result }) {
       </div>
 
       <h3>Change over time</h3>
-      <div className="layer-toggle" role="group" aria-label="Motion shown">
+      <div className="layer-toggle segmented" role="group" aria-label="Motion shown">
         {[
           ["vertical", "Height change"],
           ["los", "Along the radar's view"],
@@ -293,7 +311,7 @@ function useProfileJob(line) {
  * measured change over its full record (space-time diagram, date slider,
  * rate). Starts a backend job and polls it.
  */
-export default function ProfilePanel({ line, onBack }) {
+export default function ProfilePanel({ line, onBack, view, onViewChange }) {
   const { job, error } = useProfileJob(line);
 
   return (
@@ -309,7 +327,7 @@ export default function ProfilePanel({ line, onBack }) {
       {error && <p className="error">{error}</p>}
       {!error && !job?.result && <Progress job={job} />}
       {/* A cached line answers "done" before the poll brings the result. */}
-      {job?.result && <Result result={job.result} />}
+      {job?.result && <Result result={job.result} view={view} onViewChange={onViewChange} />}
     </article>
   );
 }

@@ -190,7 +190,7 @@ describe("<Tour />", () => {
   it("moves on by itself once the presenter saves, and keeps the dialog open to write notes", () => {
     const a = actions();
     const { rerender } = render(<Tour state={idle} actions={a} onEnd={() => {}} startAt={at("share")} />);
-    expect(screen.getByRole("heading", { name: "Save / share" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Story options" })).toBeInTheDocument();
     expect(a.openShare).toHaveBeenLastCalledWith(true);
     const closes = a.closeSave.mock.calls.length;
 
@@ -232,7 +232,7 @@ describe("<Tour />", () => {
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
 
     expect(signal.aborted).toBe(true);
-    expect(screen.getByRole("heading", { name: "Save / share" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Story options" })).toBeInTheDocument();
     expect(screen.queryByRole("form", { name: "Save finding" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save to My findings…" }));
     expect(screen.getByRole("heading", { name: "Your notes" })).toBeInTheDocument();

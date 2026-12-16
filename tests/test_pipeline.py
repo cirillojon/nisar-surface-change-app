@@ -10,12 +10,20 @@ import pytest
 
 from app import auto
 from pipeline import detect, feeds, ingest, publish, run, targets
-from pipeline.render import load_hh_layer
+from pipeline.render import hh_png, load_hh_layer
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENES = ROOT / "app" / "data" / "scenes"
 LAND = {s["slug"]: s for s in json.loads((ROOT / "app/data/landchange.json").read_text(encoding="utf-8"))["sites"]}
 CAUSAL = (" caused ", " causes ", " proves ", " because of ", " due to ")
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_hh_png_keeps_empty_blocks_missing_and_averages_only_observed_power():
+    db = np.array([[-30, -10, -10, 0], [-20, -10, -30, -30]], dtype=np.float32)
+    valid = np.array([[False, False, True, True], [False, False, False, False]])
+    # (-10 dB, 0 dB) average to 0.55 in linear power, or -2.596 dB.
+    assert np.asarray(hh_png(db, valid)).tolist() == [[255, 199]]
 
 
 def series(values, start="2026-01-01", gap=12, modes=None):

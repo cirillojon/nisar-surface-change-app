@@ -187,6 +187,12 @@ def ground_track(start: datetime, end: datetime, step_s: int = 60, elements: dic
     """
     if start.tzinfo is None or end.tzinfo is None:
         raise ValueError("start and end need a time zone (use Z for UTC)")
+    # jday consumes the clock fields directly, without the UTC offset.
+    try:
+        start = start.astimezone(timezone.utc)
+        end = end.astimezone(timezone.utc)
+    except OverflowError:
+        raise ValueError("the orbit window is outside the supported UTC calendar") from None
     if end <= start:
         raise ValueError("end must be after start")
     if end - start > MAX_SPAN:

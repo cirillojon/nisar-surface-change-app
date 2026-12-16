@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import App from "../App.jsx";
+import McpTools from "../platform/api/McpTools.jsx";
 import { codeSamples, operationById, operations } from "../platform/api/spec.js";
 import * as docs from "../platform/docs/content.js";
 import { TABS, allPages, findPage } from "../platform/docs/nav.js";
@@ -12,6 +13,7 @@ import CommandPalette from "../platform/CommandPalette.jsx";
 import TopBar from "../platform/TopBar.jsx";
 import { workspaceHref } from "../platform/workspaceContext.js";
 import * as api from "../services/api.js";
+import { TOUR_LINE } from "../services/tour.js";
 
 describe("<CommandPalette />", () => {
   it("keeps what was typed when the pages' full text arrives", async () => {
@@ -105,6 +107,19 @@ describe("<TopBar />", () => {
 });
 
 describe("docs navigation", () => {
+  it("does not link to the disabled assistant from the live tool reference", async () => {
+    const tool = { name: "height_profile", title: "Height profile", input_schema: { type: "object" } };
+    const fetchTools = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ tools: [tool] }));
+    try {
+      render(<McpTools />);
+      await screen.findByRole("navigation", { name: "Tools" });
+      expect(screen.queryByRole("link", { name: "AI assistant" })).toBeNull();
+      expect(JSON.parse(screen.getByRole("textbox").value)).toEqual({ line: TOUR_LINE });
+    } finally {
+      fetchTools.mockRestore();
+    }
+  });
+
   it("has an MDX file for every ordinary page", () => {
     const missing = allPages()
       .filter((p) => !p.mcpTools)

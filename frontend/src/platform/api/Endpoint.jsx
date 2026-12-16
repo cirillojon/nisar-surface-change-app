@@ -78,7 +78,7 @@ export function TryIt({ operation }) {
           <MethodBadge method={operation.method} />
           <code>{operation.path}</code>
         </div>
-        <div className="pf-lang-tabs" role="tablist" aria-label="Code language">
+        <div className="pf-lang-tabs segmented" role="tablist" aria-label="Code language">
           {samples.map((s) => (
             <button
               key={s.id}

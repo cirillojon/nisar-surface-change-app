@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import HeroObservatory from "./HeroObservatory.jsx";
 import HeroEarth from "./HeroEarth.jsx";
 import HomeCoverage from "./HomeCoverage.jsx";
+import { useNearby } from "./useNearby.js";
 import { useAssistant } from "./assistant/assistantStore.jsx";
 import { TABS, firstPageHref } from "./docs/nav.js";
 import { AI_ENABLED } from "./features.js";
@@ -38,6 +39,7 @@ const QUESTIONS = [
 export default function Home() {
   const { ask } = useAssistant();
   const [landing, setLanding] = useState(null);
+  const [docs, showArt] = useNearby();
 
   return (
     <div className="pf-home">
@@ -65,7 +67,7 @@ export default function Home() {
 
       <HomeCoverage onLandingChange={setLanding} />
 
-      <section className="pf-home-section pf-home-docs" id="read-the-docs" aria-labelledby="pf-home-docs-title">
+      <section ref={docs} className="pf-home-section pf-home-docs" id="read-the-docs" aria-labelledby="pf-home-docs-title">
         <h2 id="pf-home-docs-title">Read the docs</h2>
         <p className="pf-home-sub">The science, the data and the limits behind the map.</p>
         <div className="pf-home-docs-grid">
@@ -81,7 +83,7 @@ export default function Home() {
                   <p id={descriptionId}>{tab.blurb}</p>
                 </div>
                 <div className="pf-doc-card-art" aria-hidden="true">
-                  {art && <img {...art} alt="" loading="lazy" decoding="async" />}
+                  {art && showArt && <img {...art} alt="" loading="lazy" decoding="async" />}
                 </div>
                 <div className="pf-doc-card-footer" aria-hidden="true">
                   <span className="pf-doc-card-arrow"><ArrowUpRight size={23} /></span>

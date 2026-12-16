@@ -68,7 +68,8 @@ function useDays({ product, granules, bbox, imagery, start, end, ui }) {
   const mode = sharp ? "time" : ui.mode;
   const days = useMemo(() => daysOf({ sharp, granules, bbox, start, end }), [sharp, granules, bbox, start, end]);
   const mosaic = useMemo(() => (mode === "mosaic" ? buildMosaic(granules, bbox) : null), [mode, granules, bbox]);
-  const current = ui.index === null ? days.length - 1 : Math.min(ui.index, days.length - 1);
+  const requested = ui.date ? days.findIndex((d) => d.date === ui.date) : -1;
+  const current = requested >= 0 ? requested : ui.index === null ? days.length - 1 : Math.min(ui.index, days.length - 1);
   return { isSme2, sharp, browse: !isSme2 && !sharp, mode, layer: ui.layer, days, mosaic, current, day: days[current] ?? null };
 }
 

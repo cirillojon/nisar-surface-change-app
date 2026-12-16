@@ -23,6 +23,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ ./app/
 COPY bin/ ./bin/
 COPY app.py ./
+# Preserve the paths used by app.tools._doc_index. The build context only
+# includes the four repository guides and the documentation pages.
+COPY docs/ ./docs/
+COPY frontend/src/content/docs/ ./frontend/src/content/docs/
 
 ENV FLASK_APP=app.py \
     FLASK_PORT=8880 \

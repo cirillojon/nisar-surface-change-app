@@ -1,4 +1,5 @@
 import { STATUS_LABEL } from "../services/landchange.js";
+import "./story-reading.css";
 
 const month = (iso) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -13,10 +14,10 @@ function channels(passes) {
 export function LandChangeCallout({ lookFor, changeShown = false, onToggleChange }) {
   return (
     <>
-      <div className="callout"><strong>What to look for:</strong> {lookFor}</div>
+      {lookFor && <p className="land-observation">{lookFor}</p>}
       {onToggleChange && (
-        <button type="button" className="btn btn-secondary btn-small land-change-toggle" onClick={onToggleChange}>
-          {changeShown ? "Show the images" : "Show the change map"}
+        <button type="button" className="btn btn-link land-change-toggle" onClick={onToggleChange}>
+          {changeShown ? "View radar images" : "Show the change map"}
         </button>
       )}
     </>
@@ -36,7 +37,7 @@ export default function LandChangePanel({ site, onBack, changeShown = false, onT
   const last = passes[passes.length - 1]?.date;
 
   return (
-    <article className={`panel detail${embedded ? " detail-embedded" : ""}`} aria-label={site.name}>
+    <article className={`panel detail land-reading${embedded ? " detail-embedded" : ""}`} aria-label={site.name}>
       {!embedded && (
         <>
           <button type="button" className="btn btn-link" onClick={onBack}>
@@ -53,29 +54,30 @@ export default function LandChangePanel({ site, onBack, changeShown = false, onT
           </p>
         </>
       )}
-      <p>
-        <strong>{site.headline}.</strong> {site.story}
-      </p>
-      {event && (
-        <p className="small">
-          <span className="badge">{event.date}</span> {event.label}
-        </p>
-      )}
+      {embedded ? <p><strong>{site.headline}.</strong> {site.story}</p> : <h2>{site.headline}</h2>}
       {!embedded && (
         <LandChangeCallout lookFor={site.look_for} changeShown={changeShown} onToggleChange={onToggleChange} />
       )}
-      {!embedded && first && (
-        <p className="muted small land-record">
-          {passes.length} passes · {month(first)} – {month(last)} · {channels(passes)}
-        </p>
+      {event && (
+        <section className="land-event small">
+          <h3>Reported event · {event.date}</h3>
+          <p>{event.label}</p>
+          <p className="muted">Radar brightness alone cannot confirm the cause.</p>
+        </section>
       )}
 
       <details className="sources small">
         <summary>About these images</summary>
+        {!embedded && <p>{site.story}</p>}
+        {!embedded && first && (
+          <p className="muted land-record">
+            {passes.length} passes · {month(first)} – {month(last)} · {channels(passes)}
+          </p>
+        )}
         <p className="muted">
-          NISAR backscatter (GCOV), every pass on track/frame <code>{site.frame}</code> so the images
-          line up; ~{site.pixel_m} m pixels. Colors: red = HH, green = HV, blue = HH/HV (gray where
-          HV wasn&apos;t collected). Provisional data.
+          NISAR backscatter (GCOV) uses the same track and frame <code>{site.frame}</code> for every pass.
+          Each pixel spans about {site.pixel_m} m. In radar images, red shows HH, green shows HV and blue
+          shows HH/HV. Gray indicates missing HV. Provisional data.
         </p>
         {site.sources?.length > 0 && (
           <ul>

@@ -156,43 +156,6 @@
 }
 
 /* ── Sidebar tabs ── */
-.mode-switch {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(max-content, 1fr));
-  gap: 2px;
-  padding: var(--mode-strip-padding);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--fg) 4%, var(--bg));
-  box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 3px var(--map-control-shadow);
-}
-.mode-tab {
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: var(--control-height);
-  padding: 4px 3px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--fg-muted);
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-.mode-tab[aria-selected="true"] {
-  background: light-dark(var(--paper), var(--bg-elevated));
-  border-color: var(--border);
-  color: var(--fg);
-  box-shadow: 0 1px 2px var(--map-control-shadow);
-}
-@media (hover: hover) and (pointer: fine) {
-  .mode-tab:hover:not([aria-selected="true"]) {
-    color: var(--fg);
-  }
-}
 .mode-count {
   min-width: 16px;
   padding: 0 3px;
@@ -206,11 +169,6 @@
 }
 
 @media (max-width: 360px) {
-  .mode-tab {
-    font-size: 11px;
-    gap: 2px;
-    padding-inline: 2px;
-  }
   .mode-count {
     min-width: 14px;
     padding-inline: 2px;
@@ -278,46 +236,26 @@
 }
 
 /* By theme / Latest, and Latest's filters. */
-.story-view-switch {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.story-view-switch [aria-pressed="true"] {
-  border-color: var(--accent, currentColor);
-  font-weight: 600;
-}
+.story-view-switch { margin-bottom: 10px; }
 .story-latest {
   min-width: 0;
 }
 .story-filters {
+  container: filter-fields / inline-size;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
-  margin-bottom: 8px;
+  gap: 8px 10px;
+  margin-bottom: 10px;
 }
-.story-filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.story-filters > label {
+  display: grid;
+  align-content: start;
+  gap: 4px;
   min-width: 0;
+  font-size: 13px;
+  color: var(--fg-muted);
 }
-.story-filters select,
-.story-filters input {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  height: var(--control-height);
-  padding: 6px 8px;
-  color: var(--fg);
-  background: var(--bg-elevated);
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
-}
-.story-filters input[type="date"] {
-  padding-inline: 6px;
-  font-variant-numeric: tabular-nums;
-}
+.story-filters select { width: 100%; }
 
 /* An auto-detected story: what was measured, and that no person checked it. */
 .story-auto-note {
@@ -640,38 +578,6 @@
 .story-image-evidence > .land-change-toggle {
   justify-self: start;
 }
-.story-pass-pair {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 2px;
-  border-radius: var(--radius);
-  background: var(--bg-elevated);
-}
-.story-pass-pair::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset-block: 2px;
-  inset-inline-start: 2px;
-  inline-size: calc(50% - 2px);
-  border-radius: calc(var(--radius) - 2px);
-  background: var(--selected-control-bg);
-  opacity: 0;
-  pointer-events: none;
-}
-.story-pass-pair:has(> .story-pass[aria-current="true"])::before {
-  opacity: 1;
-}
-.story-pass-pair:has(> .story-pass:nth-of-type(2)[aria-current="true"])::before {
-  transform: translateX(100%);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .story-pass-pair::before {
-    transition: transform 180ms var(--ease-out), opacity 120ms ease;
-  }
-}
 .story-evidence-action {
   display: flex;
   flex-wrap: wrap;
@@ -700,14 +606,6 @@
 }
 .story-evidence-action strong {
   font-variant-numeric: tabular-nums;
-}
-.story-pass {
-  align-content: center;
-  justify-content: center;
-  gap: 0 6px;
-  min-block-size: 44px;
-  padding: 4px 8px;
-  border-radius: calc(var(--radius) - 2px);
 }
 .story-pass strong {
   font-size: 14px;
@@ -1075,9 +973,15 @@
   margin: 2px 0 8px;
 }
 .notebook-new {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   margin: 6px 0 12px;
+}
+.notebook-new .btn, .note-actions .btn {
+  min-height: var(--control-height);
+  font-size: 13px;
+  padding-inline: 8px;
 }
 .note-list {
   display: grid;
@@ -1323,12 +1227,15 @@
 
 /* ── Printable brief (/brief/<slug>) ── */
 .pf-brief {
+  width: 100%;
+  min-width: 0;
   max-width: 760px;
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
 .pf-brief-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -1427,6 +1334,13 @@
   position: static;
   pointer-events: auto;
 }
+@container map-canvas (width <= 380px) {
+  .map-corner-controls .map-view-toggle button {
+    min-inline-size: 36px;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
 .map-layer-panels {
   position: absolute;
   z-index: 500;
@@ -1452,6 +1366,8 @@
 }
 .map-layer-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   gap: 8px;
   padding: 10px 12px 12px;
   border: 1px solid var(--border);
@@ -1462,6 +1378,14 @@
   font-size: var(--text-ui);
 }
 .map-layer-panel header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: -10px -12px 0;
+  padding: 4px 8px 4px 12px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1475,11 +1399,11 @@
 .map-layer-close {
   display: inline-grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--fg-muted);
   cursor: pointer;
@@ -1491,22 +1415,19 @@
   }
 }
 .map-layer-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
+  display: grid;
+  gap: 6px;
 }
 .map-layer-fields .layer-select {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  flex: 1 1 90px;
-  min-inline-size: 0;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 6px;
 }
 .map-layer-fields select {
   inline-size: 100%;
 }
 .map-layer-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }

@@ -175,11 +175,20 @@ describe("<PlacesList />", () => {
 });
 
 describe("<LandChangePanel />", () => {
+  it("distinguishes an event report from the radar measurement", () => {
+    render(<LandChangePanel site={{ ...site, event: { date: "2026-01-03", label: "New formations reported" } }} />);
+    expect(screen.getByText("Reported event · 2026-01-03")).toBeVisible();
+    expect(screen.getByText(/Radar brightness alone cannot confirm/)).toBeVisible();
+  });
+
   it("describes the place and leaves the dates and layers to the dock", () => {
     const onBack = vi.fn();
     const onToggleChange = vi.fn();
     const { rerender } = render(<LandChangePanel site={site} onBack={onBack} onToggleChange={onToggleChange} />);
-    expect(screen.getByText(/Lava refills Halemaʻumaʻu crater\./)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: site.headline })).toBeVisible();
+    expect(screen.getByText(site.story)).not.toBeVisible();
+    fireEvent.click(screen.getByText("About these images"));
+    expect(screen.getByText(site.story)).toBeVisible();
     expect(screen.getByText(/The crater floor changing texture\./)).toBeInTheDocument();
     expect(screen.getByText("3 passes · Nov 2025 – Nov 2026 · HH and HV")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "USGS HVO" })).toHaveAttribute("href", "https://www.usgs.gov/hvo");
@@ -191,7 +200,7 @@ describe("<LandChangePanel />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show the change map" }));
     expect(onToggleChange).toHaveBeenCalled();
     rerender(<LandChangePanel site={site} onBack={onBack} onToggleChange={onToggleChange} changeShown />);
-    expect(screen.getByRole("button", { name: "Show the images" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View radar images" })).toBeInTheDocument();
   });
 
   it("flags an unconfirmed place and counts the passes that have HV", () => {
@@ -221,7 +230,7 @@ describe("<LandChangePanel />", () => {
  */
 const DB_RANGE = [-30, 5];
 
-function LandHarness({ site: place, open = true, layer: chosenLayer = null, onLayerChange, onOverlay = () => {}, loadLayer, toDataUrl }) {
+function LandHarness({ site: place, open = true, layer: chosenLayer = null, onLayerChange, onOverlay = () => {}, loadLayer, toDataUrl, onShowCounted, inspection }) {
   const [dates, setDates] = useState(null);
   const [ownLayer, setOwnLayer] = useState(null);
   const [removeShift, setRemoveShift] = useState(true);
@@ -236,18 +245,25 @@ function LandHarness({ site: place, open = true, layer: chosenLayer = null, onLa
     ...(toDataUrl && { toDataUrl }),
   });
   useEffect(() => onOverlay(land.overlay), [land.overlay, onOverlay]);
+  const [layersHost, setLayersHost] = useState(null);
   if (!land.site) return null;
   return (
-    <LandPlayer
-      player={land}
-      opacity={0.85}
-      onOpacityChange={() => {}}
-      onLayerChange={(id) => {
-        setOwnLayer(id);
-        onLayerChange?.(id);
-      }}
-      onRemoveShiftChange={setRemoveShift}
-    />
+    <>
+      <div ref={setLayersHost} />
+      <LandPlayer
+        player={land}
+        layersHost={layersHost}
+        inspection={inspection}
+        opacity={0.85}
+        onOpacityChange={() => {}}
+        onLayerChange={(id) => {
+          setOwnLayer(id);
+          onLayerChange?.(id);
+        }}
+        onRemoveShiftChange={setRemoveShift}
+        onShowCounted={onShowCounted}
+      />
+    </>
   );
 }
 
@@ -257,36 +273,63 @@ describe("<LandPlayer />", () => {
   const url = (date) => `/api/scenes/landchange/kilauea/${date}.webp`;
   const pickLayer = (id) =>
     fireEvent.change(screen.getByRole("combobox", { name: "Image layer" }), { target: { value: id } });
+  const editDates = () => {
+    const compare = screen.getByText("Edit dates").closest("details");
+    compare.open = true;
+    fireEvent(compare, new Event("toggle"));
+  };
 
   it("opens on the suggested pair and puts the slider's pass on the map", () => {
     const onOverlay = vi.fn();
     render(<LandHarness {...props} onOverlay={onOverlay} />);
     expect(screen.getByText("2026-11-10", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.queryByRole("slider", { name: "Scene date" })).toBeNull();
+    editDates();
     expect(screen.getByText("pass 3 of 3")).toBeInTheDocument();
     expect(onOverlay).toHaveBeenLastCalledWith({ url: url("2026-11-10"), bbox: site.bbox });
-    fireEvent.change(screen.getByRole("slider", { name: "Scene date" }), { target: { value: "1" } });
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Scene date" }), { key: "ArrowLeft" });
     expect(onOverlay).toHaveBeenLastCalledWith({ url: url("2026-05-01"), bbox: site.bbox });
+  });
+
+  it("labels the visible gallery image and keeps both endpoints available during swipe", () => {
+    const { rerender } = render(<LandHarness {...props} inspection={{ mode: "before" }} />);
+    const image = screen.getByRole("group", { name: "Map image" });
+    expect(image).toHaveTextContent("2025-11-03");
+    expect(image).not.toHaveTextContent("2026-11-10");
+    rerender(<LandHarness {...props} inspection={{ mode: "swipe" }} />);
+    expect(image).toHaveTextContent(/2025-11-03.*→.*2026-11-10/);
+    rerender(<LandHarness {...props} />);
+    expect(image).toHaveTextContent("2026-11-10");
+    expect(image).not.toHaveTextContent("2025-11-03");
   });
 
   it("builds a change map since the chosen date and says how much changed", async () => {
     const loadLayer = vi.fn((u) => Promise.resolve(layer(u.includes("2025-11-03") ? 100 : 158)));
     const toDataUrl = vi.fn(() => "data:image/png;base64,CHANGE");
     const onOverlay = vi.fn();
-    render(<LandHarness {...props} onOverlay={onOverlay} loadLayer={loadLayer} toDataUrl={toDataUrl} />);
+    const show = vi.fn();
+    render(<LandHarness {...props} onOverlay={onOverlay} loadLayer={loadLayer} toDataUrl={toDataUrl} onShowCounted={show} />);
     pickLayer("change");
-    expect(screen.getByRole("combobox", { name: "Change since" })).toHaveValue("0");
+    expect(screen.queryByLabelText("Before date")).toBeNull();
+    editDates();
+    expect(screen.getByRole("combobox", { name: "Before date" })).toHaveValue("0");
     // Everything brightened alike, so with the area-wide shift removed nothing is left.
-    expect(await screen.findByText(/0\.0% of the land changed by more than 4 dB, after removing an area-wide \+8\.0 dB/)).toBeInTheDocument();
+    expect(await screen.findByText("0% of 4 eligible pixels beyond ±4 dB")).toBeInTheDocument();
+    expect(screen.getByText("Shift removed +7.99 dB")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Show .* counted/ })).toBeNull();
     expect(loadLayer).toHaveBeenCalledWith("/api/scenes/landchange/kilauea/2025-11-03.hh.png");
     await waitFor(() =>
       expect(onOverlay).toHaveBeenLastCalledWith({ url: "data:image/png;base64,CHANGE", bbox: site.bbox }),
     );
     // The legend's switch gives the raw difference back.
-    const compare = screen.getByText("Compare").closest("details");
-    compare.open = true;
-    fireEvent(compare, new Event("toggle"));
     fireEvent.click(screen.getByRole("checkbox", { name: /area-wide shift/ }));
-    expect(await screen.findByText(/100\.0% of the land changed by more than 4 dB$/)).toBeInTheDocument();
+    expect(await screen.findByText("100% of 4 eligible pixels beyond ±4 dB")).toBeInTheDocument();
+    expect(screen.getByText("No shift removed")).toBeInTheDocument();
+    expect(screen.getByText(/beyond ±4 dB count/)).toBeVisible();
+    expect(screen.getByText("−4")).toBeVisible();
+    expect(screen.getByText("+4")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Show 4 counted pixels" }));
+    expect(show).toHaveBeenCalledTimes(1);
   });
 
   it("never blanks the map or the dock while a time-lapse of change maps plays", async () => {
@@ -300,13 +343,14 @@ describe("<LandPlayer />", () => {
       const toDataUrl = vi.fn(() => `data:image/png;base64,MAP${(built += 1)}`);
       const onOverlay = vi.fn();
       render(<LandHarness {...props} onOverlay={onOverlay} loadLayer={loadLayer} toDataUrl={toDataUrl} />);
-      fireEvent.change(screen.getByRole("slider", { name: "Scene date" }), { target: { value: "1" } });
+      editDates();
+      fireEvent.keyDown(screen.getByRole("slider", { name: "Scene date" }), { key: "ArrowLeft" });
       pickLayer("change");
       // Until the first map exists, the pass's own image stays on the map.
       expect(onOverlay).toHaveBeenLastCalledWith({ url: url("2026-05-01"), bbox: site.bbox });
       expect(screen.getByText("Building the change map…")).toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(PLAY_MS * 2));
-      expect(screen.getByText(/of the land changed/)).toBeInTheDocument();
+      expect(screen.getByText(/of 4 eligible pixels/)).toBeInTheDocument();
 
       onOverlay.mockClear();
       fireEvent.click(screen.getByRole("button", { name: /Play/ }));

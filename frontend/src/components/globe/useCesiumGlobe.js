@@ -71,7 +71,7 @@ function tuneLoading(globe) {
   globe.depthTestAgainstTerrain = false;
 }
 
-function createGlobe(container) {
+function createGlobe(container, initial = GLOBE_HOME) {
   const widget = new CesiumWidget(container, {
     baseLayer: esriLayer(GLOBE_IMAGERY_URL, "Esri, Maxar, Earthstar Geographics, GIS User Community"),
     terrainProvider: new EllipsoidTerrainProvider(),
@@ -85,7 +85,7 @@ function createGlobe(container) {
   });
   const removeControls = setUpControls(widget);
   tuneLoading(widget.scene.globe);
-  widget.camera.setView({ destination: Cartesian3.fromDegrees(GLOBE_HOME.lon, GLOBE_HOME.lat, GLOBE_HOME.height) });
+  widget.camera.setView({ destination: Cartesian3.fromDegrees(initial.lon, initial.lat, initial.height) });
   return { widget, removeControls };
 }
 
@@ -93,13 +93,13 @@ function createGlobe(container) {
  * The Cesium globe in `containerRef` ({widget, removeControls}, null until made).
  * Calls `onUnavailable` where the browser can't draw it (no WebGL).
  */
-export function useCesiumGlobe(containerRef, onUnavailable) {
+export function useCesiumGlobe(containerRef, onUnavailable, overviewCamera) {
   const [globe, setGlobe] = useState(null);
   const unavailable = useStableCallback(onUnavailable);
   useEffect(() => {
     let made;
     try {
-      made = createGlobe(containerRef.current);
+      made = createGlobe(containerRef.current, overviewCamera?.current);
     } catch {
       unavailable();
       return undefined;
@@ -110,6 +110,6 @@ export function useCesiumGlobe(containerRef, onUnavailable) {
       made.removeControls();
       if (!made.widget.isDestroyed()) made.widget.destroy();
     };
-  }, [containerRef, unavailable]);
+  }, [containerRef, unavailable, overviewCamera]);
   return globe;
 }

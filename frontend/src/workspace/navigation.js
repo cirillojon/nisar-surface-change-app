@@ -46,12 +46,12 @@ export const storyListFrom = (value) => (STORY_LISTS.includes(value) ? value : "
 
 export const findingParam = (f) => (f ? `${f.slug}${f.moment != null ? `:${f.moment}` : ""}` : null);
 
-/** A link can seed the timeline and open the two passes together. */
-export function parseComparison(value) {
+/** A gallery's slider can sit on either side of its independently chosen reference pass. */
+export function parseComparison(value, { gallery = false } = {}) {
   if (!value) return null;
   const [from, to, layer = null, extra] = value.split(",");
   const date = /^\d{4}-\d{2}-\d{2}$/;
-  return extra === undefined && date.test(from) && date.test(to) && from < to ? { from, to, layer } : null;
+  return extra === undefined && date.test(from) && date.test(to) && (gallery || from < to) ? { from, to, layer } : null;
 }
 
 export function comparisonParam(comparison) {
@@ -83,7 +83,7 @@ export function readWorkspaceUrl(searchParams) {
     site: get("site"),
     date: get("date"),
     place: get("place"),
-    comparison: parseComparison(get("compare")),
+    comparison: parseComparison(get("compare"), { gallery: Boolean(get("place") && !get("site")) }),
     finding: get("finding"),
     list: get("list"),
     demo: params.has("demo"),
@@ -92,7 +92,7 @@ export function readWorkspaceUrl(searchParams) {
 
 /**
  * The workspace's query parameters for a selection:
- * `?mode=…` plus `&site=…&date=…` or `&place=…`, and `&finding=…` in Stories.
+ * `?mode=…` plus a site or place, an optional date, and `&finding=…` in Stories.
  * A comparison carries its own two dates and optional image layer.
  * `list` ("latest") is kept in Stories while the list shows (nothing open).
  */
@@ -100,12 +100,9 @@ export function workspaceParams({
   mode, site = null, date = null, place = null, finding = null, comparison = null, list = "theme",
 }) {
   const params = { mode };
-  if (site) {
-    params.site = site;
-    if (date && !comparison) params.date = date;
-  } else if (place) {
-    params.place = place;
-  }
+  if (site) params.site = site;
+  else if (place) params.place = place;
+  if ((site || place) && date && !comparison) params.date = date;
   if (mode === "stories" && finding) params.finding = findingParam(finding);
   if ((site || place) && comparison) params.compare = comparisonParam(comparison);
   if (mode === "stories" && list !== "theme" && !site && !place && !finding) params.list = list;

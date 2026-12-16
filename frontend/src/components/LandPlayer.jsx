@@ -1,22 +1,13 @@
-import { imageLayerOptions, layerLegend } from "../services/layers.js";
-import { CHANGE_LIMIT_DB, CHANGED_DB } from "../services/landchange.js";
-import ScenePlayer from "./ScenePlayer.jsx";
+import { imageLayerOptions, layerLegend, LAYERS } from "../services/layers.js";
+import { CHANGED_DB } from "../services/landchange.js";
+import ChangeKey from "./land/ChangeKey.jsx";
+import ScenePlayer, { PassDates } from "./ScenePlayer.jsx";
 
-const CHANGE_RAMP = {
-  className: "ramp-change",
-  labels: [`−${CHANGE_LIMIT_DB} dB (darker)`, "no change", `+${CHANGE_LIMIT_DB} dB (brighter)`],
-};
-const CHANGE_LEGEND =
-  "Red: brighter than on the “since” date. Blue: darker. Wet ground and wind on water also change brightness; water that is dark on both dates is left out of the percentage.";
-
-/** "4.2% of the land changed by more than 3 dB, after removing an area-wide +0.4 dB", or why not. */
-function changeFigure(result, removeShift) {
+function changeFigure(result) {
   if (!result) return "Building the change map…";
   if (result.error) return result.error;
-  const shift = removeShift && Math.abs(result.shift) >= 0.1
-    ? `, after removing an area-wide ${result.shift > 0 ? "+" : "−"}${Math.abs(result.shift).toFixed(1)} dB`
-    : "";
-  return `${result.changedPct.toFixed(1)}% of the land changed by more than ${CHANGED_DB} dB${shift}`;
+  if (!result.land) return "No eligible pixels to compare.";
+  return `${Number(result.changedPct.toFixed(2))}% of ${result.land.toLocaleString()} eligible pixels beyond ±${CHANGED_DB} dB`;
 }
 
 /** The tour's marked dates, as positions on the bar (dates the place doesn't have are left out). */
@@ -36,23 +27,31 @@ function layersOf(player) {
   ];
 }
 
-/** Under the bar while comparing: the "since" date, how much changed, and the color key. */
-function ChangeNote({ player, scenes, dateLabel }) {
-  const { from, change, removeShift, setFrom } = player;
+/** The number, dates and correction must all describe the same rendered grid. */
+function ChangeNote({ player, onShowCounted, inspection }) {
+  const { passes, from, to, change, removeShift } = player;
+  const { result, pending } = change;
+  const count = !pending && result?.land ? result.brighter + result.darker : 0;
+  const inspecting = inspection?.mode === "counted" || inspection?.mode === "change";
   return (
     <>
-      <label className="change-from">
-        Change since
-        <select value={from} onChange={(e) => setFrom(Number(e.target.value))} aria-label="Change since">
-          {scenes.map((s, i) => (
-            <option key={s.date} value={i}>{s.date}{dateLabel?.(s) ?? ""}</option>
-          ))}
-        </select>
-      </label>
-      <span className="change-figure" data-pending={change.pending || undefined}>{changeFigure(change.result, removeShift)}</span>
-      <span className="change-key" aria-hidden="true">
-        <i className="key-darker" />darker <i className="key-brighter" />brighter
-      </span>
+      <strong className="change-figure">
+        {from === to ? "Choose two different dates to compare" : changeFigure(pending ? null : result)}
+      </strong>
+      <PassDates first={passes[from]} last={passes[to]} displayDate={inspection?.mode === "before" ? passes[from].date : null} />
+      {!pending && result?.land > 0 && from !== to && (
+        <span className="pass-correction">
+          <span className="muted">{removeShift
+            ? `Shift removed ${result.shift > 0 ? "+" : ""}${result.shift.toFixed(2)} dB`
+            : "No shift removed"}</span>
+          {onShowCounted && count > 0 && (
+            <button type="button" className="btn btn-secondary btn-small show-counted"
+              data-inspecting={inspecting || undefined} tabIndex={inspecting ? -1 : undefined} onClick={onShowCounted}>
+              Show {count.toLocaleString()} counted {count === 1 ? "pixel" : "pixels"}
+            </button>
+          )}
+        </span>
+      )}
     </>
   );
 }
@@ -65,13 +64,15 @@ function ChangeNote({ player, scenes, dateLabel }) {
  * the map; it lives in the dock, not in the side panel, so the dates, layer
  * and playback carry over when the panel changes.
  */
-export default function LandPlayer({ player, opacity, onOpacityChange, onLayerChange, onRemoveShiftChange, colorLegend, guideDates = null, comparison = null }) {
+export default function LandPlayer({ player, opacity, onOpacityChange, onLayerChange, onRemoveShiftChange, colorLegend,
+  guideDates = null, comparison = null, inspection = null, onShowCounted, layersHost, guided }) {
   const { site, passes, dates, from, to, layer, changing, everyHv, mapUrl, maps, removeShift } = player;
-  const scenes = passes.map((p) => ({ date: p.date, quality: p.quality, image_url: p.image_url }));
+  const scenes = passes;
+  const viewed = scenes[inspection?.mode === "before" ? from : to];
   const event = site.event;
   const dateLabel = event ? (s) => (s.date >= event.date ? " (after)" : " (before)") : null;
   let note = null;
-  if (changing) note = <ChangeNote player={player} scenes={scenes} dateLabel={dateLabel} />;
+  if (changing) note = <ChangeNote player={player} onShowCounted={onShowCounted} inspection={inspection} />;
   else if (layer === "color" && !everyHv) note = "Gray frames are passes where only HH was collected.";
 
   return (
@@ -82,12 +83,23 @@ export default function LandPlayer({ player, opacity, onOpacityChange, onLayerCh
       before={from}
       onBeforeChange={player.setFrom}
       comparison={comparison}
+      layersHost={layersHost}
+      result={guided ? null : (
+        <div className="pass-result" role="group" aria-label={changing ? "Map comparison" : "Map image"}>
+          {changing ? note : <>
+            {inspection?.mode === "swipe" && from !== to
+              ? <PassDates first={scenes[from]} last={scenes[to]} />
+              : <><strong>{viewed.date}</strong><span className="muted">{viewed.quality}</span></>}
+            <span className="muted">{LAYERS[layer]?.label}{note && <> · <span>{note}</span></>}</span>
+          </>}
+        </div>
+      )}
       opacity={opacity}
       onOpacityChange={onOpacityChange}
       product="GCOV"
       title={`${site.name}: NISAR images over time`}
-      legend={changing ? CHANGE_LEGEND : layerLegend(layer, colorLegend).text}
-      ramp={changing ? CHANGE_RAMP : layerLegend(layer).ramp}
+      legend={changing ? <ChangeKey /> : layerLegend(layer, colorLegend).text}
+      ramp={changing ? null : layerLegend(layer).ramp}
       legendExtra={changing && (
         <label className="small change-shift">
           <input type="checkbox" checked={removeShift} onChange={(e) => onRemoveShiftChange(e.target.checked)} />
@@ -100,7 +112,7 @@ export default function LandPlayer({ player, opacity, onOpacityChange, onLayerCh
       imageUrl={mapUrl}
       ready={changing ? (i) => maps.get(passes[from], passes[i], removeShift) : null}
       loopFrom={changing && from < passes.length - 1 ? from + 1 : 0}
-      note={note}
+      note={guided ? note : null}
       dateLabel={dateLabel}
       guide={guideMarks(guideDates, dates)}
       docked

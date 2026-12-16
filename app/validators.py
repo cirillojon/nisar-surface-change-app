@@ -6,7 +6,7 @@ invalid input; callers translate to a 400 JSON response.
 """
 import math
 import re
-from datetime import date
+from datetime import date, timedelta
 
 # Generic external IDs: ASCII alphanumerics + dash/underscore/dot/colon.
 _ID_RE = re.compile(r"^[A-Za-z0-9_\-\.:]{1,80}$")
@@ -24,10 +24,35 @@ def validate_float(value, field, min_value, max_value):
     # bool is an int subclass; reject it explicitly.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be a number")
-    v = float(value)
-    if not math.isfinite(v) or v < min_value or v > max_value:
+    if not min_value <= value <= max_value or not math.isfinite(value):
         raise ValueError(f"{field} must be between {min_value} and {max_value}")
-    return v
+    return float(value)
+
+
+def validate_db_integer(value, field):
+    """Non-negative integer representable by a signed 64-bit SQL parameter."""
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} must be an integer") from None
+    if not 0 <= n <= 2**63 - 1:
+        raise ValueError(f"{field} must be between 0 and {2**63 - 1}")
+    return n
+
+
+def date_window(start: date | None, end: date | None, default_days: int | None = None):
+    """Fill in an optional lookback without going before the first calendar day."""
+    if default_days is not None:
+        end = end or date.today()
+        try:
+            start = start or end - timedelta(days=default_days)
+        except OverflowError:
+            raise ValueError(f"end is too early for a {default_days}-day lookback; provide start") from None
+    if start is None or end is None:
+        raise ValueError("start and end dates are required (YYYY-MM-DD)")
+    if start > end:
+        raise ValueError("start must be on or before end")
+    return start, end
 
 
 def validate_optional_date(value, field):

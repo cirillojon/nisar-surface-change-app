@@ -1,5 +1,9 @@
 import WorkspaceLayout from "./components/WorkspaceLayout.jsx";
 import { useWorkspace } from "./useWorkspace.js";
+import { lazy, Suspense } from "react";
+import { useLocation } from "react-router-dom";
+
+const Markets = lazy(() => import("./markets/Markets.jsx"));
 
 /**
  * The map workspace. The platform keeps it mounted while docs pages are
@@ -10,7 +14,18 @@ import { useWorkspace } from "./useWorkspace.js";
  * Its state and behaviour are in useWorkspace.js (and the files it names);
  * its layout in components/WorkspaceLayout.jsx.
  */
-export default function WorkspaceApp({ active = true }) {
+export default function WorkspaceApp({ active = true, siteMenu }) {
+  const location = useLocation();
+  const View = new URLSearchParams(location.search).get("mode") === "markets" ? Markets : StudyWorkspace;
+  // Keep the revealed workspace on screen during the router's lazy transition.
+  return (
+    <Suspense fallback={<p className="pf-loading" role="status">Loading markets…</p>}>
+      <View siteMenu={siteMenu} active={active} />
+    </Suspense>
+  );
+}
+
+function StudyWorkspace({ active, siteMenu }) {
   const ws = useWorkspace(active);
-  return <WorkspaceLayout ws={ws} />;
+  return <WorkspaceLayout ws={ws} siteMenu={siteMenu} />;
 }

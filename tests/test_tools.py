@@ -56,6 +56,46 @@ def test_tool_argument_checks(client):
     assert client.post("/api/tools/nope", json={}).status_code == 404
 
 
+@pytest.mark.parametrize("tool,args", [
+    ("list_sites", []),
+    ("search_docs", {"query": 123}),
+    ("search_docs", {"query": "rain", "limit": "ten"}),
+    ("search_docs", {"query": "rain", "limit": True}),
+    ("search_docs", {"query": "rain", "limit": 9}),
+    ("get_site_timeseries", {"site": str(2**63)}),
+    ("build_finding", {"story": "okavango", "moment": 1.7}),
+    ("build_finding", {"story": "jamuna", "moment": 800}),
+    ("list_stories", {"theme": "invalid"}),
+    ("coverage_check", {"bbox": [0, 0, 1, 1], "end": "0001-01-01"}),
+    ("search_granules", {"bbox": [0, 0, 1, 1], "end": "0001-01-01"}),
+    ("open_in_workspace", {"date": "2026-02-29"}),
+    ("height_profile", {"line": [[0, 0], ["0.1", 0]]}),
+    ("coverage_check", {"bbox": [0, False, 1, 1]}),
+    ("coverage_check", {"bbox": [0, 0, 10**400, 1]}),
+])
+def test_tool_input_boundaries_are_bad_requests(client, tool, args):
+    response = client.post(f"/api/tools/{tool}", json=args)
+    assert response.status_code == 400
+    assert response.get_json()["error"]
+
+
+def test_malformed_tool_body_does_not_run_an_argumentless_tool(client):
+    response = client.post("/api/tools/list_sites", data="{", content_type="application/json")
+    assert response.status_code == 400
+
+
+def test_profile_unavailability_is_a_service_error(client, monkeypatch):
+    from app import profiles
+
+    def unavailable(line):
+        raise profiles.ProfileUnavailable("Profile service is busy")
+
+    monkeypatch.setattr(profiles, "start", unavailable)
+    response = client.post("/api/tools/height_profile", json={"line": [[0, 0], [0.1, 0]]})
+    assert response.status_code == 503
+    assert response.get_json()["error"] == "Profile service is busy"
+
+
 def test_open_in_workspace(client, seeded_site):
     r = client.post("/api/tools/open_in_workspace", json={"site": "test-subsidence", "date": "2026-06-13"})
     assert r.get_json()["result"]["url"] == "/workspace?site=test-subsidence&date=2026-06-13"
@@ -202,6 +242,18 @@ def test_mcp_tools_on_and_assistant_off_by_default(monkeypatch):
     assert client.get("/api/tools").status_code == 200
     assert client.get("/api/assistant/status").status_code == 404
     assert client.get("/api/openapi.json").status_code == 200
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_documentation_search_links_only_to_enabled_assistant(monkeypatch, enabled):
+    from app import create_app
+
+    monkeypatch.setenv("ENABLE_AI", "1" if enabled else "0")
+    monkeypatch.setenv("ENABLE_MCP", "1")
+    client = create_app().test_client()
+    reply = client.post("/api/tools/search_docs", json={"query": "assistant"})
+    paths = [doc["path"] for doc in reply.get_json()["result"]["results"]]
+    assert ("/docs/developers/assistant" in paths) == enabled
 
 
 def test_mcp_tools_can_be_switched_off(monkeypatch):

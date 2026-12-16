@@ -114,3 +114,27 @@ def test_orbit_endpoint(client, celestrak):
         "start=2026-01-01T00:00:00Z",  # far from the elements' epoch
     ):
         assert client.get(f"/api/nisar/orbit?{query}").status_code == 400, query
+
+
+def test_equivalent_orbit_offsets_produce_identical_tracks(client, celestrak):
+    start = _EPOCH.replace(hour=22)
+    end = start + timedelta(hours=3)
+
+    def track(zone):
+        response = client.get("/api/nisar/orbit", query_string={
+            "start": start.astimezone(zone).isoformat(), "end": end.astimezone(zone).isoformat(),
+        })
+        assert response.status_code == 200
+        return response.get_json()
+
+    utc = track(timezone.utc)
+    assert track(timezone(timedelta(hours=-5))) == utc
+    assert track(timezone(timedelta(hours=5, minutes=30))) == utc  # next calendar day
+
+
+@pytest.mark.parametrize("start", ["9999-12-31", "0001-01-01T00:00:00+05:30"])
+def test_calendar_overflow_is_rejected_before_fetching_elements(client, celestrak, start):
+    response = client.get("/api/nisar/orbit", query_string={"start": start})
+    assert response.status_code == 400
+    assert "error" in response.get_json()
+    assert not celestrak

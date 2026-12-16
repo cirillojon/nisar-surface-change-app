@@ -17,13 +17,13 @@ from __future__ import annotations
 
 import gzip
 import json
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, Response, abort, jsonify, request, send_file
 
 from app import coverage_map, limiter, nisar, orbit, profiles, sme2
-from app.validators import validate_bbox, validate_choice, validate_optional_date
+from app.bundled import cached_bundle
+from app.validators import date_window, validate_bbox, validate_choice, validate_optional_date
 
 nisar_blueprint = Blueprint('nisar', __name__)
 
@@ -34,7 +34,7 @@ def _json_maybe_gzip(payload, max_age=0):
     """JSON, gzipped when the client accepts it (these payloads are 100-300 KB)."""
     body = json.dumps(payload, separators=(',', ':')).encode('utf-8')
     resp = Response(mimetype='application/json')
-    if 'gzip' in request.headers.get('Accept-Encoding', ''):
+    if request.accept_encodings['gzip'] > 0:
         body = gzip.compress(body, compresslevel=6)
         resp.headers['Content-Encoding'] = 'gzip'
     resp.set_data(body)
@@ -66,13 +66,11 @@ def search_granules():
             raise ValueError('bbox is required')
         bbox = validate_bbox(args['bbox'])
         product = validate_choice(args.get('product', 'GCOV'), 'product', nisar.PRODUCTS)
-        end = validate_optional_date(args.get('end'), 'end') or date.today()
-        start = (
-            validate_optional_date(args.get('start'), 'start')
-            or end - timedelta(days=_DEFAULT_LOOKBACK_DAYS)
+        start, end = date_window(
+            validate_optional_date(args.get('start'), 'start'),
+            validate_optional_date(args.get('end'), 'end'),
+            _DEFAULT_LOOKBACK_DAYS,
         )
-        if start > end:
-            raise ValueError('start must be on or before end')
         try:
             limit = int(args.get('limit', 20))
         except ValueError:
@@ -86,14 +84,6 @@ def search_granules():
         return jsonify({'error': str(exc)}), 502
 
     return jsonify({**result, 'start': start.isoformat(), 'end': end.isoformat()})
-
-
-def _hits(bbox, start, end, product):
-    """Granules of ``product`` over the box, or None if the search failed."""
-    try:
-        return nisar.search_granules(bbox, start, end, product=product, limit=1)['hits']
-    except nisar.NisarSearchError:
-        return None
 
 
 @nisar_blueprint.route('/coverage')
@@ -111,24 +101,26 @@ def coverage():
         if not args.get('bbox'):
             raise ValueError('bbox is required')
         bbox = validate_bbox(args['bbox'])
-        end = validate_optional_date(args.get('end'), 'end') or date.today()
-        start = (
-            validate_optional_date(args.get('start'), 'start')
-            or end - timedelta(days=_DEFAULT_LOOKBACK_DAYS)
+        start, end = date_window(
+            validate_optional_date(args.get('start'), 'start'),
+            validate_optional_date(args.get('end'), 'end'),
+            _DEFAULT_LOOKBACK_DAYS,
         )
-        if start > end:
-            raise ValueError('start must be on or before end')
     except ValueError as exc:
         return jsonify({'error': str(exc)}), 400
 
-    names = list(nisar.PRODUCTS)
-    with ThreadPoolExecutor(max_workers=len(names)) as pool:
-        counts = list(pool.map(lambda name: _hits(bbox, start, end, name), names))
-    return jsonify({
-        'products': dict(zip(names, counts)),
+    results = nisar.coverage_searches(bbox, start, end, nisar.PRODUCTS, limit=1)
+    counts = {name: result.get('hits') for name, result in results.items()}
+    failures = sum(count is None for count in counts.values())
+    body = {
+        'products': counts,
         'start': start.isoformat(),
         'end': end.isoformat(),
-    })
+        'status': 'partial' if failures else 'complete',
+    }
+    if failures == len(counts):
+        return jsonify({**body, 'status': 'unavailable', 'error': 'Coverage is unavailable. Try again shortly.'}), 503
+    return jsonify(body)
 
 
 @nisar_blueprint.route('/browse-bounds')
@@ -180,7 +172,9 @@ def start_profile():
     Starts (or finds) the background job measuring height change along the
     line over NISAR's full record; poll ``GET /profiles/<id>``.
     """
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({'error': 'Expected a JSON object containing line'}), 400
     try:
         status = profiles.start(body.get('line'))
     except ValueError as exc:
@@ -213,6 +207,7 @@ def coverage_map_info():
 @nisar_blueprint.route('/coverage-map/grid')
 # A slider steps through months, one request each.
 @limiter.limit("600 per minute")
+@cached_bundle(sources=lambda: (coverage_map.DATA_PATH,))
 def coverage_map_grid():
     """Query params: ``product`` (default GCOV), ``metric`` (default passes),
     ``month`` ``YYYY-MM`` (default: the latest), ``window`` ``month`` |
@@ -255,7 +250,10 @@ def orbit_track():
     try:
         now = datetime.now(timezone.utc).replace(microsecond=0)
         start = _utc_param(args['start'], 'start') if args.get('start') else now - timedelta(hours=12)
-        end = _utc_param(args['end'], 'end') if args.get('end') else start + timedelta(hours=24)
+        try:
+            end = _utc_param(args['end'], 'end') if args.get('end') else start + timedelta(hours=24)
+        except OverflowError:
+            raise ValueError('start is too late for a 24-hour window; provide end') from None
         try:
             step = int(args.get('step', 60))
         except ValueError:

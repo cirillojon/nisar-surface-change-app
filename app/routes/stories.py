@@ -17,7 +17,8 @@ import logging
 
 from flask import Blueprint, Response, jsonify, request
 
-from app import limiter, stories
+from app import auto, drivers, limiter, stories
+from app.bundled import cached_bundle
 from app.validators import validate_bbox, validate_optional_date
 
 logger = logging.getLogger(__name__)
@@ -29,8 +30,14 @@ def _error(exc, status=400):
     return jsonify({'error': str(exc)}), status
 
 
+def _story_files():
+    return (stories.STORIES_PATH, stories.LANDCHANGE_PATH, auto.PLACES_PATH, auto.STORIES_PATH,
+            drivers.SNAPSHOT_PATH)
+
+
 @stories_blueprint.route('/stories')
 @limiter.limit("120 per minute")
+@cached_bundle(database=True, sources=_story_files)
 def list_stories():
     a = request.args
     try:
@@ -43,6 +50,7 @@ def list_stories():
 
 @stories_blueprint.route('/stories/feed')
 @limiter.limit("120 per minute")
+@cached_bundle(database=True, sources=_story_files)
 def story_feed():
     a = request.args
     try:
@@ -55,6 +63,7 @@ def story_feed():
 
 @stories_blueprint.route('/stories/<slug>')
 @limiter.limit("120 per minute")
+@cached_bundle(database=True, sources=_story_files)
 def get_story(slug):
     try:
         return jsonify(stories.get_story(slug))
@@ -64,6 +73,7 @@ def get_story(slug):
 
 @stories_blueprint.route('/stories/<slug>/series.csv')
 @limiter.limit("60 per minute")
+@cached_bundle(database=True)
 def story_series_csv(slug):
     try:
         text = stories.series_csv(slug)
@@ -76,6 +86,7 @@ def story_series_csv(slug):
 
 @stories_blueprint.route('/stories/<slug>/export.geojson')
 @limiter.limit("60 per minute")
+@cached_bundle(database=True, sources=_story_files)
 def story_geojson(slug):
     moment = request.args.get('moment')
     try:
@@ -90,6 +101,7 @@ def story_geojson(slug):
 
 @stories_blueprint.route('/findings/<slug>')
 @limiter.limit("120 per minute")
+@cached_bundle(database=True, sources=_story_files)
 def get_finding(slug):
     moment = request.args.get('moment')
     try:
@@ -110,4 +122,5 @@ def coverage():
         )
     except (ValueError, stories.StoryError) as exc:
         return _error(exc)
-    return jsonify(stories.coverage_check(bbox, start, end))
+    result = stories.coverage_check(bbox, start, end)
+    return jsonify(result), 503 if result['status'] == 'unavailable' else 200

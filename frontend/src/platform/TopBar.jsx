@@ -70,7 +70,7 @@ export default function TopBar({ inWorkspace, onSearch }) {
   );
 
   return (
-    <header className={onHome ? "pf-topbar pf-topbar-home" : "pf-topbar"}>
+    <header className={inWorkspace ? "workspace-brand" : onHome ? "pf-topbar pf-topbar-home" : "pf-topbar"}>
       <div className="pf-topbar-row">
         <Link to="/" className="pf-brand" aria-label="NISAR Surface Change Explorer, home">
           <Logo />
@@ -130,10 +130,10 @@ export default function TopBar({ inWorkspace, onSearch }) {
                 );
               })}
             </nav>
-            {onHome && actions}
+            {(onHome || inWorkspace) && actions}
           </div>
         </div>
-        {!onHome && actions}
+        {!onHome && !inWorkspace && actions}
       </div>
     </header>
   );

@@ -24,6 +24,15 @@ export const FRESH_VIEW = Object.freeze({
   pendingDate: null,
   keepDate: false,
   siteLayer: "color",
+  siteBefore: null,
+  // Looking at one of a story's images leaves the applied date pair intact.
+  previewDate: null,
+  profileView: null,
+  received: null,
+  camera: null,
+  // The previous mode's camera belongs only to this selection.
+  otherCamera: null,
+  inspection: null,
   // The linked pair that opened the timeline comparison, if any.
   comparison: null,
   // A gallery place (or the tour's imagery) in its player: its layer (null:
@@ -53,12 +62,18 @@ export function selectionReducer(state, action) {
   switch (action.type) {
     // Select `target` (null: nothing), starting its view afresh plus `view`.
     case "select":
-      return { target: action.target ?? null, ...FRESH_VIEW, ...action.view };
+      return { target: action.target ?? null, ...FRESH_VIEW, evidenceOpen: action.target?.kind !== "site", ...action.view };
     // One view field, set to a value or by an updater of its current value.
     case "set": {
       if (!Object.hasOwn(FRESH_VIEW, action.field)) throw new Error(`Unknown selection field: ${action.field}`);
       const value = typeof action.value === "function" ? action.value(state[action.field]) : action.value;
-      return Object.is(value, state[action.field]) ? state : { ...state, [action.field]: value };
+      const unchanged = Object.is(value, state[action.field]);
+      if (unchanged && !(state.previewDate && action.field === "sceneIndex")) return state;
+      const next = { ...state, [action.field]: value };
+      if (state.previewDate && ["sceneIndex", "siteBefore", "comparison", "inspection", "catalogOpen"].includes(action.field)) {
+        next.previewDate = null;
+      }
+      return next;
     }
     default:
       throw new Error(`Unknown selection action: ${action.type}`);

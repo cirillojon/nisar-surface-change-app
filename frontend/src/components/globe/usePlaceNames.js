@@ -14,7 +14,7 @@ import {
   VerticalOrigin,
 } from "cesium";
 
-import { LABEL_STYLE, declutter, labelFont, placeList, zoomAtDistance } from "../../services/globeLabels.js";
+import { LABEL_STYLE, declutter, labelBox, labelFont, placeList, zoomAtDistance } from "../../services/globeLabels.js";
 
 const BLACK = Color.fromCssColorString("#05080f");
 const BORDER = Color.fromCssColorString("#ffe08a").withAlpha(0.55);
@@ -90,6 +90,12 @@ function createPlaceNames(scene, data) {
       if (!occluder.isPointVisible(place.position)) continue;
       const xy = scene.cartesianToCanvasCoordinates(place.position, onScreen);
       if (!xy || xy.x < 0 || xy.y < 0 || xy.x > width || xy.y > height) continue;
+      const bounds = labelBox(place, xy.x, xy.y);
+      const tilted = camera.pitch > -1.2;
+      if (bounds.left < 5 || bounds.right > width - 5 || bounds.bottom > height - 12
+        || bounds.top < (tilted ? Math.min(55, height * 0.12) : 8)
+        || (bounds.left < 64 && bounds.top < 244)
+        || (bounds.right > width - 164 && bounds.top < 60)) continue;
       candidates.push({ place, x: xy.x, y: xy.y });
     }
     const shown = declutter(candidates);

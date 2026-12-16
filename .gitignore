@@ -99,3 +99,5 @@ notes
 
 # AI assistant local config
 .claude/
+frontend/test-results/
+frontend/playwright-report/

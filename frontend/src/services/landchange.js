@@ -48,6 +48,13 @@ export function boxBlur(values, w, h, r = BLUR_RADIUS) {
 // change its brightness, so it's left out of the "% changed" figure.
 export const WATER_DB = -18;
 
+export function pixelStatus(before, after, difference) {
+  if (!Number.isFinite(difference)) return "missing";
+  if (before < WATER_DB && after < WATER_DB) return "excluded";
+  if (Math.abs(difference) <= CHANGED_DB) return "below";
+  return difference > 0 ? "brighter" : "darker";
+}
+
 const median = (values) => {
   if (!values.length) return 0;
   const s = Float64Array.from(values).sort();
@@ -69,7 +76,7 @@ export function changeMap(
   after,
   w,
   h,
-  { limit = CHANGE_LIMIT_DB, radius = BLUR_RADIUS, range, removeShift = true } = {},
+  { limit = CHANGE_LIMIT_DB, radius = BLUR_RADIUS, range, removeShift = true, inspect = false } = {},
 ) {
   const n = w * h;
   const a = new Float64Array(n);
@@ -93,12 +100,41 @@ export function changeMap(
   const rgba = new Uint8ClampedArray(n * 4);
   let land = 0;
   let changed = 0;
+  let brighter = 0;
+  let strongest = null;
+  // Half-open cell edges in image space. Only the optional inspection
+  // view needs these, and the result uses the exact counting predicate.
+  let left = w, top = h, right = 0, bottom = 0;
   for (let i = 0; i < n; i++) {
-    if (Number.isNaN(diff[i])) continue;
+    if (Number.isNaN(diff[i])) {
+      if (inspect) rgba.set((i % w + Math.floor(i / w)) % 7 < 2 ? [123, 122, 139, 200] : [20, 20, 26, 215], i * 4);
+      continue;
+    }
     const d = diff[i] - shift;
-    if (!(a[i] < WATER_DB && b[i] < WATER_DB)) {
+    const status = pixelStatus(a[i], b[i], d);
+    if (status !== "excluded") {
       land++;
-      if (Math.abs(d) > CHANGED_DB) changed++;
+      if (status === "brighter" || status === "darker") {
+        changed++;
+        if (d > 0) brighter++;
+        if (inspect) {
+          if (strongest == null || Math.abs(d) > Math.abs(diff[strongest] - shift)) strongest = i;
+          const x = i % w, y = Math.floor(i / w);
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+          right = Math.max(right, x + 1);
+          bottom = Math.max(bottom, y + 1);
+        }
+      }
+    }
+    if (inspect) {
+      // Separation by intensity and pattern also works when hue cannot be distinguished.
+      const stipple = i % w % 5 === 0 && Math.floor(i / w) % 5 === 0;
+      const colors = status === "excluded" ? (stipple ? [130, 142, 166, 255] : [30, 39, 53, 200])
+        : status === "below" ? [180, 180, 185, 130]
+          : status === "brighter" ? [255, 60, 64, 255] : [25, 146, 255, 255];
+      rgba.set(colors, i * 4);
+      continue;
     }
     const t = Math.max(-1, Math.min(1, d / limit));
     const end = t < 0 ? DARKER : BRIGHTER;
@@ -106,7 +142,19 @@ export function changeMap(
     for (let c = 0; c < 3; c++) rgba[i * 4 + c] = SAME[c] + (end[c] - SAME[c]) * f;
     rgba[i * 4 + 3] = 255;
   }
-  return { rgba, shift, changedPct: land ? (100 * changed) / land : 0 };
+  return {
+    rgba, shift, changedPct: land ? (100 * changed) / land : 0,
+    commonPixels: measured.length, totalPixels: n, land, brighter, darker: changed - brighter,
+    ...(inspect && {
+      width: w, height: h, strongest,
+      countedBounds: changed ? [left, top, right, bottom] : null,
+      sample(i) {
+        if (!Number.isInteger(i) || i < 0 || i >= n) return null;
+        const difference = diff[i] - shift;
+        return { before: a[i], after: b[i], difference, status: pixelStatus(a[i], b[i], difference) };
+      },
+    }),
+  };
 }
 
 /** Load an 8-bit layer image into one value per pixel (browser only). */
@@ -170,8 +218,8 @@ export function createChangeMaps({ load = loadLayer, draw = toDataUrl, urlOf = (
       p = Promise.all([layer(from), layer(to)])
         .then(([a, b]) => {
           if (a.width !== b.width || a.height !== b.height) return { error: "These two passes don't line up." };
-          const { rgba, changedPct, shift } = changeMap(a.values, b.values, a.width, a.height, { range, removeShift });
-          const result = { url: draw(rgba, a.width, a.height), changedPct, shift, from: from.date, to: to.date };
+          const { rgba, ...stats } = changeMap(a.values, b.values, a.width, a.height, { range, removeShift });
+          const result = { url: draw(rgba, a.width, a.height), ...stats, from: from.date, to: to.date };
           built.set(key, result);
           if (built.size > MAX_CHANGE_MAPS) built.delete(built.keys().next().value);
           return result;
@@ -183,7 +231,20 @@ export function createChangeMaps({ load = loadLayer, draw = toDataUrl, urlOf = (
     return p;
   };
   const peek = (from, to, removeShift = true) => built.get(keyOf(from, to, removeShift));
-  return { get, peek };
+  // The detailed grid belongs only to the active inspector. Keeping its
+  // arrays on every cached playback frame would quickly exhaust memory.
+  async function inspect(from, to, removeShift = true) {
+    if (!from?.hh_url || !to?.hh_url) return { error: "These passes have no HH layer." };
+    try {
+      const [a, b] = await Promise.all([layer(from), layer(to)]);
+      if (a.width !== b.width || a.height !== b.height) return { error: "These two passes don't line up." };
+      const { rgba, ...detail } = changeMap(a.values, b.values, a.width, a.height, { range, removeShift, inspect: true });
+      return { ...detail, url: draw(rgba, a.width, a.height) };
+    } catch {
+      return { error: "Couldn't read the aligned HH layers." };
+    }
+  }
+  return { get, peek, inspect };
 }
 
 export const STATUS_LABEL = {

@@ -187,9 +187,9 @@ npm run dev
    `"site_count": 6`.
 2. <http://localhost:5173/workspace> shows the map, with a marker for
    every place and the Stories list beside it.
-3. Click **Mexico City**. A red subsidence map appears over the city,
-   with a chart dropping to about −200 mm. Press **▶ Play** to watch
-   the city sink pass by pass.
+3. Click **Mexico City**. Open **What NISAR saw** for a chart dropping
+   to about −200 mm along the radar's line of sight. Open **Edit dates**
+   and press **Play** to see the passes in sequence.
 4. On the **Investigate** tab, click anywhere on land. A yellow box appears and NISAR catalog
    results for that spot load.
 
@@ -218,15 +218,16 @@ cd frontend && npm test       # frontend
 
 | Area                 | What you can do                                                                         |
 | -------------------- | --------------------------------------------------------------------------------------- |
-| Map (right)          | Switch basemaps (top-right): Satellite, Streets, NASA GIBS true color                   |
-| Tabs (top)           | **Stories** (a question and hypotheses per place), **Investigate** (every place, drawing, clicking the map), **My findings** (saved evidence cards) |
+| **Layers** | Change the image layer, opacity or 2D background. Find the legend, **Regional coverage** and **Orbit** here. |
+| Side panel | **Stories** (observations and possible explanations), **Investigate** (places and drawing), **My findings** (saved views and stories) |
 | Places (Investigate) | One list: study sites **measured over time**, then **before & after** places (lava, ice, rivers, landslides) with a change map; every place is also a marker on the map |
-| Under the map        | Time, layer and opacity for whatever is on the map; a before & after place adds a **change map** since a date you pick |
-| Drawing (Investigate) | **Draw area** or **Draw line**; a bar over the map says what to do next and has **Undo**, **Finish line** and **Cancel** |
-| Getting around       | What you open stays on the map across tabs. A panel's **← All …** link returns to its list and the whole world; **Hide panel** only hides; the top bar's **Workspace** link starts over |
-| Site panel           | Site notes, **how radar sees it**, catalog search; NISAR **time-lapse** on the map       |
-| Charts               | Click a point to jump the map to that pass                                              |
-| NISAR story (beside the map) | The NISAR series, moments that sum it up (they pop up over the map, starting at the first), the site's other NISAR series, and one related series (rain or river flow) right under the NISAR chart; click or drag to change the pass. Drawn areas show rain only next to a measured series (SME2) |
+| Under the map | See the current pass or comparison. **Edit dates** opens date selectors, playback and the slider. **Done** closes the controls and keeps your changes. |
+| Drawing (Investigate) | **Draw area** or **Draw line** opens a bar with instructions, **Undo**, **Finish line** and **Cancel** as applicable. |
+| Getting around | Switching tabs or using **Hide panel** keeps your selection. **← All …** returns to the list and world map. Choose **Workspace** from the site menu to start over. |
+| Story | Select a date to see an image without replacing the comparison. **Story options** opens the dated evidence and exports. |
+| Analysis | Open **What changed?** to check the evidence and preview another pair. Choose **Apply dates to map** or **Share this result**. **Research tools** groups place comparison, watches and offline access. |
+| Map actions | **Save view** keeps the current map in this browser. **Share** includes the applied comparison and the image being viewed. |
+| Charts | Open **What NISAR saw** and click a point to go to that pass. Compare the NISAR series with rainfall or river flow. Drawn areas show rain alongside a measured series (SME2). |
 | Live catalog search  | In a site ("Search the live NISAR catalog"), or click anywhere on the map on the Investigate tab |
 | Granule list         | Thumbnails, date, quality badge; **Show on map** overlays the browse image; **Download** |
 
@@ -241,7 +242,7 @@ illustrative.
 | Punjab, India            | Crops & farming   | GCOV    | 26     | HV climbs Nov–Mar, drops 3.8 dB by late April, peaks in Sep; open water on one pass (7 Jul)                      |
 | Mekong Delta, Vietnam    | Crops & farming   | GCOV    | 11     | Open water from under 0.5% (Jun–Jul) to 9.6% (11 Sep), still 8.1% at the end of October                          |
 | Columbia Basin, WA       | Crops & farming   | GCOV    | 11     | HV peaks in mid-August, then falls 2.6 dB at every pass to late October as circular fields darken                |
-| Sylhet haors, Bangladesh | Floods & wetlands | GCOV    | 12     | Open water 53% (14 Jul) to 14% (11 Nov); half the passes see 83% of the box                                      |
+| Sylhet haors, Bangladesh | Floods & wetlands | GCOV    | 12     | Estimated open water fell from 53.3% (14 Jul, provisional) to 13.7% (11 Nov) across the 83.1% of the box imaged on every pass. |
 | Okavango, Botswana       | Floods & wetlands | GCOV    | 10     | Open water highest on 8 Jul (11%), then falls or holds at every pass to 1.7% (24 Oct)                            |
 | Mexico City              | Land subsidence   | GUNW    | 29     | −204 mm relative LOS displacement (negative = away) in a year; fitted pace 20.0 mm/month (Nov–Apr), 14.1 (May–Oct) |
 

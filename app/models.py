@@ -13,9 +13,14 @@
 Scenes and observations are written by ``app/loader.py`` from
 ``app/data/nisar_observations.json``.
 """
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app import db
+
+
+def utc_now():
+    """Naive UTC for the existing DateTime columns and their API representation."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def acquisition_mode(granule_id):
@@ -64,9 +69,9 @@ class Site(db.Model):
     # compared (scripts/shared_footprint.py): pct_of_box, passes, status,
     # method, image, and for the image method uncertainty_pp and estimated.
     footprint = db.Column(db.JSON)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     updated_at = db.Column(
-        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False,
+        db.DateTime, default=utc_now, onupdate=utc_now, nullable=False,
     )
 
     observations = db.relationship(

@@ -36,6 +36,23 @@ describe("selectionReducer", () => {
     expect(state).toMatchObject({ target: SITE, pendingDate: "2026-07-14", keepDate: true, siteLayer: "color" });
   });
 
+  it("opens fresh studies without a chart while respecting deliberate chart and area settings", () => {
+    const pick = (target, view) => selectionReducer(initialSelection(), { type: "select", target, view });
+    expect(pick(SITE).evidenceOpen).toBe(false);
+    expect(pick(SITE, { evidenceOpen: true }).evidenceOpen).toBe(true);
+    expect(pick({ kind: "area" }).evidenceOpen).toBe(true);
+  });
+
+  it("keeps a story image on camera changes and clears it on deliberate comparison edits", () => {
+    const state = initialSelection({ target: SITE, previewDate: "2026-07-14", siteBefore: "2026-07-14", sceneIndex: 11 });
+    const set = (field, value) => selectionReducer(state, { type: "set", field, value });
+    expect(set("camera", [91, 25, 9]).previewDate).toBe("2026-07-14");
+    expect(set("siteBefore", "2026-07-14")).toBe(state);
+    expect(set("siteBefore", "2026-10-18").previewDate).toBeNull();
+    expect(set("sceneIndex", 11).previewDate).toBeNull();
+    expect(set("inspection", { mode: "swipe" }).previewDate).toBeNull();
+  });
+
   it("clears to nothing selected", () => {
     const picked = selectionReducer(initialSelection(), { type: "select", target: SITE });
     expect(selectionReducer(picked, { type: "select", target: null }).target).toBeNull();

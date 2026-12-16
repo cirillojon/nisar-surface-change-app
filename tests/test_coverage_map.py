@@ -135,3 +135,20 @@ def test_missing_file_is_503(client, monkeypatch, tmp_path):
     monkeypatch.setattr(coverage_map, "DATA_PATH", tmp_path / "missing.npz")
     assert client.get("/api/nisar/coverage-map").status_code == 503
     assert client.get("/api/nisar/coverage-map/grid").status_code == 503
+
+
+def test_rendered_grids_follow_encoding_and_source_updates(client, coverage_file):
+    path = "/api/nisar/coverage-map/grid?product=GCOV&metric=passes"
+    zipped = client.get(path, headers={"Accept-Encoding": "gzip"})
+    repeated = client.get(path, headers={"Accept-Encoding": "gzip"})
+    plain = client.get(path, headers={"Accept-Encoding": "gzip;q=0"})
+    assert repeated.data == zipped.data and repeated.headers["Content-Encoding"] == "gzip"
+    assert "Accept-Encoding" in repeated.vary and "Content-Encoding" not in plain.headers
+    assert gzip.decompress(zipped.data) == plain.data
+    with np.load(coverage_file) as archive:
+        data = dict(archive)
+    data["GCOV_passes"][-1, 0, 0] = 7
+    np.savez_compressed(coverage_file, **data)
+    assert _decode(client.get(path).get_json())[0, 0] == 7
+    coverage_file.unlink()
+    assert client.get(path).status_code == 503

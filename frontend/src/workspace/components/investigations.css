@@ -1,0 +1,76 @@
+.map-history-steps, .map-history-controls, .investigation-dialog header, .investigation-check, .investigation-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-history-controls, .investigation-dialog header {
+  justify-content: space-between;
+}
+.map-history-steps.compact { gap: 0; }
+.map-history-steps.compact button, .history-open { min-inline-size: 32px; padding-inline: 7px; }
+.map-history-steps.compact button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.map-history-steps.compact button:last-child { border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px; }
+.map-header { position: relative; }
+.investigation-status {
+  position: absolute;
+  z-index: 8;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: var(--workspace-inset);
+  max-inline-size: min(360px, 90vw);
+  inline-size: max-content;
+  padding-inline: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 1px 6px var(--map-control-shadow);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: var(--text-ui);
+}
+.investigation-status button { white-space: normal; }
+.investigation-dialog .save-dialog { overflow-wrap: anywhere; white-space: normal; }
+.investigation-dialog .save-evidence p { margin-block: 5px; }
+.investigation-dialog .snapshot-warning { font-weight: 600; border-inline-start: 3px solid currentColor; padding-inline-start: 8px; }
+.investigation-dialog .investigation-check { min-height: 32px; }
+.investigation-dialog .investigation-check + p { margin: 0 0 0 1.5em; }
+.investigation-dialog .snapshot-measurement {
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.investigation-dialog summary { cursor: pointer; }
+.investigation-notes { white-space: pre-wrap; }
+.investigation-link {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: 6px;
+}
+.map-history-list { margin: 0; padding: 0; list-style: none; }
+.map-history-list button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  color: var(--fg);
+  background: transparent;
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  cursor: pointer;
+}
+.map-history-list span { color: var(--fg-muted); font-size: 12px; }
+.map-history-list button:is([aria-current], :hover) { background: var(--bg-secondary, color-mix(in srgb, var(--fg) 6%, var(--bg))); }
+@media (max-width: 1150px) {
+  .map-history-steps.compact, .investigation-share span { display: none; }
+  .investigation-share { min-inline-size: 32px; padding-inline: 7px; }
+}
+@media (max-width: 480px) {
+  .map-actions .tour-button .map-action-label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+}
+/* The map toolbar is sticky in the mobile layout. */
+@media (max-width: 760px) {
+  .app-body[data-map-selection="true"] > .map-header { position: sticky; }
+}

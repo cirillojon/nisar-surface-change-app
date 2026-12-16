@@ -1,0 +1,103 @@
+.notebook,
+.notebook .note-head,
+.notebook .note-actions {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notebook .note-add,
+.notebook input,
+.notebook textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.notebook-storage {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: var(--row-divider);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.notebook-storage p {
+  margin: 0;
+}
+
+.notebook-location,
+.notebook-storage .btn,
+.notebook-trash li,
+.notebook-trash [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notebook-location {
+  color: var(--fg-muted);
+}
+
+.notebook-location svg {
+  color: var(--positive);
+}
+
+.notebook-warning {
+  padding: 10px;
+  border-radius: var(--radius);
+  color: var(--warning);
+  background: var(--warning-soft);
+  overflow-wrap: anywhere;
+}
+
+.notebook-warning .note-actions {
+  margin-top: 6px;
+}
+
+.notebook-trash {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.notebook-trash li,
+.notebook-trash [role="status"] {
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.notebook-trash small {
+  display: block;
+  font-size: 12px;
+}
+
+.notebook-trash summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 6px 0;
+}
+
+.notebook-trash ul {
+  padding: 0;
+  margin: 0;
+}
+
+.notebook-trash .btn {
+  flex-shrink: 0;
+}
+
+.save-toast[role] {
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 24px));
+  overflow-wrap: anywhere;
+}
+
+.save-toast.notebook-warning {
+  border-radius: var(--radius);
+  background: var(--warning-soft);
+  border-color: var(--warning);
+}
+
+.notebook .note-yours .small {
+  white-space: pre-wrap;
+}

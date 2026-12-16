@@ -1,21 +1,27 @@
 import { Icon } from "../../platform/icons.jsx";
 import PlaceSearch from "./PlaceSearch.jsx";
 
-/**
- * The map's tools: find a place by name (it opens as an area to search), the
- * drawing buttons, a box (an area to search) or a line (a height profile),
- * and Clear once something is drawn. `drawing` is the tool in use.
- */
-export default function DrawTools({ drawing, onToggle, canClear, onClear, areaButtonRef, lineButtonRef, onPlace }) {
+export function WorkspaceSearch({ ws }) {
+  const select = (place) => {
+    if (place.finding) ws.act.showSavedFinding(place.finding);
+    else if (Array.isArray(place.site?.passes)) ws.act.selectPlaceOnMap(place.site.slug);
+    else if (place.site) ws.act.selectSiteOnMap(place.site.id);
+    else ws.act.selectPlace(place);
+  };
+  return <PlaceSearch data={ws.data} findings={ws.notebook.findings} onPick={select} />;
+}
+
+export default function DrawTools({ drawing, onToggle, canClear, onClear, areaButtonRef, lineButtonRef }) {
   return (
     <div className="map-draw-tools">
-      {onPlace && <PlaceSearch onPick={onPlace} />}
       <div className="map-draw-buttons" role="group" aria-label="Drawing tools">
       <button
         type="button"
         ref={areaButtonRef}
         data-tour="draw-area"
         className="btn map-action draw-action"
+        aria-label="Draw area"
+        title="Draw area"
         aria-pressed={drawing === "area"}
         aria-describedby={drawing === "area" ? "draw-instructions" : undefined}
         onClick={() => onToggle("area")}
@@ -28,6 +34,7 @@ export default function DrawTools({ drawing, onToggle, canClear, onClear, areaBu
         ref={lineButtonRef}
         data-tour="draw-line"
         className="btn map-action draw-action"
+        aria-label="Draw line"
         aria-pressed={drawing === "line"}
         aria-describedby={drawing === "line" ? "draw-instructions" : undefined}
         title="Draw a line to see a height profile over time"

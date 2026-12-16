@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Cartesian3, Color, Material, PointPrimitiveCollection, PolylineCollection } from "cesium";
+import { Cartesian3, Color, DistanceDisplayCondition, Material, PointPrimitiveCollection, PolylineCollection } from "cesium";
 
 import { densify } from "../../services/globe.js";
 
@@ -34,6 +34,7 @@ export function setPoints(collection, items) {
     collection.add({
       position: at(item.lon, item.lat),
       pixelSize: item.size,
+      distanceDisplayCondition: item.hideWithin ? new DistanceDisplayCondition(item.hideWithin) : undefined,
       color: Color.fromCssColorString(item.color),
       outlineColor: OUTLINE,
       outlineWidth: 2,
@@ -50,7 +51,7 @@ export function setLines(collection, items, width = 2.5) {
     const color = Color.fromCssColorString(item.color);
     collection.add({
       positions: densify(item.coords).map(([lon, lat]) => at(lon, lat)),
-      width,
+      width: item.dashed && !item.label ? 1.7 : item.weight ?? width,
       material: item.dashed ? Material.fromType("PolylineDash", { color, dashLength: 12 }) : Material.fromType("Color", { color }),
       id: item.label ? item : undefined,
     });

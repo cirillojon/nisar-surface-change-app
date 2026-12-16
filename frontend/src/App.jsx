@@ -110,7 +110,7 @@ export default function App() {
       <AssistantProvider>
         <div className="pf-root">
           <a className="pf-skip" href="#pf-main">Skip to content</a>
-          <TopBar inWorkspace={inWorkspace} onSearch={() => setSearchOpen(true)} />
+          {!inWorkspace && <TopBar onSearch={() => setSearchOpen(true)} />}
           <div className="pf-stage">
             <div className="pf-main-col">
               {!inWorkspace && (
@@ -129,7 +129,7 @@ export default function App() {
                   </Suspense>
                 </div>
               )}
-              <WorkspaceHost active={inWorkspace} />
+              <WorkspaceHost active={inWorkspace} siteMenu={<TopBar inWorkspace onSearch={() => setSearchOpen(true)} />} />
             </div>
             {AI_ENABLED && <AssistantDrawer />}
           </div>

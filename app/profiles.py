@@ -34,11 +34,13 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import date, datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 import pyproj
 
 from app import dem, nisar
+from app.file_lock import release_lock, try_lock
 from app.nisar_render import earthdata_token, open_remote
 
 logger = logging.getLogger(__name__)
@@ -62,8 +64,6 @@ UNRELIABLE_FACTOR = 3.0
 # below this are hidden too: the radar can't follow surfaces that were
 # replaced or keep changing.
 MIN_COHERENCE = 0.3
-# A "running" job not updated for this long is assumed dead (e.g. restart).
-STALE_SECONDS = 600
 
 GUNW_GRID = "science/LSAR/GUNW/grids/frequencyA"
 UNW = GUNW_GRID + "/unwrappedInterferogram"
@@ -78,8 +78,6 @@ CORRECTIONS = {
 DEFAULT_CORRECTION = "ionosphere"
 
 _jobs = threading.BoundedSemaphore(MAX_JOBS)
-_running: set[str] = set()
-_running_lock = threading.Lock()
 
 
 class ProfileError(Exception):
@@ -106,10 +104,10 @@ def validate_line(line) -> list[list[float]]:
         if (not isinstance(p, (list, tuple)) or len(p) != 2
                 or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in p)):
             raise ValueError("each point must be [lon, lat]")
-        lon, lat = float(p[0]), float(p[1])
+        lon, lat = p
         if not (-180 <= lon <= 180 and -85 <= lat <= 85):
             raise ValueError("points must be within lon -180..180, lat -85..85")
-        out.append([round(lon, 5), round(lat, 5)])
+        out.append([round(float(lon), 5), round(float(lat), 5)])
     length = sum(_km(*a, *b) for a, b in zip(out, out[1:]))
     if length < MIN_LENGTH_KM:
         raise ValueError(f"line must be at least {MIN_LENGTH_KM:g} km long")
@@ -401,16 +399,23 @@ def profiles_dir() -> Path:
 def _write(path: Path, data: dict):
     """Atomic replace. Windows refuses while a reader has the file open, so retry."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
-    tmp.write_text(json.dumps(data), encoding="utf-8")
-    for attempt in range(40):
-        try:
-            tmp.replace(path)
-            return
-        except PermissionError:
-            if attempt == 39:
-                raise
-            time.sleep(0.025)
+    stream = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                prefix=f"{path.name}.", suffix=".tmp", delete=False)
+    tmp = Path(stream.name)
+    try:
+        with stream:
+            stream.write(json.dumps(data))
+        for attempt in range(40):
+            try:
+                tmp.replace(path)
+                return
+            except PermissionError:
+                if attempt == 39:
+                    raise
+                time.sleep(0.025)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def _read(path: Path) -> dict | None:
@@ -437,34 +442,64 @@ def get(pid: str) -> dict | None:
     if not pid.isalnum() or len(pid) != 20:
         return None
     folder = profiles_dir() / pid
+    # Read in reverse publication order. A job finishing mid-poll must
+    # never expose the final "done" status without its result.
+    current = _read(folder / "status.json")
     result = _read(folder / "result.json") or _read(SEED_DIR / f"{pid}.json")
     if result is not None:
         return {"id": pid, "state": "done", "result": result}
-    return _read(folder / "status.json")
+    return current
 
 
 def start(line) -> dict:
     """Start (or find) the job for ``line``; returns its status."""
     line = validate_line(line)
     pid = profile_id(line)
-    current = get(pid)
-    if current and current["state"] == "done":
+    folder = profiles_dir() / pid
+    result = folder / "result.json"
+    if result.is_file() or (SEED_DIR / f"{pid}.json").is_file():
         return {"id": pid, "state": "done"}
-    with _running_lock:
-        if pid in _running:
-            return current or {"id": pid, "state": "running"}
-        fresh = current and current["state"] in ("queued", "running") and \
-            time.time() - current.get("updated_at", 0) < STALE_SECONDS
-        if fresh:
-            return current  # running in another worker process
-        if not earthdata_token() and not _netrc():
-            raise ProfileUnavailable(
-                "Profiles need a NASA Earthdata Login: set EARTHDATA_TOKEN in the backend's .env"
-            )
-        _running.add(pid)
-    _status(pid, state="queued", line=line, progress={"stage": "Waiting for a free slot"})
-    threading.Thread(target=_run, args=(pid, line), daemon=True, name=f"profile-{pid}").start()
-    return {"id": pid, "state": "queued"}
+    if not earthdata_token() and not _netrc():
+        raise ProfileUnavailable(
+            "Profiles need a NASA Earthdata Login: set EARTHDATA_TOKEN in the backend's .env"
+        )
+
+    # Hold ownership through the queue, compute, and final publication. A slow
+    # job stays live even without progress, and worker exit allows instant retry.
+    claim = None
+    try:
+        for _ in range(40):
+            claim = try_lock(folder / "job.lock")
+            if claim is not None:
+                break
+            current = _read(folder / "status.json")
+            if result.is_file():
+                return {"id": pid, "state": "done"}
+            if current and current["state"] in ("queued", "running"):
+                return current
+            # The owner is still publishing its initial status. Don't return
+            # a job that a polling client can't find, or a previous error.
+            time.sleep(0.025)
+        else:
+            raise ProfileUnavailable("Profile is starting. Please retry.")
+
+        # A previous owner may have finished since our first cache check.
+        if result.is_file():
+            return {"id": pid, "state": "done"}
+        _status(pid, state="queued", line=line, progress={"stage": "Waiting for a free slot"})
+        try:
+            threading.Thread(target=_run, args=(pid, line, claim), daemon=True, name=f"profile-{pid}").start()
+        except Exception:
+            _status(pid, state="error", line=line, error="Could not start profile worker.")
+            raise
+        claim = None  # The job thread now owns the lock.
+        return {"id": pid, "state": "queued"}
+    except (OSError, RuntimeError) as exc:
+        logger.exception("profile %s could not start", pid)
+        raise ProfileUnavailable("Could not start profile. Please retry.") from exc
+    finally:
+        if claim is not None:
+            release_lock(claim)
 
 
 def _netrc():
@@ -473,7 +508,7 @@ def _netrc():
     return bool(requests.utils.get_netrc_auth("https://urs.earthdata.nasa.gov"))
 
 
-def _run(pid, line):
+def _run(pid, line, claim):
     try:
         with _jobs:
             result = compute(line, progress=lambda **p: _status(pid, state="running", line=line, progress=p))
@@ -485,8 +520,7 @@ def _run(pid, line):
         logger.exception("profile %s failed", pid)
         _status(pid, state="error", line=line, error=f"Profile failed: {exc}")
     finally:
-        with _running_lock:
-            _running.discard(pid)
+        release_lock(claim)
 
 
 def compute(line, progress=lambda **p: None, workers=WORKERS) -> dict:

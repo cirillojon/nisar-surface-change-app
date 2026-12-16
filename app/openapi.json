@@ -18,6 +18,10 @@
   ],
   "tags": [
     {
+      "name": "Markets",
+      "description": "Commodity benchmarks for the local Markets workspace."
+    },
+    {
       "name": "Sites",
       "description": "Curated study sites, each with a year of NISAR measurements and one map image per pass."
     },
@@ -67,6 +71,33 @@
     }
   ],
   "paths": {
+    "/api/markets/{slug}": {
+      "get": {
+        "operationId": "marketSeries",
+        "tags": ["Markets"],
+        "summary": "Daily futures prices and latest available quote",
+        "description": "Local research series. Each observation pairs the exchange date with a price in the named contract's units. Rolls can change prices. The cached flag indicates a saved series after a provider error. Timestamps can lag and daily-only series have no intraday timestamp.",
+        "x-rate-limit": "60 per minute",
+        "parameters": [{
+          "name": "slug", "in": "path", "required": true,
+          "schema": {"type":"string","enum":["sugar","coffee","cocoa","rice","wheat","soybeans","cotton","palm","gas","oil","copper","lithium"]}
+        }],
+        "responses": {
+          "200": {
+            "description": "Futures history ordered by trading date",
+            "content": {"application/json":{"schema":{"type":"object","properties":{
+              "symbol":{"type":"string"},
+              "cached":{"type":"boolean"},
+              "asOf":{"type":["string","null"],"format":"date-time"},
+              "fetched":{"type":"string","format":"date-time"},
+              "points":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"prefixItems":[{"type":"string","format":"date"},{"type":"number"}]}}
+            }}}}
+          },
+          "404":{"description":"Unknown market"},
+          "503":{"description":"No price history available"}
+        }
+      }
+    },
     "/api/sites": {
       "get": {
         "tags": [
@@ -109,7 +140,8 @@
             "schema": {
               "type": "integer",
               "default": 0,
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 9223372036854775807
             }
           }
         ],
@@ -171,6 +203,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -270,6 +305,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -547,7 +585,7 @@
         ],
         "operationId": "getCoverage",
         "summary": "Products with data over a box",
-        "description": "How many granules of each NISAR product cover a box between two dates, so a client can offer only the products that have data there. A product whose search failed is `null`.",
+        "description": "How many granules of each NISAR product cover a box between two dates, so a client can offer only the products that have data there. A product whose search failed is `null`. A partial result identifies products that could not be checked. If no search succeeds or all coverage slots are busy, the response is HTTP 503. The shared search deadline is 15 seconds.",
         "x-rate-limit": "30 per minute",
         "parameters": [
           {
@@ -603,6 +641,13 @@
                     "end": {
                       "type": "string",
                       "format": "date"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "complete",
+                        "partial"
+                      ]
                     }
                   }
                 }
@@ -611,6 +656,9 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoverageUnavailable"
           }
         }
       }
@@ -1438,6 +1486,27 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "Coverage or profile processing is unavailable. See error and result for details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2122,7 +2191,7 @@
         ],
         "operationId": "coverageCheck",
         "summary": "Can NISAR answer a question here?",
-        "description": "For a box and window (default: the last year), count NISAR passes per product (GCOV, GUNW, GOFF, SME2), each track/frame's revisit, and the quality mix, with a plain verdict on what each product could support. Live NASA CMR search.",
+        "description": "For a box and window (default: the last year), count NISAR passes per product (GCOV, GUNW, GOFF, SME2), each track/frame's revisit, and the quality mix, with a plain verdict on what each product could support. Live NASA CMR search. A partial result identifies products that could not be checked. If no search succeeds or all coverage slots are busy, the response is HTTP 503. The shared search deadline is 15 seconds.",
         "x-rate-limit": "20 per minute",
         "parameters": [
           {
@@ -2163,6 +2232,13 @@
                       "items": {
                         "type": "object"
                       }
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "complete",
+                        "partial"
+                      ]
                     }
                   }
                 }
@@ -2171,6 +2247,9 @@
           },
           "400": {
             "description": "Bad box or dates."
+          },
+          "503": {
+            "$ref": "#/components/responses/CoverageUnavailable"
           }
         }
       }
@@ -2184,7 +2263,9 @@
         "required": true,
         "description": "Site id from `/api/sites`.",
         "schema": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
         },
         "example": 3
       },
@@ -2248,6 +2329,35 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "CoverageUnavailable": {
+        "description": "Coverage could not be checked. Retry later.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "const": "unavailable"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "products": {
+                  "type": [
+                    "array",
+                    "object"
+                  ],
+                  "description": "Per-product errors or null counts."
+                }
+              }
             }
           }
         }

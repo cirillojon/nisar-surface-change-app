@@ -3,9 +3,12 @@
 // supplies the selection and these decide the wording and evidence.
 
 import { footprintText } from "../services/chain.js";
-import { STATUS_LABEL } from "../services/landchange.js";
+import { CHANGED_DB, STATUS_LABEL } from "../services/landchange.js";
 import { LAYERS } from "../services/layers.js";
 import { formatAmount } from "../services/measurements.js";
+import { validCamera } from "./investigation.js";
+import { backgrounds } from "./mapTools.js";
+import { measure, metrics, selectedMetric, storyPair } from "./research/measure.js";
 
 export const LAYER_LABEL = {
   ...Object.fromEntries(Object.entries(LAYERS).map(([id, l]) => [id, l.label])),
@@ -24,6 +27,84 @@ const modesOf = (passes) => [...new Set(passes.map((p) => p.mode).filter(Boolean
 // The open-water series leaves out what some pass didn't image; say so.
 const footprintFor = (site, metric) => (metric === "water_pct" ? footprintText(site?.footprint) : null);
 
+const rounded = (n) => Number(n.toFixed(2));
+const reading = (value, unit) => rounded(value) + (unit === "%" ? unit : " " + unit);
+
+function summarizePair(site, draft, metric, authored = false) {
+  const { view, evidence } = draft;
+  const { a, b, before, after, delta, error, uncertainty } = measure(site, view.from, view.to, metric);
+  if (a) evidence.reference = [a.date, a.mode, a.quality, a.valid_pct != null && a.valid_pct + "% valid", a.granule_id].filter(Boolean).join(" · ");
+  if (b) Object.assign(evidence, { quality: b.quality, coverage: b.valid_pct, granule: b.granule_id });
+  if (error) {
+    evidence.comparisonNote = "Visual comparison only. " + error;
+    return;
+  }
+  const [label, unit, changeUnit, caveat] = metrics[metric];
+  evidence.readings = `${a.date} · ${reading(before, unit)} → ${b.date} · ${reading(after, unit)}`;
+  evidence.comparisonNote = [caveat, uncertainty > 0 && `Combined footprint uncertainty for this pair is about ±${rounded(uncertainty)} percentage points.`].filter(Boolean).join(" ");
+  if (!authored) {
+    evidence.label = label;
+    evidence.display = (delta > 0 ? "+" : "") + reading(delta, changeUnit);
+    evidence.footprint = footprintFor(site, metric);
+  }
+}
+
+/** A snapshot uses exactly the same quantity and exclusions as the analysis. */
+export function addPairEvidence(ws, draft, { metric, pixels } = {}) {
+  const { view, evidence } = draft;
+  if (view.mapView !== "3d" && ws.ui?.basemap && ws.ui.basemap !== "labels") {
+    view.basemap = ws.ui.basemap;
+    evidence.background = backgrounds[view.basemap]?.[1];
+  }
+  if (!view.from || !view.to || view.catalog) return;
+  const site = ws.v.site;
+  if (site && view.site) {
+    summarizePair(site, draft, metric ?? selectedMetric(site, view.layer));
+  } else if (view.place && view.layer === "change") {
+    const result = pixels ?? ws.land.change.result;
+    const ready = pixels || (!ws.land.change.pending && result?.from === view.from && result.to === view.to);
+    if (ready && result.land > 0) {
+      evidence.label = `Eligible pixels with HH change over ${CHANGED_DB} dB`;
+      evidence.display = rounded(result.changedPct) + "%";
+      evidence.readings = `${result.brighter + result.darker} of ${result.land.toLocaleString("en-US")} eligible pixels · ${result.brighter} brighter · ${result.darker} darker`;
+      evidence.footprint = `${rounded(100 * result.commonPixels / result.totalPixels)}% covered on both dates. Likely water on both dates excluded.`;
+    } else {
+      evidence.label = "HH change";
+      evidence.display = ready && result.land === 0 ? "No eligible overlap" : "Unavailable at capture";
+    }
+    evidence.comparisonNote = "Moisture, snow and roughness can also change the radar return. Brightness alone cannot establish the cause.";
+  }
+}
+
+// Read the camera only when the user saves or shares. A default fit needn't
+// make a simple page address contain coordinates.
+export function captureFraming(ws, draft) {
+  const view = { ...draft.view };
+  const snapshot = { ...draft, view, evidence: { ...draft.evidence } };
+  const mapView = ws.globeShown ? "3d" : "2d";
+  // Keep a restored frame exactly as saved until the next settled gesture.
+  // Leaflet rounds its center to the viewport’s pixel grid on resize.
+  const camera = view.camera ?? ws.sel?.camera ?? ws.refs.cameraRef?.current?.();
+  if (validCamera(camera, mapView)) Object.assign(view, { camera, mapView });
+  if (draft.kind === "moment" && ws.ui) {
+    Object.assign(view, { opacity: ws.ui.overlayOpacity, evidenceOpen: ws.sel.evidenceOpen });
+    if (view.site && view.from && view.from === ws.sel.previewDate) view.previewDate = view.from;
+    if (mapView === "2d" && ws.ui.basemap !== "labels") {
+      view.basemap = ws.ui.basemap;
+      snapshot.evidence.background = backgrounds[view.basemap]?.[1];
+    }
+  }
+  if (draft.kind === "view" && view.site && !view.from && !view.catalog && ws.v.activeStory) {
+    const pair = storyPair(ws.v.storyDetail, view.date);
+    if (pair && pair.to === view.date) {
+      Object.assign(view, pair);
+      Object.assign(snapshot.evidence, { start: pair.from, end: pair.to });
+      addPairEvidence(ws, snapshot);
+    }
+  }
+  return snapshot;
+}
+
 /**
  * A curated story's moment at a study site (from its panel, its chart or the tour).
  * `changeType` is the site's change type; `siteLayer` the layer on the map.
@@ -33,7 +114,7 @@ export function momentDraft({ site, changeType, siteLayer, storyTitle, moment, i
   const metric = site.story_metric;
   const passes = passesIn(site, moment.start, moment.end);
   const layer = moment.layer ?? siteLayer;
-  return {
+  const draft = {
     kind: "moment",
     title: `${site.name}: ${moment.title}`,
     notes: "",
@@ -52,6 +133,11 @@ export function momentDraft({ site, changeType, siteLayer, storyTitle, moment, i
       source: nisarSource(site.product, site.frame),
     },
   };
+  if (moment.stat === "change" && moment.start < moment.end && draft.view.date === moment.end) {
+    Object.assign(draft.view, { from: moment.start, to: moment.end });
+    summarizePair(site, draft, metric, true);
+  }
+  return draft;
 }
 
 /**
@@ -69,7 +155,7 @@ export function placeDraft({ place, kind, layer: shownLayer, dates, story }) {
     title: place.name,
     notes: "",
     source: kind === "moment" ? { slug: place.slug, moment: null, story: story?.title } : null,
-    view: { mode: story ? "stories" : "investigate", place: place.slug, name: place.name, layer, layerLabel: LAYER_LABEL[layer] },
+    view: { mode: story ? "stories" : "investigate", place: place.slug, name: place.name, from, to, layer, layerLabel: LAYER_LABEL[layer] },
     evidence: {
       label: place.headline,
       display: STATUS_LABEL[place.status] ?? place.status,
@@ -93,8 +179,11 @@ export function viewDraft({
 }) {
   if (place) return placeDraft({ place, kind: "view", layer: placeLayer, dates: placeDates, story: placeStory });
   if (site && scene) {
-    const metric = site.story_metric ?? changeType?.metrics[0]?.id;
-    const value = (site.observations ?? []).find((o) => o.metric === metric && o.observed_on === scene.date)?.value;
+    const selectedMetric = { hh: "hh_db", hv: "hv_db", water: "water_pct" }[siteLayer];
+    const observations = (site.observations ?? []).filter((o) => !o.source || o.source === "nisar");
+    const metric = selectedMetric && observations.some((o) => o.metric === selectedMetric)
+      ? selectedMetric : site.story_metric ?? changeType?.metrics[0]?.id;
+    const value = observations.find((o) => o.metric === metric && o.observed_on === scene.date)?.value;
     const unit = metricOf(changeType, metric)?.unit;
     return {
       kind: "view",
