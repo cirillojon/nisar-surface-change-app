@@ -10,7 +10,8 @@ import { Icon, Logo } from "./icons.jsx";
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export default function TopBar({ inWorkspace, onSearch }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const markets = inWorkspace && new URLSearchParams(search).get("mode") === "markets";
   const onHome = pathname === "/";
   const { open, toggle } = useAssistant();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,7 +41,7 @@ export default function TopBar({ inWorkspace, onSearch }) {
       >
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
         <span className="pf-search-label">Search docs</span>
-        <kbd aria-hidden="true">{isMac ? "⌘" : "Ctrl"} K</kbd>
+        {!markets && <kbd aria-hidden="true">{isMac ? "⌘" : "Ctrl"} K</kbd>}
       </button>
       {AI_ENABLED && (
         <button
@@ -55,7 +56,7 @@ export default function TopBar({ inWorkspace, onSearch }) {
           <span aria-hidden="true">✦</span> <span className="pf-ask-label">Ask AI</span>
         </button>
       )}
-      <Link
+      {!markets && <Link
         to="/workspace"
         className="btn pf-workspace-btn"
         aria-label={inWorkspace ? undefined : "Open Workspace"}
@@ -65,9 +66,45 @@ export default function TopBar({ inWorkspace, onSearch }) {
       >
         {onHome ? <span>{workspaceLabel}</span> : workspaceLabel}
         {!inWorkspace && <span className="pf-ws-open" aria-hidden="true">→</span>}
-      </Link>
+      </Link>}
     </div>
   );
+
+  const navigation = (
+    <nav id="pf-site-navigation" className="pf-tabs" aria-label="Main navigation" data-open={markets || menuOpen}>
+      <NavLink
+        to="/"
+        end
+        className={({ isActive }) => `pf-tab${isActive ? " is-active" : ""}`}
+        onClick={closeMenu}
+        onKeyDown={onMenuKeyDown}
+      >
+        {markets ? "NISAR home" : "Home"}
+      </NavLink>
+      {TABS.map((tab) => {
+        const href = firstPageHref(tab);
+        const active = pathname.startsWith(`/docs/${tab.id}`);
+        const preload = () => {
+          void loadPage(tab.id, tab.sections[0].pages[0].slug).catch(() => {});
+        };
+        return (
+          <NavLink
+            key={tab.id}
+            to={href}
+            className={`pf-tab${active ? " is-active" : ""}`}
+            aria-current={active ? "true" : undefined}
+            onPointerEnter={preload}
+            onFocus={preload}
+            onClick={closeMenu}
+            onKeyDown={onMenuKeyDown}
+          >
+            {tab.label}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+  if (markets) return <>{navigation}{actions}</>;
 
   return (
     <header className={inWorkspace ? "workspace-brand" : onHome ? "pf-topbar pf-topbar-home" : "pf-topbar"}>
@@ -98,38 +135,7 @@ export default function TopBar({ inWorkspace, onSearch }) {
             <span>Menu</span>
           </button>
           <div className="pf-nav-panel" id={onHome ? "pf-home-nav-panel" : undefined} data-open={menuOpen}>
-            <nav id="pf-site-navigation" className="pf-tabs" aria-label="Main navigation" data-open={menuOpen}>
-              <NavLink
-                to="/"
-                end
-                className={({ isActive }) => `pf-tab${isActive ? " is-active" : ""}`}
-                onClick={closeMenu}
-                onKeyDown={onMenuKeyDown}
-              >
-                Home
-              </NavLink>
-              {TABS.map((tab) => {
-                const href = firstPageHref(tab);
-                const active = pathname.startsWith(`/docs/${tab.id}`);
-                const preload = () => {
-                  void loadPage(tab.id, tab.sections[0].pages[0].slug).catch(() => {});
-                };
-                return (
-                  <NavLink
-                    key={tab.id}
-                    to={href}
-                    className={`pf-tab${active ? " is-active" : ""}`}
-                    aria-current={active ? "true" : undefined}
-                    onPointerEnter={preload}
-                    onFocus={preload}
-                    onClick={closeMenu}
-                    onKeyDown={onMenuKeyDown}
-                  >
-                    {tab.label}
-                  </NavLink>
-                );
-              })}
-            </nav>
+            {navigation}
             {(onHome || inWorkspace) && actions}
           </div>
         </div>

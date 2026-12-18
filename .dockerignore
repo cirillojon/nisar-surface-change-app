@@ -27,6 +27,7 @@ requirements-mcp.txt
 
 # Local data (the volume provides app-data/ in production)
 app-data/
+.cache/market-feeds/
 *.db
 *.db-journal
 backups/

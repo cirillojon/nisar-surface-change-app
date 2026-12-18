@@ -44,8 +44,8 @@
 }
 
 .notebook-warning {
-  padding: 10px;
-  border-radius: var(--radius);
+  padding: var(--note-padding);
+  border-radius: calc(var(--radius) + var(--note-padding));
   color: var(--warning);
   background: var(--warning-soft);
   overflow-wrap: anywhere;

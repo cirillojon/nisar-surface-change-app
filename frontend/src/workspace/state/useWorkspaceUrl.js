@@ -57,7 +57,7 @@ function stillShared(original, current) {
  * @param {{ sites: boolean, places: boolean }} options.ready  the site list / gallery has loaded (or failed)
  * @param {object} options.view  what is shown, as workspaceParams takes it
  * @param {string} [options.slideId]  current presentation slide, if any
- * @param {(request: ReturnType<typeof readWorkspaceUrl>, how: { pop: boolean, home: boolean }) => void} options.onNavigate
+ * @param {(request: ReturnType<typeof readWorkspaceUrl>, how: { pop: boolean, home: boolean, initial: boolean }) => void} options.onNavigate
  *   apply a navigation: `pop` for Back / Forward, `home` for the workspace's
  *   own address (no parameters) opened from inside the workspace
  */
@@ -91,7 +91,7 @@ export function useWorkspaceUrl({ active, ready, view, slideId, onNavigate }) {
     const request = incoming ? { ...incoming.snapshot?.view, investigation: incoming } : readWorkspaceUrl(searchParams);
     if ((request.site && !ready.sites) || (request.place && !ready.places)) return;
     const home = seen.current.fromWorkspace && navigationType === "PUSH" && !location.search && !incoming;
-    apply(request, { pop, home });
+    apply(request, { pop, home, initial: appliedKey === null });
     setAppliedKey(location.key);
   }, [active, appliedKey, apply, incoming, slideId, location.key, location.state, location.search, navigationType, searchParams, ready.sites, ready.places]);
 

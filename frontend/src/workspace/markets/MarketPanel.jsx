@@ -1,28 +1,30 @@
-import { useState } from "react";
+import { MeasurePanel, FeedStatus } from "./MeasurePanel.jsx";
+import { lazy, Suspense, useState, useRef, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { assetUrl } from "../../services/api.js";
 import frames from "./frames.json";
 import weather from "./weather.json";
+import macro from "./economics.json";
 import {
   amount,
   areas,
   dateLabel,
   compactOutput,
-  delta,
   eventCommodity,
   eventsFor,
-  fraction,
   layers,
   markets,
-  producers,
-  series,
-  share,
-  sourceFor,
+  regionalLayer,
 } from "./model.js";
 
+import { lensPatch, marketSearch, sortLocations } from "./intelligence.js";
+import { Context, LensPanel, LocalReading } from "./SupplyPanel.jsx";
+import { EventStudy, Headline } from "./EventStudy.jsx";
 import { sessionPair } from "./chart.js";
 import { CountryFlag, CountryMap, Evidence, LatestQuote, QuoteRange } from "./MarketSummary.jsx";
+
+const DeskPanel = lazy(() => import("./DeskPanel.jsx"));
 
 function Source({ href, children }) {
   return (
@@ -88,7 +90,8 @@ function EventRows({ list, open, id, all, highlight, onHighlight }) {
   ));
 }
 
-function Production({ id, code, compact }) {
+function Production({ id, code, compact, production }) {
+  const { series, share, sourceFor } = production;
   const [name, href, year, unit] = sourceFor(id);
   const value = series[id][code];
   return (
@@ -112,7 +115,9 @@ function Production({ id, code, compact }) {
             <strong>{compactOutput(value) + " " + (unit === "t" ? "tonnes" : unit)}</strong>
             <ChevronDown size={15} aria-hidden="true" />
           </summary>
-          <small>{amount(value)} {unit} · {year}</small>
+          <small>
+            {amount(value)} {unit} · {year}
+          </small>
         </details>
       ) : (
         <div className="mk-total">
@@ -123,6 +128,13 @@ function Production({ id, code, compact }) {
       <Source href={href}>
         {name} · {year}
       </Source>
+      <small className="fs-vintage">
+        {regionalLayer(id) === "Crop area · 2020"
+          ? "2020 crop area on map · " + year + " national output"
+          : id === "oil"
+            ? "Oil field locations · " + year + " national output"
+            : markets[id][3] + " · " + year + " national output"}
+      </small>
     </div>
   );
 }
@@ -134,7 +146,10 @@ function EventDetail({ view, points, change, open, loading, water, compact }) {
   const passLink = layer === "radar" ? e.source.split("&date=")[0] + "&date=" + day : null;
   const satellite = { s1: "sentinel-1-rtc", s2: "sentinel-2-l2a", landsat: "landsat-c2-l2" }[layer];
   const source = satellite
-    ? "https://planetarycomputer.microsoft.com/api/stac/v1/collections/" + satellite + "/items/" + frame.items[day]
+    ? "https://planetarycomputer.microsoft.com/api/stac/v1/collections/" +
+      satellite +
+      "/items/" +
+      frame.items[day]
     : "https://worldview.earthdata.nasa.gov/?v=" +
       frame.box.join(",") +
       "&t=" +
@@ -156,6 +171,15 @@ function EventDetail({ view, points, change, open, loading, water, compact }) {
       {e.source.startsWith("/")
         ? passLink !== e.source && <Link to={e.source}>Event record · {dateLabel(e.day, false)} →</Link>
         : e.id !== "cane-fires" && <Source href={e.source}>Event source</Source>}
+      <div className="mk-block">
+        <h3>On the map {layer !== "radar" && <small>{dateLabel(day, false)}</small>}</h3>
+        <p>{layers[layer][1]}</p>
+        {layer === "radar" ? (
+          <Link to={passLink}>Inspect radar pass{day !== e.day && " · " + dateLabel(day, false)} →</Link>
+        ) : (
+          <Source href={source}>{satellite ? "Scene metadata" : "NASA Worldview"}</Source>
+        )}
+      </div>
       {e.goods.length > 1 && (
         <div className="mk-links">
           {e.goods.map((key) => (
@@ -171,19 +195,13 @@ function EventDetail({ view, points, change, open, loading, water, compact }) {
         </div>
       )}
       {loading && points.length === 0 && (
-        <div className="mk-block mk-session mk-session-pending" role="status">
+        <div className="mk-block mk-session-pending" role="status">
           <h3>Next session</h3>
           <small>Checking prices…</small>
         </div>
       )}
-      {pair && (
-        <div className="mk-block mk-session">
-          <h3>
-            {markets[id][0]} · Next session{" "}
-            <b className={pair[1][1] === pair[0][1] ? "" : pair[1][1] > pair[0][1] ? "mk-up" : "mk-down"}>
-              {delta(pair[1][1], pair[0][1])}
-            </b>
-          </h3>
+      <EventStudy view={view} points={points} change={change} open={open}>
+        {pair && (
           <div className="mk-pair">
             {pair.map(([d, v]) => (
               <button
@@ -201,8 +219,15 @@ function EventDetail({ view, points, change, open, loading, water, compact }) {
               </button>
             ))}
           </div>
-          <small>Prices have many drivers. Timing alone cannot establish cause.</small>
-        </div>
+        )}
+      </EventStudy>
+      {e.iso.length === 1 && (
+        <button className="mk-row mi-trade-next" onClick={() => change(lensPatch("trade", e.iso[0]))}>
+          <span>
+            {areas[e.iso[0]].name} trade partners<small>{view.product.year} · UN Comtrade</small>
+          </span>
+          <ChevronRight size={16} />
+        </button>
       )}
       {e.id === "cane-fires" && (
         <details className="mk-block">
@@ -222,15 +247,6 @@ function EventDetail({ view, points, change, open, loading, water, compact }) {
           </p>
         </details>
       )}
-      <div className="mk-block">
-        <h3>On the map {layer !== "radar" && <small>{dateLabel(day, false)}</small>}</h3>
-        <p>{layers[layer][1]}</p>
-        {layer === "radar" ? (
-          <Link to={passLink}>Inspect radar pass{day !== e.day && " · " + dateLabel(day, false)} →</Link>
-        ) : (
-          <Source href={source}>{satellite ? "Scene metadata" : "NASA Worldview"}</Source>
-        )}
-      </div>
       {w && (
         <details className="mk-block">
           <summary>Weather</summary>
@@ -264,22 +280,61 @@ function EventDetail({ view, points, change, open, loading, water, compact }) {
   );
 }
 
+const locationOrders = {
+  outputDesc: "Top producers",
+  outputAsc: "Lowest output",
+  az: "A–Z",
+  za: "Z–A",
+  gdpDesc: "Highest GDP",
+  gdpAsc: "Lowest GDP",
+};
+const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumSignificantDigits: 3,
+});
+
 export default function MarketPanel({
+  watch,
   compact,
   view,
   query,
   change,
   open,
   locate,
+  explore,
   water,
   highlight,
   onHighlight,
   cluster,
   clearCluster,
+  actions,
 }) {
   const { id, event, code, panel } = view;
-  const [search, setSearch] = useState("");
-  const [limit, setLimit] = useState(6);
+  const { fraction, series, producers, share, sourceFor } = view.production;
+  const search = view.q;
+  const list = useRef(null);
+  const origin = useRef(null);
+  const locations = !view.lens && !event && !code && panel === "locations";
+  useLayoutEffect(() => {
+    if (!locations || !origin.current || !list.current) return;
+    const { position, key } = origin.current;
+    list.current.scrollTop = position;
+    list.current.querySelector('[data-location="' + key + '"]')?.focus({ preventScroll: true });
+    origin.current = null;
+  }, [locations]);
+  const back = () =>
+    change({
+      country: null,
+      browse: "locations",
+      q: origin.current?.q,
+      commodity: origin.current?.id || id,
+    });
+  const [order, setOrder] = useState("outputDesc");
+  const gdp = view.records?.economics?.gdpUsd ?? macro.gdpUsd;
+  const byGdp = order.startsWith("gdp");
+  const values = byGdp ? gdp.values : series[id];
   const points = query.data?.points || [];
   const [last] = points.at(-1) || [];
   const [name, source, year] = sourceFor(id);
@@ -291,19 +346,40 @@ export default function MarketPanel({
         .filter((k) => series[k][code])
         .sort((a, b) => fraction(b, code) - fraction(a, code))
     : [];
-  const normalize = (text) =>
-    text
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
-  const matches = Object.keys(areas)
-    .filter((c) => normalize(c + " " + areas[c].name).includes(normalize(search)))
-    .sort((a, b) => areas[a].name.localeCompare(areas[b].name));
+  const { matches, products, combinations, related: hits, suggestions } = marketSearch(search, id);
   const marketSource = query.data?.symbol.endsWith("0")
     ? "https://finance.sina.com.cn/futures/quotes/" + query.data.symbol + ".shtml"
     : "https://finance.yahoo.com/quote/" + query.data?.symbol + "%3DF/";
   const when = query.data?.asOf;
+
+  const choose = (name) => change({ ...lensPatch(null), desk: name === "world" ? null : name });
+  if (view.desk)
+    return (
+      <>
+        {!actions && (
+          <button className="mk-back md-overview" onClick={() => change(lensPatch(null))}>
+            <ArrowLeft size={15} /> Map overview
+          </button>
+        )}
+        <Suspense fallback={<div className="sidebar-scroll mk-content" aria-busy="true" />}>
+          <DeskPanel
+            {...{
+              view,
+              points,
+              change,
+              open,
+              locate,
+              explore,
+              onHighlight,
+              watch,
+              compact,
+              choose,
+              actions,
+            }}
+          />
+        </Suspense>
+      </>
+    );
   return (
     <>
       <div className="mk-sections segmented" role="group" aria-label="Explore markets">
@@ -316,57 +392,104 @@ export default function MarketPanel({
             key={k}
             aria-pressed={k === (event ? "events" : code ? "locations" : panel)}
             onClick={() =>
-              change({
-                browse: k,
-                country: null,
-                scope: k === "events" && view.allEvents ? "all" : null,
-                ...(event && { event: null, date: null, layer: null }),
-              })
+              k === "locations" && code
+                ? back()
+                : change({
+                    browse: k,
+                    country: null,
+                    scope: k === "events" && view.allEvents ? "all" : null,
+                    ...(event && { event: null, date: null, layer: null }),
+                  })
             }
           >
-            {event && k === "events" && <ArrowLeft size={13} aria-hidden="true" />}
             {title}
           </button>
         ))}
       </div>
-      <div className="sidebar-scroll mk-content" key={event?.id || code || panel + id + Boolean(cluster)}>
+      <div
+        className="sidebar-scroll mk-content"
+        ref={list}
+        onClickCapture={(e) => {
+          const key = e.target.closest("[data-location]")?.dataset.location;
+          if (locations && key)
+            origin.current = { key, position: e.currentTarget.scrollTop, q: search, id };
+        }}
+        key={
+          event?.id ||
+          (view.lens
+            ? id + view.lens + (code || view.node?.key || "")
+            : code || panel + id + Boolean(cluster))
+        }
+      >
         {event ? (
-          <EventDetail
-            compact={compact}
-            view={view}
-            water={water}
-            points={points}
-            change={change}
-            open={open}
-            loading={query.isFetching}
-          />
+          <>
+            <button
+              className="mk-back"
+              onClick={() => change({ ...lensPatch("events"), scope: view.allEvents ? "all" : null })}
+            >
+              <ArrowLeft size={15} /> All events
+            </button>
+            <EventDetail
+              compact={compact}
+              view={view}
+              water={water}
+              points={points}
+              change={change}
+              open={open}
+              loading={query.isFetching}
+            />
+          </>
+        ) : view.extra ? (
+          <MeasurePanel {...{ view, points, change, explore, highlight, onHighlight, open, locate }} />
+        ) : view.lens ? (
+          <LensPanel {...{ view, change, open, locate, explore, highlight, onHighlight }} />
         ) : code ? (
           <>
-            <button className="mk-back" onClick={() => change({ country: null, browse: "locations" })}>
+            <button className="mk-back" onClick={back}>
               <ArrowLeft size={15} /> All locations
             </button>
-            <Production code={code} id={id} compact={compact} />
-            <h3>Share of world output</h3>
-            {outputs.map((k) => (
-              <button
-                key={k}
-                className="mk-row mk-output"
-                style={{ "--share": 100 * fraction(k, code) + "%" }}
-                aria-pressed={id === k}
-                onClick={() => change({ commodity: k, date: null })}
-              >
-                <span>{markets[k][0]}</span>
-                <small>{sourceFor(k)[2]}</small>
-                <span>{share(k, code)}</span>
-              </button>
-            ))}
-            {!outputs.length && <small>No reported figures for these commodities.</small>}
+            <Production production={view.production} code={code} id={id} compact={compact} />
+            <LocalReading view={view} explore={explore} />
             {related.length > 0 && (
               <>
                 <h3>Events here</h3>
-                <EventRows list={related} open={open} id={id} all />
+                <EventRows
+                  list={related}
+                  open={open}
+                  id={id}
+                  all
+                  highlight={highlight}
+                  onHighlight={onHighlight}
+                />
               </>
             )}
+            {outputs.length > 0 && (
+              <details className="mk-block fs-other">
+                <summary>
+                  Other output <small>· {outputs.length} markets</small>
+                </summary>
+                <h3>Share of world output</h3>
+                {outputs.map((k) => (
+                  <button
+                    key={k}
+                    className="mk-row mk-output"
+                    style={{ "--share": 100 * fraction(k, code) + "%" }}
+                    aria-pressed={id === k}
+                    onClick={() => change({ commodity: k, date: null })}
+                  >
+                    <span>{markets[k][0]}</span>
+                    <i className="mk-share-track" aria-hidden="true" />
+                    <small>{sourceFor(k)[2]}</small>
+                    <span>{share(k, code)}</span>
+                  </button>
+                ))}
+              </details>
+            )}
+            {!outputs.length && <small>No reported figures for these commodities.</small>}
+            <details className="mk-block mi-country" key={id}>
+              <summary>Supply, trade & conditions</summary>
+              <Context {...{ view, open, change, explore }} />
+            </details>
           </>
         ) : panel === "events" ? (
           <>
@@ -400,34 +523,116 @@ export default function MarketPanel({
               className="mk-filter"
               type="search"
               value={search}
-              placeholder="Find a country"
+              placeholder="Country, commodity or event"
               aria-label="Find a country"
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => change({ q: e.target.value.slice(0, 100) }, true)}
             />
-            <small>
-              {crop} · share of world output · {year}
-            </small>
-            {matches.length === 0 && <p>No matching country.</p>}
-            {matches.map((c) => (
-              <button className="mk-row" key={c} onClick={() => locate(c)}>
+            {products.map((key) => (
+              <button
+                key={key}
+                className="mk-row"
+                onClick={() => explore({ commodity: key, country: null, browse: null, date: null })}
+              >
+                {markets[key][0]}
+                <small>Market</small>
+              </button>
+            ))}
+            {combinations.map(([key, c]) => (
+              <button
+                key={key + c}
+                data-location={key + c}
+                className="mk-row"
+                onClick={() => locate(c, key)}
+              >
+                <span className="mk-country-name">
+                  <CountryFlag code={c} />
+                  {markets[key][0]} in {areas[c].name}
+                </span>
+                <small>{series[key][c] ? share(key, c) : "Explore"}</small>
+              </button>
+            ))}
+            {matches.length > 0 && (
+              <div className="mk-location-order">
+                <small>
+                  {byGdp ? (
+                    <a
+                      href="https://data.worldbank.org/indicator/NY.GDP.MKTP.CD"
+                      target="_blank"
+                      rel="noreferrer"
+                      title="World Bank · GDP in current US dollars"
+                    >
+                      GDP · USD · {gdp.year}
+                    </a>
+                  ) : (
+                    <span title={crop + " · share of world output"}>World share · {year}</span>
+                  )}
+                </small>
+                <label className="md-switch">
+                  {locationOrders[order]} <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
+                  <select
+                    aria-label="Sort locations"
+                    value={order}
+                    onChange={(e) => setOrder(e.target.value)}
+                  >
+                    {Object.entries(locationOrders).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+            {!matches.length && !combinations.length && !products.length && !hits.length && (
+              <>
+                <p>No matching country. Try a market or event.</p>
+                {suggestions.map((key) => (
+                  <button className="mk-row" key={key} onClick={() => locate(producers(key)[0], key)}>
+                    {markets[key][0]} in {areas[producers(key)[0]].name}
+                    <ChevronRight size={15} />
+                  </button>
+                ))}
+              </>
+            )}
+            {sortLocations(matches, order, values).map((c) => (
+              <button className="mk-row" key={c} data-location={c} onClick={() => locate(c)}>
                 <span className="mk-country-name">
                   <CountryFlag code={c} />
                   {areas[c].name}
                 </span>
-                <span>{series[id][c] ? share(id, c) : "—"}</span>
+                <span>
+                  {values[c] == null
+                    ? "—"
+                    : byGdp
+                      ? dollars.format(values[c])
+                      : values[c] === 0
+                        ? "0%"
+                        : share(id, c)}
+                </span>
               </button>
             ))}
+            {hits.length > 0 && (
+              <>
+                <h3>Events</h3>
+                <EventRows list={hits} open={open} id={id} all />
+              </>
+            )}
           </>
         ) : (
           <>
-            {compact ? <QuoteRange points={points} /> : <LatestQuote id={id} query={query} />}
-            <h3>Replay an event</h3>
-            <EventRows list={related} open={open} />
-            <h3>Top producers</h3>
-            <small>
-              {crop} · world share · {year}
-            </small>
-            {ranked.slice(0, limit).map((c, index) => (
+            <div className="fs-section">
+              <h3>Top producers</h3>
+              <button
+                className="mk-back"
+                onClick={() => {
+                  setOrder("outputDesc");
+                  change({ browse: "locations" });
+                }}
+              >
+                All {ranked.length} <ChevronRight size={14} />
+              </button>
+            </div>
+            {ranked.slice(0, 3).map((c, index) => (
               <button
                 key={c}
                 className="mk-row mk-rank"
@@ -453,16 +658,52 @@ export default function MarketPanel({
                 <span>{share(id, c)}</span>
               </button>
             ))}
-            {ranked.length > 6 && (
-              <button className="mk-back" onClick={() => setLimit(limit === 6 ? ranked.length : 6)}>
-                {limit === 6 ? "View all " + ranked.length : "Show fewer"}
+
+            <small>
+              <Source href={source}>{name}</Source> · {crop} · world share
+            </small>
+            {compact ? <QuoteRange points={points} /> : <LatestQuote id={id} query={query} />}
+            <Headline {...{ view, points, open, explore }} />
+            {id === "soybeans" && (
+              <button
+                className="mk-row md-direct"
+                onClick={() => change({ ...lensPatch(null), desk: "explore", focus: "journey" })}
+              >
+                <span>
+                  Field to port<small>Follow the soybean supply chain</small>
+                </span>
+                <ChevronRight size={15} />
               </button>
             )}
-            <p>
-              <Source href={source}>{name}</Source> · National totals. Larger dots mark larger shares.
-            </p>
+            <Context {...{ view, open, explore, change }} />
+            {!!related.length && (
+              <>
+                <div className="fs-section">
+                  <h3>Satellite events</h3>
+                  <button className="mk-back" onClick={() => change({ browse: "events", scope: null })}>
+                    All {related.length} <ChevronRight size={14} />
+                  </button>
+                </div>
+                <EventRows
+                  list={related.slice(0, 1)}
+                  open={open}
+                  highlight={highlight}
+                  onHighlight={onHighlight}
+                />
+              </>
+            )}
+            <button className="mk-row" onClick={() => change({ ...lensPatch(null), desk: "explore" })}>
+              Themes & facilities <ChevronRight size={15} />
+            </button>
+            <button
+              className="mk-row"
+              onClick={() => change({ ...lensPatch(null), space: "research", studyMode: "price" })}
+            >
+              {benchmark} research <ChevronRight size={15} />
+            </button>
           </>
         )}
+        <FeedStatus view={view} />
         <details className="mk-block">
           <summary>Price source & timing</summary>
           <p>
@@ -486,8 +727,8 @@ export default function MarketPanel({
                 · {dateLabel(last)} {when && new Date(when).toISOString().slice(11, 16) + " UTC"}
               </p>
               <small>
-                Retrieved {new Date(query.data.fetched).toLocaleString()}. A day without trading uses the last
-                available session within seven days.
+                Retrieved {new Date(query.data.fetched).toLocaleString()}. A day without trading uses the
+                last available session within seven days.
               </small>
             </>
           ) : (

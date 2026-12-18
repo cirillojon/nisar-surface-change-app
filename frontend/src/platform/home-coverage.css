@@ -61,15 +61,16 @@
 }
 
 .pf-coverage-tab {
+  --topic-inset: 9px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 11px;
   min-height: 60px;
   width: 100%;
-  padding: 7px 10px;
+  padding: var(--topic-inset);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: calc(var(--topic-inset) + 1px + 6px);
   background: transparent;
   color: var(--coverage-text);
   font: inherit;
@@ -86,12 +87,14 @@
 
 .pf-coverage-thumb {
   display: block;
-  width: 54px;
+  align-self: start;
+  width: 44px;
   height: auto;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 1;
   object-fit: contain;
-  /* Clip inside the dark edge baked into the square artwork. */
-  clip-path: inset(4% 13.2% round 8px);
+  /* Keep the visible image edge on the inset after cropping the baked-in rim. */
+  margin: -2px;
+  clip-path: inset(2px round 6px);
 }
 
 .pf-coverage-tab-label {
@@ -407,7 +410,7 @@
 @media (min-width: 781px) and (max-width: 950px) {
   .pf-home-coverage { grid-template-columns: minmax(220px, 28%) minmax(0, 1fr); }
   .pf-coverage-tab { column-gap: 8px; }
-  .pf-coverage-thumb { width: 42px; }
+  .pf-coverage-thumb { width: 36px; }
   .pf-coverage-detail { width: min(100%, 255px); }
   .pf-coverage-scene {
     --coverage-photo-sides: linear-gradient(to right, transparent, #0003 20%, #000a 33%, black 48%, black 70%, #0008 86%, transparent);
@@ -438,15 +441,14 @@
   }
 
   .pf-coverage-tab {
+    --topic-inset: 10px;
     grid-template-columns: auto minmax(0, 1fr);
     min-height: 50px;
     column-gap: 8px;
-    padding: 6px 7px;
     border-color: #c4e1ff24;
-    border-radius: 9px;
   }
 
-  .pf-coverage-thumb { width: 39px; }
+  .pf-coverage-thumb { width: 32px; }
 
   .pf-coverage-tab-arrow,
   .pf-coverage-tab-label > span { display: none; }

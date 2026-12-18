@@ -5,6 +5,46 @@ const story = "/workspace?mode=stories&site=okavango-flood-pulse&compare=2026-07
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const field = (scope, name) => scope.getByLabel(name, { exact: true });
 
+// Measure the painted corner from the outside of the frame, including its border.
+async function expectSharedCorner(frame, child, pseudo = null) {
+  await expect(frame.locator(child).first()).toBeVisible();
+  // A feed update can replace the first event between locating it and measuring its corners.
+  await expect.poll(async () => {
+    const offsets = await frame.evaluate((parent, { child, pseudo }) => {
+      const item = parent.querySelector(child);
+      const outer = parent.getBoundingClientRect();
+      const inner = item.getBoundingClientRect();
+      const paint = getComputedStyle(item, pseudo);
+      const inset = parseFloat(getComputedStyle(parent).borderTopLeftRadius) - parseFloat(paint.borderTopLeftRadius);
+      return [
+        inner.left - outer.left + (pseudo ? parseFloat(paint.left) : 0) - inset,
+        inner.top - outer.top + (pseudo ? parseFloat(paint.top) : 0) - inset,
+      ];
+    }, { child, pseudo });
+    return Math.max(...offsets.map(Math.abs));
+  }, { message: child }).toBeLessThan(0.6);
+}
+
+for (const width of [390, 1440]) {
+  test(`Nested controls share corner centers at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/workspace?mode=stories");
+    const tabs = page.locator(".workspace-modes");
+    await expectSharedCorner(tabs, "#mode-stories", "::after");
+    if (width === 390) expect((await tabs.locator("#mode-stories").boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expectSharedCorner(page.locator(".leaflet-control-zoom"), ".leaflet-control-zoom-in");
+    await expectSharedCorner(page.locator(".map-status .map-view-toggle"), "button");
+    await tabs.locator("#mode-markets").click();
+    await expectSharedCorner(page.locator(".mk-tools .map-view-toggle"), "button");
+    if (width === 390) await button(page, "Explore").click();
+    await expectSharedCorner(page.locator(".mk-sections"), "button");
+    await button(page, "Events").click();
+    await expectSharedCorner(page.locator(".mk-event-row").first(), "img");
+    await button(page, "FISAR menu").click();
+    await expectSharedCorner(page.locator(".mr-product-menu"), "nav a");
+  });
+}
+
 async function openPanel(page) {
   await page.locator("#mode-stories").waitFor({ state: "attached" });
   const toggle = page.locator('[aria-controls="workspace-panel"][aria-expanded=false]');

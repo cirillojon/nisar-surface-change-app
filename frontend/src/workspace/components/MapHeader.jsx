@@ -8,6 +8,7 @@ import { Bookmark, PanelLeftClose, PanelLeftOpen } from "lucide-react";
  */
 export default function MapHeader({
   siteMenu,
+  inert,
   modes,
   search,
   title,
@@ -26,7 +27,7 @@ export default function MapHeader({
   onTourClick,
 }) {
   return (
-    <section className="map-header" aria-label="Map controls">
+    <section className="map-header" aria-label="Map controls" inert={inert}>
       {siteMenu}
       {modes}
       {search}

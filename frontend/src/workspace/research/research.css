@@ -12,11 +12,11 @@
 .rs-tools button[aria-expanded=true] svg { transform:rotate(180deg); }
 .rs-tools-list {
   position:absolute; z-index:7; inset-block-start:100%; inset-inline-start:0;
-  width:max-content; padding:5px; border:1px solid var(--border); border-radius:var(--card-radius);
+  width:max-content; padding:var(--menu-padding); border:1px solid var(--border); border-radius:var(--menu-radius);
   background:var(--paper); box-shadow:0 6px 16px var(--map-control-shadow);
 }
 .rs-bar > button + .rs-tools .rs-tools-list { inset-inline:auto 0; }
-.rs-tools-list button { display:flex; width:100%; min-height:38px; padding-inline:10px; gap:8px; justify-content:start; color:var(--fg); }
+.rs-tools-list button { display:flex; width:100%; min-height:38px; padding-inline:10px; gap:8px; justify-content:start; color:var(--fg); border-radius:var(--menu-item-radius); }
 .rs-bar b,.rs-flag { color:var(--positive); }
 .rs-dialog button:hover,.rs-dialog button[aria-pressed=true],.rs-bar button:hover {
   background:var(--accent-soft); border-color:var(--accent); color:var(--accent);

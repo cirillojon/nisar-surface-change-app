@@ -87,16 +87,17 @@
   pointer-events: none; border: 1px solid white; background: #222328; border-radius: 50%; z-index: 490;
 }
 .ruler-sheet {
+  --ruler-padding: 9px;
   display: grid;
   pointer-events: auto;
-  padding: 9px;
+  padding: var(--ruler-padding);
   max-width: 100%;
   gap: 5px;
   text-align: center;
   font-size: 13px;
   line-height: 1.35;
   border: 1px solid var(--border);
-  border-radius: var(--card-radius);
+  border-radius: calc(var(--radius) + var(--ruler-padding) + 1px);
   background: var(--paper);
   box-shadow: 0 4px 14px var(--map-control-shadow);
 }

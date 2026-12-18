@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { subject } from "./intelligence.js";
+import { memo, useId } from "react";
 import {
   Bean,
   Boxes,
@@ -14,34 +15,22 @@ import {
   Zap,
 } from "lucide-react";
 import boundaries from "./boundaries.json";
-import {
-  amount,
-  areas,
-  countryBox,
-  dateLabel,
-  dayNumber,
-  delta,
-  markets,
-  series,
-  share,
-  sourceFor,
-  quoteTiming,
-} from "./model.js";
+import { amount, areas, countryBox, dateLabel, dayNumber, delta, markets, quoteTiming } from "./model.js";
 import { sessionPair } from "./chart.js";
 
 const symbols = {
-  sugar: [Boxes, "#b4cafa"],
-  coffee: [Coffee, "#eabe9c"],
-  cocoa: [Nut, "#ebb899"],
-  rice: [Sprout, "#c1d5ae"],
-  wheat: [Wheat, "#f1cd90"],
-  soybeans: [Bean, "#c5d59c"],
-  palm: [TreePalm, "#a7cbbb"],
-  cotton: [Flower2, "#d3c7f6"],
-  oil: [Droplet, "#b2bcda"],
-  gas: [Flame, "#96cdf0"],
-  copper: [Layers, "#e4a387"],
-  lithium: [Zap, "#b5d8e0"],
+  sugar: [Boxes, "#92baff"],
+  coffee: [Coffee, "#e9b08c"],
+  cocoa: [Nut, "#e5987f"],
+  rice: [Sprout, "#afe3be"],
+  wheat: [Wheat, "#f6cc7d"],
+  soybeans: [Bean, "#bada8c"],
+  palm: [TreePalm, "#88d7bb"],
+  cotton: [Flower2, "#d0b2ff"],
+  oil: [Droplet, "#aea9ff"],
+  gas: [Flame, "#89ceff"],
+  copper: [Layers, "#ffa287"],
+  lithium: [Zap, "#8edbde"],
 };
 
 export function CountryFlag({ code }) {
@@ -52,12 +41,18 @@ export function CountryFlag({ code }) {
   );
 }
 
-const pathFor = (polygons) => polygons.flat().map((ring) => "M" + ring.join(" ") + "Z").join("");
+const pathFor = (polygons) =>
+  polygons
+    .flat()
+    .map((ring) => "M" + ring.join(" ") + "Z")
+    .join("");
 const land = Object.values(boundaries).map(pathFor).join("");
 
 // Match the main map's focus. Fit the country in the clear part of the header
 // and let neighboring coastlines extend across the rest of the card.
 export const CountryMap = memo(function CountryMap({ code }) {
+  const clip = useId();
+  const outline = clip + "-outline";
   const [west, south, east, north] = countryBox(code);
   const scale = Math.cos(((north + south) * Math.PI) / 360);
   const width = (east - west) * scale;
@@ -72,7 +67,26 @@ export const CountryMap = memo(function CountryMap({ code }) {
     >
       <g transform={"scale(" + scale + " -1)"} fillRule="evenodd">
         <path d={land} vectorEffect="non-scaling-stroke" />
-        <path d={pathFor(boundaries[code])} vectorEffect="non-scaling-stroke" />
+        <clipPath id={clip}>
+          <use href={"#" + outline} clipRule="evenodd" />
+        </clipPath>
+        {/* The globe texture is equirectangular. Its top edge is 90° north. */}
+        <g clipPath={`url(#${clip})`}>
+          <image
+            href="/earth/opening/surface-1280.webp"
+            x="-180"
+            y="-90"
+            width="360"
+            height="180"
+            transform="scale(1 -1)"
+          />
+        </g>
+        <path
+          id={outline}
+          d={pathFor(boundaries[code])}
+          clipRule="evenodd"
+          vectorEffect="non-scaling-stroke"
+        />
       </g>
     </svg>
   );
@@ -89,23 +103,30 @@ export function CommodityMark({ id }) {
 
 // The scale is based on reported daily prices, not intraday highs and lows.
 export function QuoteRange({ points }) {
+  const floor = dayNumber(points.at(-1)?.[0]) - 29;
+  return (
+    <ClosingRange
+      points={points.slice(-30).filter(([day]) => dayNumber(day) >= floor)}
+      period="30d"
+      label="Last 30 days of daily prices"
+    />
+  );
+}
+
+export function ClosingRange({ points, period, label }) {
   const [last, price] = points.at(-1) ?? [];
-  const floor = dayNumber(last) - 29;
-  const prices = points
-    .slice(-30)
-    .filter(([day]) => dayNumber(day) >= floor)
-    .map(([, value]) => value);
+  const prices = points.map(([, value]) => value);
   const low = prices.length ? Math.min(...prices) : null;
   const high = prices.length ? Math.max(...prices) : null;
   const marker = !last ? 0 : high === low ? 50 : (100 * (price - low)) / (high - low);
   return (
-    <div className="mk-range-stats" aria-label="Last 30 days of daily prices" role="group">
+    <div className="mk-range-stats" aria-label={label} role="group">
       <div>
-        <small>30d low</small>
+        <small>{period} low</small>
         <strong>{amount(low)}</strong>
       </div>
       <div>
-        <small>30d high</small>
+        <small>{period} high</small>
         <strong>{amount(high)}</strong>
       </div>
       <div className="mk-gauge" aria-hidden="true" style={{ "--level": marker + "%" }}>
@@ -115,7 +136,7 @@ export function QuoteRange({ points }) {
   );
 }
 
-export function LatestQuote({ id, query, compact = false }) {
+export function LatestQuote({ id, query, compact = false, continuous = false }) {
   const [label, benchmark, unit] = markets[id];
   const [, tint] = symbols[id];
   const points = query.data?.points ?? [];
@@ -146,7 +167,12 @@ export function LatestQuote({ id, query, compact = false }) {
           )}
         </div>
         <small className="mk-latest">
-          {date ? dateLabel(date) + " · " + freshness : query.isFetching ? "Checking price…" : "Price unavailable"}
+          {continuous && <>Continuous futures · </>}
+          {date
+            ? dateLabel(date) + " · " + freshness
+            : query.isFetching
+              ? "Checking price…"
+              : "Price unavailable"}
         </small>
       </div>
       {!compact && <QuoteRange points={points} />}
@@ -192,6 +218,7 @@ const sessionDates = new Intl.DateTimeFormat("en-US", {
 // This row replaces the panel's essential context when it is collapsed.
 export function MarketSummary({ view, water, query, expanded, onToggle, buttonRef }) {
   const { id, event, code, panel, layer } = view;
+  const { series, share, sourceFor } = view.production;
   const comparison = event && sessionPair(query.data?.points ?? [], event.day);
   const title = event
     ? event.title + " · " + event.place
@@ -204,16 +231,28 @@ export function MarketSummary({ view, water, query, expanded, onToggle, buttonRe
         : "World production";
   return (
     <div className="mk-summary">
-      {code && <CountryMap code={code} />}
+      {code && !view.lens && <CountryMap code={code} />}
       <div>
-        {event || code || panel === "events" ? (
+        {view.desk ? (
+          <>
+            <strong className="mk-summary-title">{view.panelTitle}</strong>
+            <small>
+              {view.node?.name || markets[id][0]} · {view.extra?.hint || "Markets"}
+            </small>
+          </>
+        ) : view.lens ? (
+          <>
+            <strong className="mk-summary-title">{subject(view)[0]}</strong>
+            <small>{subject(view)[1]}</small>
+          </>
+        ) : event || code || panel === "events" ? (
           <>
             <strong className="mk-summary-title">
               {code && <CountryFlag code={code} />}
               {title}
             </strong>
             {event && <Evidence view={view} water={water} compact />}
-            {event && layer !== "radar" && (
+            {event && !expanded && layer !== "radar" && (
               <small>
                 {comparison ? (
                   <>
@@ -249,7 +288,13 @@ export function MarketSummary({ view, water, query, expanded, onToggle, buttonRe
         aria-controls="workspace-panel"
         onClick={onToggle}
       >
-        {expanded ? "Done" : event || code ? "Details" : panel === "events" ? "Event list" : "Explore"}
+        {expanded
+          ? "Done"
+          : event || code || view.lens || view.desk
+            ? "Details"
+            : panel === "events"
+              ? "Event list"
+              : "Explore"}
       </button>
     </div>
   );
@@ -258,14 +303,24 @@ export function MarketSummary({ view, water, query, expanded, onToggle, buttonRe
 // Sampled from NASA GIBS v1.3 color maps at evenly spaced palette indices.
 // IMERG uses a logarithmic rain-rate scale. See docs/markets.md for sources.
 const scales = {
-  rain: ["0.1", "GPM · mm/h", "53+", "#00764e,#00991a,#3dbd00,#b8e100,#ffb006,#ff532a,#f30000,#a20000,#330000"],
+  rain: [
+    "0.1",
+    "GPM · mm/h",
+    "53+",
+    "#00764e,#00991a,#3dbd00,#b8e100,#ffb006,#ff532a,#f30000,#a20000,#330000",
+  ],
   moisture: [
     "0",
     "SMAP · m³/m³",
     "0.70+",
     "#ffa200,#ffec00,#88c300,#009832,#00f9f3,#005fff,#0000c9,#060664,#505050",
   ],
-  heat: ["−73", "MODIS · °C", "77+", "#c900ff,#4d00ff,#0042ff,#00e0ff,#5fff23,#d3ff00,#ffc700,#ff6700,#ff0100"],
+  heat: [
+    "−73",
+    "MODIS · °C",
+    "77+",
+    "#c900ff,#4d00ff,#0042ff,#00e0ff,#5fff23,#d3ff00,#ffc700,#ff6700,#ff0100",
+  ],
 };
 
 export function MapKey({ layer }) {

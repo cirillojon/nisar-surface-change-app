@@ -1,6 +1,8 @@
+import { marketLink } from "./marketLink.js";
 /* My findings: what a viewer saves and writes, kept in this browser.
  *
- * Two kinds of finding:
+ * Three kinds of finding:
+ *   - "market": saved market filters, camera and dated evidence.
  *   - "moment": a curated story's moment ({ slug, moment }); its evidence
  *     card is rebuilt from the API, so it never goes stale.
  *   - "view": whatever was on the map (a study site on a date and layer, a
@@ -301,6 +303,7 @@ export function savedPlaceParams({ view, evidence }, finding = null) {
 
 /** A link that puts a saved finding back on the map (where the URL can say it). */
 export function findingLink(finding, origin = window.location.origin) {
+  if (finding.kind === "market") return origin + marketLink(finding.market.search);
   const v = finding.view ?? {};
   // Keep short gallery URLs when the comparison describes the whole view.
   const detailed = v.camera || v.basemap || v.bbox || v.line || v.catalog || (v.site && v.layer)

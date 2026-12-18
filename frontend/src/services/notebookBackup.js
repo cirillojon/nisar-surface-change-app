@@ -21,7 +21,25 @@ function validRecord(item) {
 }
 
 export function validFinding(f, { archived = false } = {}) {
-  if (!validRecord(f) || !["moment", "view"].includes(f.kind)) return false;
+  if (!validRecord(f) || !["moment", "view", "market"].includes(f.kind)) return false;
+  if (f.kind === "market") {
+    const m=f.market;
+    if(!object(m) || !text(m.search) || m.search.length>2200 || !text(m.id)
+      || !m.snapshot || !date(m.snapshot) || !date(m.last) || !optionalText(m.pass)
+      || (m.price!=null && !Number.isFinite(m.price)) || f.view!=null || f.source!=null) return false;
+    if (m.releases != null && (!object(m.releases) || !Object.values(m.releases).every(v =>
+      text(v) && /^\d{4}-\d{2}(-\d{2})?$/.test(v)))) return false;
+    const params=new URLSearchParams(m.search);
+    if (params.get("mode") !== "markets") return false;
+    if (params.has("commodity")) {
+      if (!/^[a-z]{2,18}$/.test(m.id) || params.get("commodity") !== m.id) return false;
+    } else {
+      // Standalone research is keyed by the series itself, with no benchmark snapshot.
+      if (params.get("space") !== "research" || params.get("desk") !== "markets"
+        || params.get("focus") !== m.id || !/^[A-Z][A-Z0-9-]{1,17}$/.test(m.id)
+        || m.price != null || m.last != null || m.pass != null || m.releases != null) return false;
+    }
+  }
   if (f.kind === "moment" || f.source != null) {
     const s = f.source;
     if (!object(s) || !text(s.slug) || !/^[a-z0-9_-]+$/i.test(s.slug) || !optionalText(s.story)

@@ -17,7 +17,7 @@
   border: 1px solid var(--border);
   border-radius: var(--card-radius);
   box-shadow: 0 2px 12px var(--map-widget-shadow);
-  padding: 3px;
+  padding: var(--strip-padding);
   line-height: 1.4;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -34,9 +34,9 @@
 }
 .ir-tools[data-active] > .ir-actions:first-child {
   position: sticky;
-  top: -3px;
-  padding-top: 3px;
-  margin-top: -3px;
+  top: calc(-1 * var(--strip-padding));
+  padding-top: var(--strip-padding);
+  margin-top: calc(-1 * var(--strip-padding));
   z-index: 1;
   background: var(--paper);
 }

@@ -29,4 +29,24 @@ describe("ErrorBoundary", () => {
     expect(screen.getByRole("button", { name: /reload/i })).toBeInTheDocument();
     spy.mockRestore();
   });
+  it("recovers on navigation without requiring a page reload", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { rerender } = render(
+        <ErrorBoundary compact label="Research" resetKey="curve">
+          <Boom />
+        </ErrorBoundary>,
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent("Research");
+      rerender(
+        <ErrorBoundary compact label="Research" resetKey="perp">
+          <p>Contract details</p>
+        </ErrorBoundary>,
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText("Contract details")).toBeVisible();
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

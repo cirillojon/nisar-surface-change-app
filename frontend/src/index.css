@@ -68,6 +68,13 @@
   --focus: var(--accent);
   --card-radius: 12px;
   --radius: 8px;
+  /* Inset shadows take no space. A real border adds 1px to the inset. */
+  --strip-padding: 3px;
+  --menu-padding: 5px;
+  --menu-radius: 14px;
+  --menu-item-radius: calc(var(--menu-radius) - var(--menu-padding) - 1px);
+  --panel-padding: 12px;
+  --note-padding: 10px;
   --control-height: 36px;
   --control-gap: 6px;
   --control-inset: 10px;
@@ -562,6 +569,12 @@ code {
   color: var(--fg);
   border-bottom-color: var(--border);
 }
+.map-frame .leaflet-container .leaflet-bar > a:first-child {
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+.map-frame .leaflet-container .leaflet-bar > a:last-child {
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+}
 .map-frame .leaflet-control-zoom a,
 .map-frame .map-btn {
   display: grid;
@@ -608,7 +621,7 @@ code {
 .map-frame .map-btn {
   padding: 0;
   border: 0;
-  border-radius: inherit;
+  border-radius: calc(var(--radius) - 1px);
   color: var(--fg);
   cursor: pointer;
 }
@@ -1142,12 +1155,14 @@ code {
   border-radius: 6px;
 }
 .granule {
+  --thumb-padding: 8px;
+  --thumb-radius: 4px;
   display: flex;
   gap: 10px;
-  padding: 8px;
+  padding: var(--thumb-padding);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: calc(var(--thumb-padding) + 1px + var(--thumb-radius));
 }
 .granule-active {
   border-color: var(--accent);
@@ -1156,7 +1171,7 @@ code {
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--thumb-radius);
   background: var(--media-matte);
   flex: none;
 }
