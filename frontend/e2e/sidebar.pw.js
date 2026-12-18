@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockPilot } from "./pilotFixture.js";
 const base = "/workspace?mode=markets&commodity=";
 const panel = (p) => p.locator("#workspace-panel");
 const main = (p) => p.locator(".mr-studio");
@@ -307,6 +308,7 @@ test("An independent sidebar can follow, compare and promote a pair without inte
 });
 
 test("Research tools stay reachable from home, the chart, the table and Following", async ({ page }) => {
+  await mockPilot(page);
   await page.goto("/workspace?mode=markets&space=research");
   const strip = main(page).locator(".mr-sections");
   for (const label of ["Price", "Curve", "Table", "Following", "All markets"]) {

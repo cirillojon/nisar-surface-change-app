@@ -2014,7 +2014,7 @@
   }
   .mr-scroll-table .mr-table td .mr-subtle {
     color: var(--fg-muted);
-    font-size: 0.94em;
+    font-size: var(--metadata-size);
   }
   .mr-scroll-table .mr-table td .mk-symbol {
     width: 22px;

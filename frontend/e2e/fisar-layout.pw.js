@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { mockPilot } from "./pilotFixture.js";
 
 const root = "/workspace?mode=markets&";
 const research = root + "space=research&";
@@ -65,9 +66,11 @@ test("Compact sort, filter, preview and row navigation remain distinct", async (
 });
 
 test("Five-column tables wait for the actual available width", async ({ page }) => {
+  await mockPilot(page);
   await page.goto(research + "studyMode=table&group=perps");
   const table = page.locator(".mr-scroll-table");
   await expect(table).toBeVisible();
+  await expect(table.locator('.mr-table[data-group="perps"] th')).toHaveCount(5);
   for (const width of [390, 539, 540, 599, 600, 608, 620, 760, 761, 1024]) {
     await page.setViewportSize({ width, height: 820 });
     await expect.poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

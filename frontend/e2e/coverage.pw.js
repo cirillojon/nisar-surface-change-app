@@ -77,7 +77,12 @@ test("Small screens retain navigation and keep financial results and monthly uni
   await page.setViewportSize({ width: 360, height: 770 });
   await page.goto(base + "VLO");
   const tools = page.getByRole("navigation", { name: "Asset research" });
-  await tools.getByRole("button", { name: "Financials", exact: true }).click();
+  await expect(tools).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const financials = tools.getByRole("button", { name: "Financials", exact: true });
+  if (await financials.isVisible()) await financials.click();
+  else await tools.getByLabel("More asset research").selectOption("financials");
+  await expect(financials).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".fa-table")).toBeVisible();
   expect(await page.locator(".fa-scroll").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(
     1,

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockPilot } from "./pilotFixture.js";
 
 const root = "/workspace?mode=markets&";
 const btn = (page, name) => page.getByRole("button", { name, exact: true });
@@ -300,6 +301,7 @@ test("Reporting combines search and topic filtering and keeps the panel in the d
 });
 
 test("Research stays vertical and Following returns to the exact study", async ({ page }) => {
+  await mockPilot(page);
   await page.goto(root + "space=research&studyMode=home");
   const studio = page.locator(".mr-studio");
   const strip = studio.locator(".mr-sections");
@@ -373,39 +375,7 @@ for (const [name, query] of [
   ["Table", "space=research&studyMode=table&group=perps&commodity=sugar"],
 ]) {
   test(name + " keeps price and unit together, with the return below on phones", async ({ page }) => {
-    const t = Date.now();
-    const q = {
-      price: 4.9718,
-      bid: 4.9717,
-      ask: 4.9719,
-      bidSize: 3,
-      askSize: 4,
-      bookAt: t,
-      contextAt: t,
-      tradeAt: t,
-    };
-    await page.route("**/api/pilot/board", (r) =>
-      r.fulfill({
-        json: {
-          verified: t,
-          asOf: t,
-          available: {},
-          quotes: { "para:10Y": q, "para:2Y": { ...q, tradeAt: t - 24 * 3600000 } },
-        },
-      }),
-    );
-    await page.route("**/api/pilot/history", (r) =>
-      r.fulfill({
-        json: {
-          "para:10Y": {
-            bars: [
-              [t - 25 * 3600000, 5, 1, 1],
-              [t - 3600000, 4.9718, 1, 1],
-            ],
-          },
-        },
-      }),
-    );
+    await mockPilot(page);
     await page.goto(root + query);
     const table = page.locator('.mr-table[data-group="perps"]');
     const row = table.locator("tbody tr").filter({ hasText: "para:10Y" });
