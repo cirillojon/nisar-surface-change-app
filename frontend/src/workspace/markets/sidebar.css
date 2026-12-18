@@ -1,0 +1,606 @@
+/* Shared panel surfaces. The study owns its data, the workspace owns its width and sheet. */
+.fs-host {
+  display: contents;
+}
+.mk-shell .fs-map-title {
+  min-height: 32px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.mk-shell .fs-map-title :is(button, span) {
+  min-width: 0;
+}
+.mk-shell .fs-map-title span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mk-shell .fs-map-title > button {
+  min-height: 32px;
+  padding: 0 7px;
+  border-radius: 8px;
+  max-width: 60%;
+}
+.mk-shell .fs-map-title > button svg {
+  flex: none;
+}
+.fs-section,
+.fs-sheet-header,
+.fs-value,
+.fs-pair > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fs-section {
+  margin-top: 12px;
+}
+.fs-section h3 {
+  margin: 0;
+}
+.mk-shell .fs-section button {
+  margin: 0 -6px 0 0;
+  min-height: 32px;
+}
+.fs-other summary small {
+  display: inline;
+}
+.mk-shell .md-content.fs-details > h2:first-child {
+  font-size: 18px;
+  margin: 0 0 12px;
+  letter-spacing: -0.03em;
+}
+.fs-details > small {
+  margin: 8px 0;
+}
+.fs-details > nav + small {
+  margin-bottom: 16px;
+}
+.fs-details .md-right {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+}
+.fs-key {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+  height: 3px;
+  width: 13px;
+  background: var(--mk-compare);
+  border-radius: 2px;
+}
+.fs-card,
+.fs-stats,
+.mk-shell .fs-release {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--fg) 4%, var(--paper)), var(--paper) 62%) padding-box,
+    var(--mk-rim) border-box;
+  border-radius: 16px;
+  margin-block: 16px;
+  padding: 13px;
+  box-shadow:
+    inset 0 1px 3px rgb(255 255 255 / 3%),
+    0 3px 7px rgb(0 0 0 / 11%);
+}
+.fs-card > strong {
+  display: block;
+  margin: 4px 0 10px;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.fs-card p,
+.md-content .fs-port p {
+  font-size: 13px;
+  margin: 8px 0;
+}
+.fs-card > small:last-child {
+  margin-top: 6px;
+}
+.fs-pair > div {
+  min-height: 42px;
+}
+.fs-pair > div + div {
+  margin-top: 8px;
+}
+.fs-pair > div:last-child {
+  border-top: 1px solid var(--control-border);
+  padding: 10px 0 0;
+}
+.fs-pair b,
+.fs-value b {
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.fs-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 6px;
+  gap: 4px;
+}
+.fs-stats span {
+  padding: 12px 9px;
+  background: var(--bg);
+  border-radius: 9px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.fs-stats strong {
+  display: block;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+.mk-shell .fs-release {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 7px;
+  color: var(--fg);
+}
+.fs-release span:first-child {
+  background: var(--mk-choice-bg);
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 12px 8px;
+  box-shadow: var(--mk-choice-gloss);
+  white-space: nowrap;
+}
+.fs-port {
+  margin: 12px 0;
+}
+.fs-port > div {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  margin: 7px 0;
+}
+.fs-port i,
+.fs-port b {
+  display: block;
+  border-radius: 4px;
+  height: 6px;
+  background: var(--border);
+}
+.fs-port b {
+  background: var(--mk-chart);
+}
+.fs-port div + div b {
+  background: var(--fg-muted);
+}
+.fs-settings label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin: 0 0 12px;
+}
+.fs-settings select {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--bg);
+  font: inherit;
+  color: var(--fg);
+  border: 1px solid var(--control-border);
+}
+.fs-settings select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.fs-details button.fs-open {
+  font: inherit;
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 16px;
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+}
+.mk-shell
+  :is(.fs-details .fs-open, .md-content .md-row[data-active], .fs-map-title button[aria-pressed="true"]) {
+  background: var(--mk-choice-bg);
+  color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px var(--mk-choice-edge),
+    var(--mk-choice-gloss);
+}
+.mk-shell .md-row[data-active] .md-right {
+  color: inherit;
+}
+.fs-table-tools,
+.mr-brief :is(section, .mr-development, details) {
+  scroll-margin-top: 16px;
+}
+/* Position the info button independently. The cell's highlight spans its entire row. */
+.fs-row-subject {
+  position: relative;
+  padding-inline-end: 39px;
+}
+#root .mr-table tr td .fs-inspect {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  color: var(--fg-muted);
+}
+#root .mr-table tr td:has(.fs-inspect) button:after {
+  content: none;
+}
+#root .mr-table tr[aria-current] .fs-inspect {
+  color: var(--accent);
+}
+#root .mr-table tr td .fs-inspect:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-shell
+    :is(
+      .fs-details .fs-open,
+      .md-content .md-row[data-active],
+      .fs-map-title button[aria-pressed="true"]
+    ):hover {
+    background: var(--mk-choice-bg);
+    background-color: var(--mk-choice-hover);
+    color: var(--fg);
+  }
+  .mk-shell .fs-settings select:hover {
+    border-color: var(--selected-control-border);
+  }
+  #root .mr-table tr td .fs-inspect:hover,
+  .mk-shell .fs-release:hover {
+    color: var(--fg);
+    background: var(--mk-control);
+    text-decoration: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-shell .sidebar-panel :is(.sidebar-scroll, .fs-card) {
+    animation: fs-arrive 190ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .mk-shell
+    :is(
+      .fs-release,
+      .fs-open,
+      .fs-inspect,
+      .fs-settings select,
+      .fs-map-title button,
+      .fs-details .md-row
+    ) {
+    transition:
+      background-color 150ms,
+      color 150ms,
+      box-shadow 160ms,
+      border-color 150ms;
+  }
+  .fs-port b {
+    transition: width 230ms ease-out;
+  }
+  @keyframes fs-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+.mk-shell .fs-sheet-header {
+  margin: 0 var(--mk-gutter) 7px;
+  flex: none;
+}
+.fs-sheet-header strong {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mk-shell .fs-sheet-header .mr-sheet-close {
+  flex: none;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--mk-control);
+  border-radius: 10px;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+}
+.mk-shell [data-details-sheet] .mr-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 53%);
+  z-index: 49;
+  border: 0;
+}
+.mk-shell [data-details-sheet] .sidebar-resizer {
+  display: none;
+}
+#root .mk-shell .app-body[data-details-sheet][data-sidebar-open="true"] > .sidebar {
+  display: flex;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  overflow: hidden;
+  block-size: min(76dvh, 750px);
+  border-radius: 20px 20px 0 0;
+  border: 1px solid var(--control-border);
+  background: var(--bg);
+}
+@media (width>760px) {
+  #root .app-shell.mk-shell .app-body[data-details-sheet][data-sidebar-open] {
+    grid-template-areas: "controls controls" "map map";
+  }
+  #root .app-shell.mk-shell .app-body[data-details-sheet][data-sidebar-open="true"] > .sidebar {
+    inset: 0 auto 0 0;
+    block-size: 100%;
+    width: min(380px, 80vw);
+    border-radius: 0 20px 20px 0;
+  }
+}
+@media (max-width: 760px) and (min-height: 650px) {
+  #root .app-shell.mk-shell .app-body[data-space="map"][data-sidebar-open="true"] > .sidebar {
+    align-self: end;
+    block-size: calc(100% - clamp(90px, 16dvh, 160px));
+    border-top: 1px solid var(--control-border);
+    border-radius: 18px 18px 0 0;
+    overflow: hidden;
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 20%);
+  }
+}
+
+.mk-shell .fs-section:first-child {
+  margin-top: 0;
+}
+.mk-shell .mk-content .mk-quote {
+  margin: 16px 0 12px;
+}
+.mk-shell .mk-content .mk-quote-price strong {
+  font-size: clamp(22px, 8cqw, 29px);
+}
+.mk-shell .mk-content .mk-quote-price {
+  min-height: 32px;
+}
+.mk-shell .mk-content .mk-quote-body {
+  padding: 9px;
+}
+.mk-shell .mk-summary .mk-prior {
+  display: inline-block;
+}
+.mk-shell .mk-time .mk-value .mk-timing:has(.fs-prior) {
+  white-space: normal;
+  text-wrap: balance;
+}
+.fs-prior {
+  white-space: nowrap;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.mk-shell .mk-content .mk-meta .fs-vintage {
+  margin-top: 4px;
+  min-height: 2.9em;
+  text-wrap: balance;
+}
+.mk-shell .mk-content .fs-local {
+  min-height: 84px;
+  align-items: center;
+  gap: 6px;
+}
+.mk-shell .mk-content .fs-local small span {
+  white-space: nowrap;
+}
+.mk-shell .mk-content .fs-local strong {
+  font-size: 14px;
+}
+.mk-shell .mk-content .fs-local > span {
+  min-width: 0;
+}
+.mk-shell .mk-content .fs-port {
+  margin: 8px 0 0;
+}
+.mk-shell .mk-content .fs-port p {
+  margin-bottom: 0;
+}
+.mk-shell .fs-card .md-stat:last-child {
+  border-bottom: 0;
+}
+.mk-shell .fs-card .md-link {
+  margin-top: 8px;
+}
+.mk-shell .fs-card .md-band {
+  margin-block: 12px 8px;
+}
+.mk-shell .md-content .md-row[data-active] .md-mini {
+  color: var(--mk-compare);
+}
+.mk-shell .fs-details .md-row[aria-pressed] {
+  min-height: 40px;
+}
+.mk-shell .fs-details .md-row[aria-pressed] .md-right {
+  font-size: 13px;
+}
+.mk-shell :is(#mr-heading, .sidebar-scroll, .mr-brief [tabindex="-1"]):focus {
+  outline: none;
+}
+.mk-shell .fs-table-tools {
+  justify-content: space-between;
+  min-height: 40px;
+}
+.fs-table-tools h3 {
+  margin: 0;
+}
+.mk-shell .mr-inner .fs-caveat {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.mk-shell .fs-empty {
+  display: flex;
+  gap: 18px 28px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 15px 0 24px;
+  padding: 24px;
+  border-radius: 18px;
+  box-shadow: var(--mk-ring);
+  background: var(--mk-surface);
+}
+.fs-empty div {
+  flex: 1 1 300px;
+}
+.fs-empty :is(h3, p) {
+  margin: 0;
+}
+.fs-empty p {
+  font-size: 14px;
+  max-width: 54ch;
+}
+.mk-shell .fs-empty button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--mk-choice-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--mk-choice-edge),
+    var(--mk-choice-gloss);
+  padding: 10px 14px;
+  color: var(--accent);
+  font-size: 14px;
+  transition: background-color 150ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-shell .fs-empty button:hover {
+    background-color: var(--mk-choice-hover);
+  }
+}
+
+@media (max-width: 760px) and (min-height: 650px) {
+  .mk-shell [data-space="map"][data-sidebar-open="true"] .map-canvas {
+    translate: 0 calc(-50% + 8dvh);
+  }
+  .mk-shell
+    [data-space="map"][data-sidebar-open="true"]
+    :is(.leaflet-control-container, .globe-controls, .mk-tools, .mk-camera-slot) {
+    visibility: hidden;
+  }
+}
+@media (max-height: 510px) {
+  #root .app-shell.mk-shell .app-body[data-details-sheet][data-sidebar-open="true"] > .sidebar {
+    block-size: 95dvh;
+  }
+  .mk-shell .fs-sheet-header {
+    margin-bottom: 2px;
+  }
+}
+@container studio (width < 535px) {
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) {
+    padding-right: 42px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 8px;
+  }
+  .fs-row-subject {
+    display: contents;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:first-child {
+    padding-inline-end: 0;
+    min-width: 0;
+  }
+  #root .mr-scroll-table .mr-table tbody tr .fs-inspect {
+    width: 38px;
+    min-height: 42px;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:last-child small {
+    font-size: 11px;
+    white-space: normal;
+  }
+}
+@container studio (width < 400px) {
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) {
+    grid-template-columns: minmax(0, 1fr) minmax(75px, auto);
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    gap: 1px 6px;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: 115px;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td button:first-child {
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-shell .fs-empty button {
+    transition: none;
+  }
+}
+
+.mk-shell .mr-news .fs-window {
+  font-size: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.mk-shell .fs-details .mk-block > summary {
+  font-size: 14px;
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .mk-shell [data-details-sheet][data-sidebar-open="true"] > .sidebar {
+    animation: fs-aside 200ms var(--ease-out, ease-out);
+  }
+  @keyframes fs-aside {
+    from {
+      opacity: 0.45;
+      transform: translateX(-14px);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-shell .mr-scrim {
+    animation: fs-dim 165ms ease-out;
+  }
+  @keyframes fs-dim {
+    from {
+      opacity: 0;
+    }
+  }
+  .mk-shell .sidebar-panel :is(.md-row, .mk-row, .fs-open, .mr-sheet-close):enabled:active {
+    transform: scale(0.988);
+  }
+  .mk-shell .sidebar-panel :is(.md-row, .mk-row, .fs-open, .mr-sheet-close) {
+    transition:
+      color 150ms,
+      box-shadow 150ms,
+      background-color 150ms,
+      transform 150ms var(--ease-out, ease-out);
+  }
+}

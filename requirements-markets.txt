@@ -1,0 +1,11 @@
+# Optional local updater. The web client runs from the included data.
+requests>=2.32
+pandas>=2.2
+numpy>=1.26
+Pillow>=11
+PyMuPDF>=1.25
+lxml>=5
+xlrd>=2.0.2
+tzdata>=2025.2; sys_platform == "win32"
+openpyxl>=3.1
+websocket-client>=1.8

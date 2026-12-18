@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { switchWorkspace } from "./fisar.js";
 
 const markets = "/workspace?mode=markets";
 const fire = markets + "&commodity=sugar&event=cane-fires";
@@ -27,15 +28,17 @@ test("Markets reassigns the map label with the leading producer and previews pri
 test("Markets introduces its color once and respects reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(markets);
-  const sheen = page.locator(".mk-shell #mode-markets");
+  const sheen = page.locator(".mk-shell .mr-workspace-switch .pf-brand");
   await expect(sheen).toBeAttached();
-  await expect.poll(() => sheen.evaluate((el) => getComputedStyle(el, "::before").visibility)).toBe("hidden");
+  await expect
+    .poll(() => sheen.evaluate((el) => getComputedStyle(el, "::before").visibility))
+    .toBe("hidden");
   expect(await sheen.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("mk-enter");
   await button(page, "Events").click();
   expect(await sheen.evaluate((el) => getComputedStyle(el, "::before").visibility)).toBe("hidden");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await sheen.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("none");
-  await page.getByRole("tab", { name: "Stories" }).click();
+  await switchWorkspace(page, "Stories");
   await expect(sheen).toHaveCount(0);
 });
 
@@ -45,7 +48,7 @@ test("Markets keeps the original investigation separate from event dates", async
   await page.goto("/workspace?mode=investigate&place=anak-krakatau&date=2026-11-05");
   await expect(page.locator("#map-title")).toContainText("Krakatau");
   await page.getByRole("tab", { name: "Markets" }).click();
-  await expect(page.getByRole("tab", { name: "Markets" })).toBeFocused();
+  await expect(page.locator("#mode-markets")).toBeFocused();
   await button(page, "All").click();
   await page.getByRole("button", { name: /Replay São Paulo fires/ }).click();
   await expect(page.locator(".mk-pair")).toContainText("18.39");
@@ -64,7 +67,7 @@ test("Markets keeps the original investigation separate from event dates", async
   await button(page, "Play replay").click();
   await expect(button(page, "Previous observation")).toBeEnabled();
   await button(page, "Pause replay").click();
-  await page.getByRole("tab", { name: "Investigate" }).click();
+  await switchWorkspace(page, "Investigate");
   await expect(page.locator("#map-title")).toContainText("Krakatau");
   await expect(page).toHaveURL(/2026-11-05/);
 });
@@ -167,10 +170,12 @@ test("Markets chart, layers and map controls stay separated at compact widths", 
     expect(toolbar.x).toBeGreaterThanOrEqual(map.x);
     expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(map.y + map.height);
     const image = page.locator('img[src*="cane-fires-fires-"]:visible').first();
-    await expect.poll(async () => {
-      const box = await image.boundingBox();
-      return box && box.y >= toggle.y + toggle.height && box.y + box.height <= toolbar.y;
-    }).toBe(true);
+    await expect
+      .poll(async () => {
+        const box = await image.boundingBox();
+        return box && box.y >= toggle.y + toggle.height && box.y + box.height <= toolbar.y;
+      })
+      .toBe(true);
     expect(Math.abs(map.y + map.height - clock.y)).toBeLessThan(1);
     expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(width);
     expect(plot.y).toBeGreaterThan(toggle.y + toggle.height);
@@ -227,7 +232,9 @@ test("Markets keeps the NISAR evidence, pass and next session distinct", async (
   await expect(page.getByRole("link", { name: /Event record|Inspect radar pass/ })).toHaveCount(2);
 });
 
-test("Markets phone camera and details give the image its own space and restore focus", async ({ page }) => {
+test("Markets phone camera and details give the image its own space and restore focus", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(fire + "&view=3d&date=2024-08-26");
   const map = page.locator(".map-canvas");
@@ -247,7 +254,7 @@ test("Markets phone camera and details give the image its own space and restore 
   await expect(page.locator(".mk-pair")).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(button(page, "Details")).toBeFocused();
-  await page.getByRole("tab", { name: "Markets" }).click();
+  await button(page, "Details").click();
   await button(page, "Done").click();
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(button(page, "Expand chart")).toBeVisible();
@@ -257,11 +264,15 @@ test("Markets phone camera and details give the image its own space and restore 
   await page.setViewportSize({ width: 700, height: 390 });
   const navigation = await page.locator(".mk-navigation").boundingBox();
   const picker = await layer(page).boundingBox();
-  expect(picker.x + picker.width <= navigation.x || picker.y >= navigation.y + navigation.height).toBe(true);
+  expect(picker.x + picker.width <= navigation.x || picker.y >= navigation.y + navigation.height).toBe(
+    true,
+  );
   await layer(page).click({ trial: true });
 });
 
-test("Markets keeps nearby replay targets apart and can return from a historical quote", async ({ page }) => {
+test("Markets keeps nearby replay targets apart and can return from a historical quote", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(markets + "&commodity=rice&range=All");
   const flags = page.locator(".mk-flag");
@@ -311,7 +322,9 @@ test("Markets links the map to the producer list, separates vintages and expands
 
 test.describe("Markets touch replay", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
-  test("the first screen identifies both clocks and the map refits until manually zoomed", async ({ page }) => {
+  test("the first screen identifies both clocks and the map refits until manually zoomed", async ({
+    page,
+  }) => {
     await page.goto(markets + "&event=sylhet");
     await expect(page.locator(".mk-summary")).toContainText("53.3% open water");
     await expect(page.locator(".mk-value")).toContainText(/Jul 15.*\+5.93%/);
@@ -388,7 +401,10 @@ test("Markets retains north when tilting a freshly fitted NISAR image", async ({
   await expect(tilt).toHaveValue("0");
   await expect(heading).toHaveValue("1");
   await button(page, "Close camera settings").click();
-  for (const [width, height] of [[320, 640], [700, 390]]) {
+  for (const [width, height] of [
+    [320, 640],
+    [700, 390],
+  ]) {
     await page.setViewportSize({ width, height });
     if (height === 390) await button(page, "Expand chart").click();
     const picker = await layer(page).boundingBox();
@@ -409,7 +425,9 @@ for (const [width, height] of [
   [1100, 800],
   [1440, 900],
 ]) {
-  test(`Workspace keeps all four tabs under the pointer at ${width} × ${height}`, async ({ page }) => {
+  test(`Study tabs and the compact Markets switch stay anchored at ${width} × ${height}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/workspace?mode=stories");
     const tab = (name) => page.locator("#mode-" + name);
@@ -432,23 +450,33 @@ for (const [width, height] of [
       expect(await boxes()).toEqual(initial);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     };
-    for (const name of ["investigate", "mine", "markets"]) {
+    for (const name of ["investigate", "mine"]) {
       await tab(name).click();
       await expect(tab(name)).toHaveAttribute("aria-selected", "true");
       await check();
     }
+    await tab("markets").click();
+    const picker = page.getByRole("link", { name: "FISAR home" });
+    await expect(picker).toBeVisible();
+    await expect(page.getByRole("img", { name: "FISAR" })).toBeVisible();
+    await expect(page.locator(".workspace-modes")).toHaveCount(0);
+    const position = await picker.boundingBox();
     if (height <= 510) await button(page, "Expand chart").click();
     await expect(page.locator(".mk-level").first()).toBeVisible();
-    await check();
+    expect(
+      await page.locator(".map-header").evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    expect(await picker.boundingBox()).toEqual(position);
     const toggle = page.locator(width > 760 ? ".panel-action" : ".mk-details");
     const anchor = await toggle.boundingBox();
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", String(width <= 760));
     expect(await toggle.boundingBox()).toEqual(anchor);
-    await check();
+    expect(await picker.boundingBox()).toEqual(position);
     await toggle.click();
-    await tab("markets").press("Home");
-    // Focus moves before the router commits the new workspace.
+    await picker.press("ArrowDown");
+    await expect(page.getByRole("link", { name: "Stories" })).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(tab("stories")).toHaveAttribute("aria-selected", "true");
     await expect(tab("stories")).toBeFocused();
     await check();
@@ -526,7 +554,7 @@ test("Production flags follow the selected country across the list, map and mobi
   };
   await expect(page.locator(".mk-range-stats strong").first()).not.toHaveText("—");
   await painted(".mk-rank:has-text('Brazil') .mk-country-flag", "BRA");
-  await expect(page.locator(".mk-rank .mk-country-flag")).toHaveCount(6);
+  await expect(page.locator(".mk-rank .mk-country-flag")).toHaveCount(3);
   await page.locator(".mk-content").screenshot({ path: info.outputPath("producers.png") });
   await button(page, "Location").click();
   await page.getByRole("searchbox", { name: "Find a country" }).fill("United States");
@@ -576,17 +604,24 @@ for (const width of [390, 1440]) {
     await key.press("Escape");
     await expect(key).toBeFocused();
     if (width === 390) await button(page, "Details").click();
+    await page.locator(".fs-other summary").click();
+    await page.locator(".fs-other").evaluate((el) => el.scrollIntoView({ block: "start" }));
     const rows = page.locator(".mk-output");
     const positions = () =>
-      rows.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+      rows.evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().y + node.closest(".sidebar-scroll").scrollTop),
+      );
     const panel = page.locator(".mk-content");
     const height = () => panel.evaluate((node) => node.scrollHeight);
     const initial = await positions();
     const content = await height();
     for (const name of ["Natural gas", "Crude oil", "Soybeans", "Copper", "Sugar"]) {
       const row = rows.filter({ hasText: name });
+      await row.scrollIntoViewIfNeeded();
+      const before = await row.boundingBox();
       await row.click();
       await expect(row).toHaveAttribute("aria-pressed", "true");
+      expect((await row.boundingBox()).y).toEqual(before.y);
       expect(await positions()).toEqual(initial);
       expect(await height()).toBe(content);
     }

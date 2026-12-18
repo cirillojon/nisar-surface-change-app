@@ -5,7 +5,9 @@ import boundaries from "./boundaries.json";
 
 export { events };
 export function amount(v) {
-  return v?.toLocaleString("en-US", { maximumFractionDigits: 4, minimumFractionDigits: v < 100 ? 2 : 0 }) ?? "—";
+  return (
+    v?.toLocaleString("en-US", { maximumFractionDigits: 4, minimumFractionDigits: v < 100 ? 2 : 0 }) ?? "—"
+  );
 }
 export const { areas, series } = geography;
 export const markets = {
@@ -38,12 +40,17 @@ export const layers = {
   landsat: ["Landsat", "Landsat · visible light"],
 };
 
-export function sourceFor(id) {
+export function sourceFor(id, years = geography.years || {}) {
   if (["oil", "gas"].includes(id))
-    return ["Energy Institute via OWID", "https://github.com/owid/energy-data", 2024, "TWh"];
+    return ["Energy Institute via OWID", "https://github.com/owid/energy-data", years[id] ?? 2024, "TWh"];
   if (["lithium", "copper"].includes(id))
-    return ["USGS via OWID", "https://ourworldindata.org/grapher/minerals?mineral=" + id, 2025, "t"];
-  return ["FAOSTAT", "https://www.fao.org/faostat/en/#data/QCL", 2024, "t"];
+    return [
+      "USGS via OWID",
+      "https://ourworldindata.org/grapher/minerals?mineral=" + id,
+      years[id] ?? 2025,
+      "t",
+    ];
+  return ["FAOSTAT", "https://www.fao.org/faostat/en/#data/QCL", years[id] ?? 2024, "t"];
 }
 
 export function eventCommodity(e, id) {
@@ -58,23 +65,42 @@ export function eventsFor({ id, code, panel, allEvents }) {
 }
 
 export function compactOutput(value) {
-  return value.toLocaleString("en-US", { notation: "compact", compactDisplay: "long", maximumFractionDigits: 1 });
+  return value.toLocaleString("en-US", {
+    notation: "compact",
+    compactDisplay: "long",
+    maximumFractionDigits: 1,
+  });
 }
 
-export function producers(id) {
-  return Object.keys(series[id])
+export function producers(id, values = series) {
+  return Object.keys(values[id])
     .filter((code) => code !== "WORLD")
-    .sort((a, b) => series[id][b] - series[id][a]);
+    .sort((a, b) => values[id][b] - values[id][a]);
 }
 
-export const fraction = (id, code) => (series[id][code] || 0) / series[id].WORLD;
+export const fraction = (id, code, values = series) => (values[id][code] || 0) / values[id].WORLD;
+export function productionFor(records = {}) {
+  const values = { ...series },
+    years = { ...geography.years };
+  for (const [id, row] of Object.entries({ ...records.crops, ...records.energy, ...records.minerals })) {
+    values[id] = row.values;
+    years[id] = row.year;
+  }
+  return {
+    series: values,
+    sourceFor: (id) => sourceFor(id, years),
+    producers: (id) => producers(id, values),
+    share: (id, c) => share(id, c, values),
+    fraction: (id, c) => fraction(id, c, values),
+  };
+}
 export function regionalLayer(id) {
   if (id === "oil") return "Oil fields · 2026";
   if (sourceFor(id)[0] === "FAOSTAT") return "Crop area · 2020";
   return null;
 }
-export function share(id, code) {
-  const percent = fraction(id, code) * 100;
+export function share(id, code, values = series) {
+  const percent = fraction(id, code, values) * 100;
   return percent < 0.1 ? "<0.1%" : percent.toFixed(1) + "%";
 }
 
@@ -183,8 +209,8 @@ export function countryBox(code) {
 
 // The globe accepts a geographic texture. Leaflet stretches a Web Mercator
 // image, so draw in its native projection to keep the two masks aligned.
-export function productionMask(id, selected, globe) {
-  if (selected && regionalLayer(id)) {
+export function productionMask(id, selected, globe, shares, buyer, values = series) {
+  if (!shares && selected && regionalLayer(id)) {
     const north = globe ? 90 : 85.05112878;
     return {
       url: "/markets/land-" + id + "-" + (globe ? "3d" : "2d") + ".png",
@@ -198,24 +224,35 @@ export function productionMask(id, selected, globe) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const maxLat = globe ? 90 : 85.05112878;
-  for (const code of selected ? [selected] : producers(id)) {
-    ctx.fillStyle = selected ? "#e5b36c" : "#bfccff";
-    const weight = Math.sqrt(fraction(id, code));
-    ctx.globalAlpha = selected ? 0.29 : 0.04 + 0.64 * weight;
+  const trade = Boolean(shares && selected);
+  for (const code of trade
+    ? Object.keys(boundaries)
+    : selected
+      ? [selected]
+      : shares
+        ? Object.keys(shares)
+        : producers(id, values)) {
+    const active = code === selected || code === buyer;
+    // Canvas overlays are shared by Leaflet and the globe.
+    ctx.fillStyle = code === selected ? "#ffc27f" : "#80acff";
+    const weight = Math.sqrt(shares?.[code] ?? fraction(id, code, values));
+    ctx.globalAlpha = active ? 0.29 : trade ? 0.065 : 0.04 + 0.64 * weight;
     for (const polygon of boundaries[code]) {
       ctx.beginPath();
       for (const ring of polygon) {
         ring.forEach(([lon, lat], i) => {
-          const y = globe ? (90 - lat) / 180 : (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
+          const y = globe
+            ? (90 - lat) / 180
+            : (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
           ctx[i === 0 ? "moveTo" : "lineTo"](((lon + 180) * 2048) / 360, y * canvas.height);
         });
         ctx.closePath();
       }
       ctx.fill("evenodd");
-      if (!selected) {
+      if (!selected || trade) {
         ctx.save();
-        ctx.globalAlpha = 0.28 + 0.6 * weight;
-        ctx.strokeStyle = "#c4d0fb";
+        ctx.globalAlpha = trade ? (active ? 0.7 : 0.17) : 0.28 + 0.6 * weight;
+        ctx.strokeStyle = "#b4cdff";
         ctx.lineWidth = 1.1;
         ctx.stroke();
         ctx.restore();

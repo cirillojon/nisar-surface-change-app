@@ -1,0 +1,64 @@
+.app-error {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--bg);
+  color: var(--fg);
+}
+.app-error:not(.app-error-compact) {
+  min-height: 100dvh;
+}
+.app-error section {
+  width: min(100%, 390px);
+  padding: clamp(18px, 3vw, 28px);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.app-error svg {
+  color: var(--warning);
+}
+.app-error :is(h1, h2) {
+  margin: 12px 0 6px;
+  color: var(--fg);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.app-error p {
+  color: var(--fg-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+.app-error section div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.app-error button {
+  padding: 0 14px;
+  font: 500 14px var(--control-font);
+  min-height: 42px;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.app-error button:first-child {
+  background: var(--action-bg);
+  color: var(--action-fg);
+}
+.app-error button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-error button:hover {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}

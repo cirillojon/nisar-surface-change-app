@@ -1,10 +1,11 @@
 import { ArchiveRestore, Download, HardDrive, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import { downloadText, findingLink, slugify, storyMarkdown } from "../services/notebook.js";
 import InvestigationShare from "../workspace/components/InvestigationShare.jsx";
 import "./notebook.css";
 
+const MarketUpdate = lazy(() => import("../workspace/markets/MarketUpdate.jsx"));
 const dayFmt = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const fmt = (iso) => (iso ? dayFmt.format(new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso)) : "");
 
@@ -127,13 +128,16 @@ function FindingActions({ f, editor, onShow, onOpenEvidence, story }) {
       </>
     );
   }
-  const link = f.kind === "moment" && findingLink(f);
+  const link = (f.kind === "moment" || f.kind === "market") && findingLink(f);
+  const space = f.kind === "market" && new URLSearchParams(f.market.search).get("space");
   const sharedView = f.view?.place
     ? { ...f.view, from: f.view.from ?? f.evidence?.start, to: f.view.to ?? f.evidence?.end }
     : f.view;
   return (
     <>
-      <button type="button" className="btn btn-small btn-primary" onClick={() => onShow(f)}>Show on map</button>
+      <button type="button" className="btn btn-small btn-primary" onClick={() => onShow(f)}>
+        {space === "research" ? "Open research" : space === "briefing" ? "Open briefing" : "Show on map"}
+      </button>
       <button type="button" className="btn btn-small btn-secondary" onClick={editor.start}>Edit</button>
       {f.kind === "moment" && f.source?.slug && (
         <button type="button" className="btn btn-small btn-secondary" onClick={() => onOpenEvidence(f)}>Evidence card</button>
@@ -160,7 +164,7 @@ function FindingItem({ f, stories, inStory, notebook, onShow, onOpenEvidence, on
         ) : (
           <strong className="note-title">{f.title}</strong>
         )}
-        <span className="note-kind small">{f.kind === "moment" ? "Story moment" : "Map view"}</span>
+        <span className="note-kind small">{f.kind === "moment" ? "Story moment" : f.kind === "market" ? "Market" : "Map view"}</span>
       </div>
       <section className="note-yours" aria-label="Your notes">
         <p className="note-label">Your notes</p>
@@ -171,6 +175,7 @@ function FindingItem({ f, stories, inStory, notebook, onShow, onOpenEvidence, on
         )}
       </section>
       <FindingData f={f} />
+      {f.kind === "market" && <Suspense fallback={null}><MarketUpdate market={f.market}/></Suspense>}
       <div className="note-actions">
         <FindingActions
           f={f}

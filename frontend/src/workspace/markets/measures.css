@@ -1,0 +1,139 @@
+.ms-panel .mi-entry {
+  min-height: 44px;
+}
+.ms-panel .mi-entry > span:first-child,
+.ms-panel .mi-entry strong {
+  overflow-wrap: anywhere;
+}
+.ms-panel .mi-entry strong {
+  max-width: 44%;
+  text-align: right;
+}
+.ms-panel select {
+  width: 100%;
+  max-width: 100%;
+  margin: 6px 0;
+  height: var(--mk-hit);
+}
+.ms-origins {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 7px 0 14px;
+}
+.ms-origins button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--fg-muted);
+  background: transparent;
+  font-size: 12px;
+  min-height: max(38px, var(--mk-hit));
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ms-origins button:not([aria-pressed="true"]):enabled:hover {
+    background: var(--bg-elevated);
+    color: var(--fg);
+    border-color: var(--control-border);
+  }
+}
+.ms-origins button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.ms-origins img {
+  width: 18px;
+}
+.ms-trend {
+  border-radius: var(--card-radius);
+  padding: 12px;
+  background: var(--accent-soft);
+  margin: 10px 0;
+  font-size: 12px;
+}
+.ms-trend > div:not(.ms-plot),
+.ms-number {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ms-plot {
+  position: relative;
+  margin: 9px 0;
+}
+.ms-plot svg {
+  width: 100%;
+  height: 72px;
+  display: block;
+  stroke: var(--mk-chart);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  fill: none;
+}
+.ms-plot circle {
+  fill: var(--mk-chart);
+  stroke: var(--paper);
+}
+.ms-plot .ms-reference {
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.ms-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.ms-plot:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.ms-number {
+  margin: 5px 0 14px;
+}
+.mk-content .ms-number strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  color: var(--mk-chart);
+}
+.ms-panel .ms-report .mi-table {
+  display: grid;
+  padding: 8px 6px;
+  gap: 8px;
+}
+.ms-panel .mi-table:not(.mk-row) {
+  margin-top: 10px;
+}
+.ms-report a {
+  display: inline-block;
+  margin: 4px 0 10px;
+}
+.ms-report,
+.ms-rating,
+.ms-status .mi-stat {
+  border-bottom: 1px solid var(--border);
+}
+.ms-rating {
+  padding: 0 0 9px;
+  margin-bottom: 8px;
+}
+
+.ms-panel .mi-stat {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 760px) {
+  .ms-origins button {
+    min-height: 44px;
+  }
+}

@@ -1,15 +1,11 @@
 import { useEffect } from "react";
-import { ChartNoAxesCombined } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { MODES as studies } from "../navigation.js";
 
 // Markets has a separate date cursor. Keep the study URL intact on return.
 const MODES = [...studies, { id: "markets", label: "Markets", hint: "Production, events and commodity prices" }];
 
-/**
- * The workspace tabs stay in the header across modes. Arrow keys, Home
- * and End move between them and switch to the tab reached (roving tabindex).
- */
+// Study modes use roving tabs. The FISAR wordmark provides the return links.
 export default function ModeTabs({ mode, onSwitch: switchStudy, onReselect, findingsCount }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,11 +18,6 @@ export default function ModeTabs({ mode, onSwitch: switchStudy, onReselect, find
     if (id === "markets") {
       navigate("?mode=markets", {
         state: { study: location.search + location.hash, studyMode: mode, focusTab: id },
-      });
-    } else if (mode === "markets") {
-      const previous = location.state;
-      navigate(previous?.studyMode === id && previous.study?.startsWith("?") ? previous.study : "?mode=" + id, {
-        state: { focusTab: id },
       });
     } else switchStudy(id);
   };
@@ -61,7 +52,6 @@ export default function ModeTabs({ mode, onSwitch: switchStudy, onReselect, find
           onClick={() => (m.id === mode ? onReselect?.() : onSwitch(m.id))}
           onKeyDown={(event) => onKeyDown(event, index)}
         >
-          {m.id === "markets" && <ChartNoAxesCombined size={15} aria-hidden="true" />}
           {m.label}
           {m.id === "mine" && findingsCount > 0 && (
             <span className="mode-count">{findingsCount > 99 ? "99+" : findingsCount}</span>

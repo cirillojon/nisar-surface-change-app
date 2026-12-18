@@ -115,7 +115,7 @@ function useGlobeCamera(scene, { focusBbox, getFocusPadding, focusMaxZoom, fitKe
     onCamera?.(frame);
   });
   useEffect(() => {
-    if (!scene || !box) return;
+    if (!scene || (!box && !camera)) return;
     if (camera?.length === 6) {
       if (published.current === camera) return;
       const [lon, lat, height, heading, pitch, roll] = camera;
@@ -129,7 +129,7 @@ function useGlobeCamera(scene, { focusBbox, getFocusPadding, focusMaxZoom, fitKe
     published.current = camera;
   }, [scene, box, fitKey, focusMaxZoom, getFocusPadding, obstructionRef, camera]);
   useEffect(() => {
-    if (!scene || !box || !cameraRef) return;
+    if (!scene || (!box && !fitOnResize) || !cameraRef) return;
     const controls = scene.canvas;
     const degrees = (radians) => +CesiumMath.toDegrees(radians).toFixed(7);
     const capture = () => {
@@ -152,7 +152,7 @@ function useGlobeCamera(scene, { focusBbox, getFocusPadding, focusMaxZoom, fitKe
       cameraRef.current = null;
       events.forEach((name) => controls?.removeEventListener(name, start, true));
     };
-  }, [scene, box, cameraRef, publish]);
+  }, [scene, box, cameraRef, publish, fitOnResize]);
   const shownHome = useRef(homeKey);
   const size = useRef("");
   const fitEarth = useStableCallback((immediate) => {
@@ -167,7 +167,7 @@ function useGlobeCamera(scene, { focusBbox, getFocusPadding, focusMaxZoom, fitKe
     if (homeKey != null) fitEarth(false);
   }, [scene, homeKey, fitEarth]);
   useEffect(() => {
-    if (!scene || !fitOnResize) return;
+    if (!scene || !fitOnResize || camera) return;
     manualView.current = false;
     const canvas = scene.canvas;
     const mark = () => { manualView.current = true; };
@@ -193,7 +193,7 @@ function useGlobeCamera(scene, { focusBbox, getFocusPadding, focusMaxZoom, fitKe
       canvas.removeEventListener("pointermove", drag);
       canvas.removeEventListener("wheel", mark);
     };
-  }, [scene, box, fitOnResize, focusMaxZoom, getFocusPadding, fitKey, homeKey, fitEarth]);
+  }, [scene, box, fitOnResize, focusMaxZoom, getFocusPadding, fitKey, homeKey, fitEarth, camera]);
   return publish;
 }
 

@@ -11,7 +11,7 @@
   flex-wrap: wrap;
   gap: 2px;
   max-inline-size: calc(100% - var(--map-control-size) - 32px);
-  padding: 3px;
+  padding: var(--strip-padding);
   border: 1px solid var(--border);
   border-radius: var(--card-radius);
   background: var(--paper);
@@ -33,7 +33,7 @@
   min-inline-size: 0;
   max-inline-size: 16rem;
   padding-inline: 8px 4px;
-  border-radius: calc(var(--card-radius) - 3px);
+  border-radius: calc(var(--card-radius) - var(--strip-padding) - 1px);
   background: var(--bg-elevated);
 }
 .place-search > svg {
@@ -64,9 +64,9 @@
   inset-inline-start: -4px;
   /* As wide as the map allows, right of its zoom buttons. */
   inline-size: min(22rem, calc(100cqi - var(--map-control-size) - 34px));
-  padding: 4px;
+  padding: var(--menu-padding);
   border: 1px solid var(--border);
-  border-radius: var(--card-radius);
+  border-radius: var(--menu-radius);
   background: var(--paper);
   box-shadow: 0 6px 20px var(--map-control-shadow);
 }
@@ -79,7 +79,7 @@
   display: grid;
   gap: 2px;
   padding: 7px 9px;
-  border-radius: 6px;
+  border-radius: var(--menu-item-radius);
   cursor: pointer;
 }
 .place-results li[aria-selected="true"] {
@@ -287,11 +287,14 @@
   width: 44px;
   height: 44px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: calc(var(--card-radius) - var(--thumb-padding) - 1px);
   background: var(--media-matte, var(--bg-elevated));
   object-fit: cover;
 }
 .site-item:has(.place-thumb) {
+  --thumb-padding: 6px;
+  padding: var(--thumb-padding);
+  border-radius: var(--card-radius);
   align-items: flex-start;
 }
 .site-item:has(.place-thumb) .site-chevron {
@@ -827,13 +830,15 @@
   justify-content: space-between;
   gap: 4px 8px;
 }
+.story-share-menu, .note-item, .user-story {
+  padding: var(--note-padding);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + var(--note-padding) + 1px);
+}
 .story-share-menu {
   display: grid;
   gap: 6px;
   margin: 6px 0 4px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   background: var(--bg-elevated);
 }
 .story-share-menu p {
@@ -997,9 +1002,6 @@
   display: grid;
   gap: 6px;
   margin-bottom: 10px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 .user-story h3 {
   margin: 0;
@@ -1009,11 +1011,9 @@
 .note-item {
   display: grid;
   gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   background: var(--paper);
 }
+.user-story .note-item { border-radius: var(--radius); }
 .note-head {
   display: flex;
   flex-wrap: wrap;
@@ -1284,18 +1284,11 @@
   inset-inline-start: 10px;
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  background: var(--paper);
-  box-shadow: 0 1px 4px var(--map-control-shadow);
 }
 .map-view-toggle button {
   min-inline-size: 2.75rem;
   min-height: calc(var(--control-height) - 6px);
   padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: calc(var(--card-radius) - 3px);
   background: transparent;
   color: var(--fg-muted);
   font: inherit;
@@ -1365,6 +1358,7 @@
   }
 }
 .map-layer-panel {
+  --header-inset: 4px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
@@ -1382,10 +1376,10 @@
   top: 0;
   z-index: 1;
   margin: -10px -12px 0;
-  padding: 4px 8px 4px 12px;
+  padding: var(--header-inset) var(--header-inset) var(--header-inset) 12px;
   background: var(--paper);
   border-bottom: 1px solid var(--border);
-  border-radius: var(--card-radius) var(--card-radius) 0 0;
+  border-radius: calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px) 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1403,7 +1397,7 @@
   block-size: var(--control-height);
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: calc(var(--card-radius) - var(--header-inset) - 1px);
   background: transparent;
   color: var(--fg-muted);
   cursor: pointer;

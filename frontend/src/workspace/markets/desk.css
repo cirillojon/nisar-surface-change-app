@@ -1,0 +1,542 @@
+.mk-shell .md-nav,
+.mk-shell .md-switch,
+.mk-shell .md-nav button,
+.md-meta,
+.md-num,
+.md-subhead,
+.md-heading,
+.md-reading,
+.md-next,
+.md-pair,
+.md-stat,
+.md-row,
+.md-route button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.md-nav,
+.md-meta,
+.md-subhead,
+.md-heading,
+.md-reading,
+.md-next,
+.md-stat,
+.md-row {
+  justify-content: space-between;
+}
+.mk-shell .md-nav {
+  margin: -4px var(--mk-gutter) 8px;
+  flex: none;
+}
+.mk-shell .md-switch,
+.md-nav button,
+.md-next button,
+.md-watch .md-meta button,
+.md-trace button {
+  background: transparent;
+  border: 0;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.25;
+  border-radius: var(--radius);
+  min-height: var(--mk-hit);
+  padding: 0 7px;
+}
+.mk-shell .md-switch {
+  position: relative;
+  font-size: 14px;
+  font-weight: 500;
+  margin-inline-start: -7px;
+}
+.md-switch svg {
+  transform: translateY(-1px);
+  color: var(--fg-muted);
+}
+.md-switch i {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+  background: var(--accent);
+  color: var(--bg);
+  border-radius: 10px;
+  font-style: normal;
+}
+#root .md-switch select,
+.mk-shell .md-chart input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.md-switch:has(select:open) {
+  background: var(--bg-elevated);
+}
+.md-switch:has(select:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.md-chart:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.mk-shell .md-nav button {
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-right: -6px;
+  gap: 4px;
+  white-space: nowrap;
+}
+.md-nav button[aria-pressed="true"],
+.md-next button {
+  color: var(--accent);
+}
+.md-content,
+.md-content button {
+  font-variant-numeric: tabular-nums;
+}
+.mk-shell .md-content {
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+.mk-shell .md-content h2:first-child {
+  margin-top: 2px;
+}
+.md-subhead {
+  margin: 0 0 7px;
+}
+.mk-shell .md-subhead button {
+  min-height: var(--mk-hit);
+  margin: 0;
+}
+.md-content :is(.mk-filter, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 4px 0 10px;
+}
+.md-content .md-pair select {
+  flex: 1;
+}
+.md-content .md-pair {
+  margin: 5px 0;
+}
+.md-content .md-link {
+  display: inline-block;
+  padding-block: 6px;
+}
+.md-meta,
+.md-stat,
+.md-row,
+.md-next button,
+.md-article,
+.md-route button {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.md-meta {
+  font-size: 12px;
+  color: var(--fg-muted);
+  min-height: 21px;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.md-meta button,
+.md-watch .md-meta button {
+  min-height: 28px;
+  color: var(--accent);
+}
+.md-trace,
+.md-feature,
+.md-watch {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--border);
+  text-align: left;
+  border: 0;
+  color: var(--fg);
+}
+.md-watch,
+.md-trace {
+  background: linear-gradient(150deg, var(--bg-elevated), var(--paper) 75%);
+}
+.md-trace .md-link {
+  padding-bottom: 0;
+}
+.md-content .md-num {
+  margin: 6px 0 3px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--fg-muted);
+  gap: 3px 6px;
+}
+.md-content .md-num strong {
+  font-size: clamp(23px, 10cqi, 30px);
+  letter-spacing: -0.05em;
+  line-height: 1.14;
+  overflow-wrap: normal;
+}
+.md-chart,
+.md-mini {
+  width: 100%;
+  position: relative;
+  color: var(--mk-chart);
+  margin: 8px 0 4px;
+}
+.md-chart svg,
+.md-mini svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.md-chart {
+  height: clamp(64px, 28cqi, 104px);
+  border-radius: 5px;
+}
+.mk-shell .md-chart input {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.md-mini {
+  width: clamp(36px, 19cqi, 70px);
+  flex: none;
+  height: 26px;
+  margin: 0;
+}
+.md-change {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.md-num .md-change {
+  margin-left: auto;
+}
+.md-stat {
+  padding-block: 8px;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.md-content :is(.md-stat, .md-row, .md-lead, .md-article) + small {
+  margin-block: 9px;
+}
+.md-funds > small {
+  margin-bottom: 6px;
+}
+.md-funds .md-row small {
+  text-wrap: balance;
+}
+.md-funds .md-mini {
+  color: var(--accent);
+}
+.md-stat > span {
+  color: var(--fg-muted);
+}
+.md-stat > strong,
+.md-right {
+  margin-left: auto;
+  text-align: right;
+  flex: none;
+  max-width: 58%;
+}
+.md-content .md-stat small {
+  margin-top: 2px;
+}
+.md-trace .md-stat:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.md-content .md-row,
+.md-content .md-route button,
+.md-content .md-lead,
+.md-content .md-feature {
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  cursor: pointer;
+  border: none;
+  color: var(--fg);
+  text-align: left;
+  min-height: var(--mk-hit);
+}
+.md-content .md-row,
+.md-content .md-lead,
+.md-content .md-route button {
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  padding: 10px 6px;
+  background: transparent;
+  border-radius: 8px;
+}
+.md-content .md-row > span:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.md-row .md-right {
+  font-size: 13px;
+}
+.md-row > svg {
+  flex: none;
+  color: var(--fg-muted);
+}
+.md-row small,
+.md-feature small,
+.md-lead small {
+  margin-top: 3px;
+}
+.md-content .md-feature {
+  background:
+    radial-gradient(
+      ellipse at 95% 0%,
+      color-mix(in srgb, var(--mk-chart) 13%, transparent),
+      transparent 78%
+    ),
+    var(--paper);
+  box-shadow: var(--mk-ring);
+  display: block;
+  margin: 5px 0 10px;
+}
+.md-feature > strong,
+.md-lead > strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 5px 0;
+  letter-spacing: -0.025em;
+  font-size: 16px;
+}
+.md-feature > strong {
+  font-size: 20px;
+  line-height: 1.18;
+}
+.md-feature .md-meta:first-child,
+.md-heading small,
+.md-promo small {
+  color: var(--accent);
+}
+.md-promo span {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+.md-content .md-lead {
+  display: block;
+  padding: 13px 6px;
+}
+.md-reading {
+  margin: 8px 0 3px;
+}
+.md-reading > span {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.md-reading small {
+  letter-spacing: normal;
+}
+.md-reading .md-mini {
+  width: 27%;
+  height: 32px;
+}
+.md-watch .md-row {
+  padding-block: 5px;
+}
+.md-watch summary,
+.md-filing summary {
+  font-size: 13px;
+  cursor: pointer;
+  align-content: center;
+  min-height: var(--mk-hit);
+}
+.md-filing,
+.md-article {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.md-article p {
+  margin: 3px 0;
+}
+.md-article .mk-back {
+  float: right;
+}
+.md-content .md-tabs {
+  display: flex;
+  width: 100%;
+  margin: 10px 0;
+}
+.md-series {
+  --inset: 5px;
+  margin: 12px 0;
+  border-radius: 16px;
+  padding: var(--inset);
+  background: var(--mk-control);
+  box-shadow:
+    var(--mk-raised),
+    inset 0 1px rgb(255 255 255 / 5%);
+}
+.md-series .md-trace {
+  margin: 0;
+  padding: 10px;
+  border-radius: calc(16px - var(--inset));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--mk-chart) 6%, var(--bg)), var(--bg));
+  box-shadow:
+    var(--mk-ring),
+    inset 0 1px 3px rgb(0 0 0 / 24%);
+}
+#root .mk-shell .md-series .md-tabs.segmented {
+  background: transparent;
+  margin: var(--inset) 0 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 3px;
+}
+#root .mk-shell .md-series .md-tabs.segmented > button {
+  border-radius: calc(16px - var(--inset));
+}
+#root .mk-shell .md-series .md-tabs.segmented > button[aria-pressed="true"] {
+  background: var(--mk-selected);
+  box-shadow: var(--mk-selected-shadow);
+}
+.md-tabs > button {
+  flex: 1;
+  min-width: 0;
+}
+.md-band,
+.md-split {
+  margin: 15px 3px 6px;
+  height: 5px;
+  background: var(--border);
+  border-radius: 4px;
+  position: relative;
+}
+.md-band i {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 13px;
+  border-radius: 3px;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+.md-split i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.md-route {
+  margin: 9px 0;
+}
+.md-content .md-route button {
+  position: relative;
+  gap: 12px;
+  justify-content: flex-start;
+}
+.md-route button b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--selected-control-border);
+  border-radius: 50%;
+}
+.md-route button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 12px);
+  height: calc(100% - 24px);
+  left: 18px;
+  border-left: 1px dashed var(--control-border);
+}
+.md-next {
+  margin-top: 12px;
+}
+.md-next button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.md-direct {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+}
+@media (hover: hover) {
+  .md-content :is(.md-row, .md-lead, .md-route button):hover,
+  .mk-shell .md-switch:hover,
+  .mk-shell .md-nav button:hover {
+    background-color: var(--bg-elevated);
+  }
+  .md-content .md-feature:hover {
+    box-shadow: inset 0 0 0 1px var(--selected-control-border);
+  }
+}
+@container sheet (max-width:274px) {
+  .md-row .md-mini {
+    display: none;
+  }
+  .md-heading {
+    flex-wrap: wrap;
+  }
+  .md-nav button svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .mk-shell .md-switch,
+  .md-nav button,
+  .md-content .md-row,
+  .md-content .md-next button,
+  .md-subhead .mk-back {
+    min-height: 44px;
+  }
+  .md-content .md-meta {
+    font-size: 13px;
+  }
+  .md-content .md-watch .md-meta button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+#root .mk-shell .md-tabs.segmented {
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+#root .mk-shell .md-tabs.segmented > button {
+  padding: 0 4px;
+  white-space: nowrap;
+  min-width: 0;
+}
+.md-chart:has(input) {
+  min-height: 80px;
+}
+.md-content .md-trace .md-meta {
+  min-height: 28px;
+}
+.md-content .md-trace .md-meta span:last-child {
+  margin-left: auto;
+}
+.md-content .md-trace .md-meta > button {
+  padding: 0;
+}

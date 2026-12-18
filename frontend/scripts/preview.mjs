@@ -41,6 +41,18 @@ createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
     const url = new URL(req.url, "http://127.0.0.1");
+    if (process.env.MARKET_PILOT === "1" && /^\/api\/pilot\/(board|history)$/.test(url.pathname)) {
+      const file = fileURLToPath(new URL("../../.cache/market-feeds/pilot/" + url.pathname.split("/").pop() + ".json", import.meta.url));
+      await stat(file);
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+      const stream = createReadStream(file);
+      if (req.headers["accept-encoding"]?.includes("gzip")) {
+        res.setHeader("Content-Encoding", "gzip");
+        await pipeline(stream, createGzip(), res);
+      } else await pipeline(stream, res);
+      return;
+    }
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return proxy(req, res, url.pathname + url.search);
     }

@@ -1,3 +1,4 @@
+import { observationPrices } from "./research.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartLine, ChevronDown, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { amount, dateLabel, dayNumber, delta, events, markets, priceOn } from "./model.js";
@@ -21,7 +22,10 @@ function Plot({ graph, dates, selected, observation, event, onPick, current, ins
     if (nearest && nearest !== selected) onPick(nearest);
   };
   return (
-    <div className={"mk-plot" + (!visible.length ? " mk-empty-plot" : "")} onPointerLeave={() => setHover(null)}>
+    <div
+      className={"mk-plot" + (!visible.length ? " mk-empty-plot" : "")}
+      onPointerLeave={() => setHover(null)}
+    >
       {levels.map((v) => (
         <div className="mk-level" key={v} style={{ top: y(v) + "%" }}>
           <span>{amount(v)}</span>
@@ -121,7 +125,7 @@ function Axis({ graph, end, event, markers, onOpen }) {
         markers.length > 0 && (
           <div ref={band} className="mk-flags" data-stagger={stagger >= 0}>
             {markers.map((e, i) => {
-              const label = "Replay " + e.title + " · " + dateLabel(e.day);
+              const label = (e.report ? "Inspect " : "Replay ") + e.title + " · " + dateLabel(e.day);
               return (
                 <button
                   className="mk-flag"
@@ -198,28 +202,34 @@ export default function MarketTimeline({
 }) {
   const { event, id, days, day, range, cursor } = view;
   const [playing, setPlaying] = useState(false);
-  const [inspection, setInspection] = useState(null);
+  const inspection = view.quote;
   const last = points.at(-1)?.[0];
   const history = useMemo(() => {
     const earliest = dayNumber(last) - ranges[range];
     return points.map(([d]) => d).filter((d) => dayNumber(d) >= earliest);
   }, [last, range, points]);
-  const windowDates = event ? [...Object.keys(view.views[event.layer].items), ...days, event.day].sort() : history;
+  const windowDates = event
+    ? [...Object.keys(view.views[event.layer].items), ...days, event.day].sort()
+    : history;
   const start = windowDates[0];
   const end = windowDates.at(-1);
   const graph = useMemo(() => chartGeometry(points, start, end), [points, start, end]);
   const single = days?.length === 1;
   const dates = single ? graph.visible.map(([d]) => d) : (days ?? history);
   const index = days?.indexOf(day);
+  const matched =
+    !event && view.model.catalog[view.focus] && view.node?.id === id
+      ? observationPrices(points, view.node)
+      : [];
+  const reportDate = matched[1]?.[0];
   const date = single
     ? dates.includes(inspection)
       ? inspection
       : priceOn(points, day)?.[0]
-    : day || (history.includes(cursor) ? cursor : last);
+    : day || (history.includes(cursor) ? cursor : history.includes(reportDate) ? reportDate : last);
   const select = (d) => {
     setPlaying(false);
-    if (single) setInspection(d);
-    else onDate(!event && d === last ? null : d);
+    onDate(!event && d === last && !reportDate ? null : d);
   };
   useEffect(() => {
     if (!playing || !days) return;
@@ -234,21 +244,33 @@ export default function MarketTimeline({
     return () => clearTimeout(timer);
   }, [playing, index, active, days, onDate]);
   const current = date ? priceOn(points, date) : null;
-  const base = priceOn(points, event && (date || day) >= event.day ? event.day : start);
+  const aligned = Boolean(reportDate && reportDate === current?.[0]);
+  const base = aligned
+    ? matched[0]
+    : priceOn(points, event && (date || day) >= event.day ? event.day : start);
   const markers = event
     ? []
-    : events
-        .filter(
-          (e) =>
-            e.goods.includes(id) && (!view.code || e.iso.includes(view.code)) && e.day >= start && e.day <= end,
-        )
-        .sort((a, b) => a.day.localeCompare(b.day));
+    : view.extra?.reports
+      ? view.extra.reports
+          .filter((r) => r.day >= start && r.day <= end && points.some(([d]) => d === r.day))
+          .map((r) => ({ id: r.day, day: r.day, title: "USDA WASDE", report: true }))
+          .reverse()
+      : events
+          .filter(
+            (e) =>
+              e.goods.includes(id) &&
+              (!view.code || e.iso.includes(view.code)) &&
+              e.day >= start &&
+              e.day <= end,
+          )
+          .sort((a, b) => a.day.localeCompare(b.day));
   const [commodity, , unit] = markets[id];
   const browsing = !event && date !== last;
   const pair = event && sessionPair(points, event.day);
   const paired = pair && current?.[0] === pair[1][0];
   const reference = pair && current?.[0] === pair[0][0] && day === event.day && !showComparison;
   const latest = showLatest && !event && !browsing;
+  const prior = points.at(-2);
   return (
     <section
       className="mk-time"
@@ -277,7 +299,9 @@ export default function MarketTimeline({
                 {!single && <span className="mk-image-label"> image</span>}
               </strong>
               {!single && (
-                <small>{days[index + 1] ? "Next · " + dateLabel(days[index + 1], false) : "Last image"}</small>
+                <small>
+                  {days[index + 1] ? "Next · " + dateLabel(days[index + 1], false) : "Last image"}
+                </small>
               )}
             </div>
           </>
@@ -313,6 +337,9 @@ export default function MarketTimeline({
               {latest && (
                 <span className="mk-timing">
                   {dateLabel(current[0])} · {timing}
+                  {prior && base && prior[0] !== base[0] && (
+                    <span className="fs-prior"> · {delta(current[1], prior[1])} 1D</span>
+                  )}
                 </span>
               )}
               {(event ? current[0] !== day || single : browsing) && (
@@ -335,7 +362,8 @@ export default function MarketTimeline({
                 <span className="mk-comparison">
                   <span
                     className={
-                      "mk-badge" + (current[1] === base[1] ? "" : current[1] > base[1] ? " mk-up" : " mk-down")
+                      "mk-badge" +
+                      (current[1] === base[1] ? "" : current[1] > base[1] ? " mk-up" : " mk-down")
                     }
                   >
                     {delta(current[1], base[1])}
@@ -344,7 +372,7 @@ export default function MarketTimeline({
                   <span className="mk-base-date">
                     {dateLabel(base[0], base[0].slice(0, 4) !== date.slice(0, 4))}
                   </span>
-                  {browsing && <span className="mk-base-start">start</span>}
+                  {browsing && !aligned && <span className="mk-base-start">start</span>}
                 </span>
               )}
             </>
@@ -380,7 +408,13 @@ export default function MarketTimeline({
               event={event}
               inspect={single}
             />
-            <Axis graph={graph} end={end} event={event} markers={markers} onOpen={onOpen} />
+            <Axis
+              graph={graph}
+              end={end}
+              event={event}
+              markers={markers}
+              onOpen={view.extra?.reports ? (e) => onDate(e.day) : onOpen}
+            />
           </>
         ) : (
           <>

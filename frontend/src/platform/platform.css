@@ -718,7 +718,7 @@ html[data-mode="workspace"] .pf-topbar-row {
 .pf-code {
   margin: 0 0 18px;
   border: 1px solid var(--pf-line);
-  border-radius: var(--pf-radius);
+  border-radius: var(--card-radius);
   overflow: hidden;
   background: var(--pf-sunken);
 }
@@ -731,7 +731,7 @@ html[data-mode="workspace"] .pf-topbar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px 6px 14px;
+  padding: 6px 6px 6px 14px;
   font-size: 12px;
   color: var(--pf-muted);
   border-bottom: 1px solid var(--pf-line);
@@ -1934,7 +1934,7 @@ html[data-mode="workspace"] .pf-topbar-row {
   flex-direction: column;
   background: var(--pf-surface);
   border: 1px solid var(--pf-line);
-  border-radius: 14px;
+  border-radius: var(--menu-radius);
   box-shadow: 0 30px 80px rgb(0 0 0 / 35%);
   overflow: hidden;
 }
@@ -1953,7 +1953,7 @@ html[data-mode="workspace"] .pf-topbar-row {
 .pf-palette-list {
   list-style: none;
   margin: 0;
-  padding: 6px;
+  padding: var(--menu-padding);
   overflow-y: auto;
 }
 .pf-palette[open] {
@@ -1970,7 +1970,7 @@ html[data-mode="workspace"] .pf-topbar-row {
   font: inherit;
   padding: 9px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--pf-ink);
   cursor: pointer;
@@ -2018,13 +2018,13 @@ html[data-mode="workspace"] .pf-topbar-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 8px;
+    padding: var(--menu-padding);
     border-bottom: 1px solid var(--pf-line);
   }
   .pf-palette-input {
     flex: 1;
     min-width: 0;
-    padding: 12px 8px;
+    padding: 10px 8px;
     border: 0;
   }
   .pf-palette-close {
@@ -2117,9 +2117,9 @@ html[data-mode="workspace"] .pf-topbar-row {
     inset-inline-end: 12px;
     flex-direction: column;
     width: min(240px, calc(100% - 24px));
-    padding: 5px;
+    padding: var(--menu-padding);
     border: 1px solid var(--pf-line);
-    border-radius: var(--pf-radius);
+    border-radius: var(--menu-radius);
     background: var(--pf-surface);
     box-shadow: var(--pf-shadow);
   }
@@ -2130,7 +2130,7 @@ html[data-mode="workspace"] .pf-topbar-row {
     min-height: var(--control-height);
     padding-inline: 10px;
     border: 0;
-    border-radius: var(--radius);
+    border-radius: var(--menu-item-radius);
   }
   .pf-tab.is-active {
     background: var(--pf-sunken);
@@ -2149,9 +2149,9 @@ html[data-mode="workspace"] .pf-topbar-row {
     max-height: calc(100dvh - var(--topbar-h) - 18px);
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    padding: 6px;
+    padding: var(--menu-padding);
     border: 1px solid var(--pf-line);
-    border-radius: var(--pf-radius);
+    border-radius: var(--menu-radius);
     background: var(--pf-surface);
     box-shadow: var(--pf-shadow);
   }

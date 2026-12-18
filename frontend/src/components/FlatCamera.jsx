@@ -11,7 +11,7 @@ function capture(map) {
 export default function FlatCamera({ camera, onCamera, cameraRef, bbox }) {
   const map = useMap();
   const last = useRef(null);
-  const active = bbox?.join(",");
+  const active = bbox?.join(",") || (onCamera && "world");
   useEffect(() => {
     if (!cameraRef || !active) return;
     cameraRef.current = () => capture(map);

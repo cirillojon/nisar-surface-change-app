@@ -1,0 +1,397 @@
+/* Equal outer tracks keep the three views centered, regardless of panel or picker state. */
+#root .app-shell.mk-shell .app-body[data-sidebar-open] > .map-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "product views tools";
+  align-items: center;
+  gap: 6px;
+  min-block-size: 0;
+  padding: 5px 14px;
+  background: var(--bg);
+}
+.mk-shell .mr-nav {
+  display: contents;
+}
+.mr-product,
+.mr-destinations,
+.mr-end,
+.mr-utilities,
+.mr-workspace-switch {
+  display: flex;
+  align-items: center;
+}
+.mr-product {
+  grid-area: product;
+  justify-self: start;
+  gap: 10px;
+}
+.mr-destinations {
+  grid-area: views;
+  gap: 3px;
+}
+.mr-end {
+  grid-area: tools;
+  justify-self: end;
+  gap: 10px;
+}
+.mr-utilities {
+  gap: 3px;
+}
+.mk-shell .map-header :where(.panel-action, .mr-menu-trigger, .mr-label, .mr-utilities button) {
+  appearance: none;
+  border: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  line-height: 1;
+  border-radius: 10px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+}
+.mk-shell .map-header .mr-label {
+  font-size: 16px;
+  font-weight: 500;
+  padding-inline: clamp(12px, 1.3vw, 20px);
+  letter-spacing: -0.02em;
+}
+.mk-shell .map-header .mr-label[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--mk-choice-bg);
+  box-shadow:
+    var(--mk-choice-gloss),
+    inset 0 0 0 1px var(--mk-choice-edge);
+}
+.mk-shell .mr-search-hint {
+  display: none;
+}
+@media (min-width: 1080px) {
+  .mk-shell .mr-search-hint {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 13px;
+  }
+  .mr-search-hint kbd {
+    font: inherit;
+    font-size: 11px;
+    padding: 4px 6px;
+    border-radius: 5px;
+    box-shadow: var(--mk-ring);
+  }
+  .mk-shell .map-header .mr-utilities [aria-label="Search markets"] {
+    padding-inline: 12px 9px;
+    gap: 7px;
+    background: var(--paper);
+    box-shadow: var(--mk-ring);
+  }
+}
+.mk-shell .mk-selector {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 38px;
+  padding-inline: 12px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--mk-ring);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: start;
+  font-weight: 500;
+}
+.mk-shell .map-header .mk-selector {
+  width: 148px;
+}
+.mk-selector > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-selector > svg {
+  color: var(--fg-muted);
+}
+#root .mk-shell .mk-selector > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+}
+@media (pointer: coarse) {
+  #root .mk-shell .map-header .mk-selector > select {
+    height: 44px;
+    inset-block: -3px;
+  }
+}
+.mk-selector:has(select:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.mk-shell .mk-selector:has(select:open) {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-shell .mk-selector:hover {
+    background-color: var(--bg-elevated);
+  }
+}
+.mr-workspace-switch {
+  position: relative;
+  border-radius: 9px;
+}
+.mk-shell .mr-workspace-switch .pf-brand {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  min-height: 38px;
+  padding-left: 6px;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.mr-workspace-switch img {
+  width: 92px;
+  height: auto;
+  display: block;
+}
+.mk-shell .map-header .mr-menu-trigger {
+  min-width: 29px;
+}
+.mr-workspace-switch:has(.mr-product-menu[data-open])::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 7px;
+}
+.mr-menu-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.mk-shell .mr-product-menu {
+  position: absolute;
+  inset: calc(100% + 7px) auto auto 0;
+  z-index: 20;
+  width: min(246px, calc(100vw - 68px));
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: none;
+  padding: 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  background: var(--mk-surface);
+  box-shadow:
+    0 16px 36px #0006,
+    0 3px 8px #0004,
+    inset 0 1px 0 #ffffff09;
+  transform-origin: top left;
+}
+.mr-product-menu[data-open] {
+  display: block;
+}
+.mk-shell .mr-product-menu :is(nav, .pf-topbar-actions) {
+  position: static;
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+}
+.mk-shell .mr-product-menu nav + nav.pf-tabs,
+.mk-shell .mr-product-menu .pf-topbar-actions {
+  border-top: 1px solid var(--control-border);
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.mk-shell .mr-product-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 11px;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--fg);
+  text-decoration: none;
+  text-align: left;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 9px;
+}
+.mk-shell .mr-product-menu :is(.pf-tab, .btn, .mr-save-view) {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+.mk-shell .mr-product-menu .btn {
+  justify-content: flex-start;
+}
+.mk-shell .mr-product-menu kbd {
+  margin-inline-start: auto;
+}
+.mk-shell .mr-product-menu :is(.pf-search-label, .pf-ask-label) {
+  display: inline;
+}
+.mr-product-menu small {
+  font-size: 12px;
+  color: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-shell
+    .map-header
+    :is(.panel-action, .mr-label, .mr-utilities button, .mr-product-menu :is(a, button)):hover,
+  .mk-shell .map-header .mr-utilities [aria-label="Search markets"]:hover {
+    color: var(--fg);
+    background-color: var(--bg-elevated);
+  }
+  .mk-shell .mr-workspace-switch:hover {
+    background-color: var(--paper);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mr-product-menu[data-open="hover"] {
+    animation: mr-menu-in 140ms cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+  .mr-menu-trigger svg {
+    transition: transform 150ms ease-out;
+  }
+  .mr-product .panel-action,
+  .mr-product-menu :is(a, button),
+  .mk-selector {
+    transition:
+      background-color 130ms ease,
+      color 130ms ease,
+      transform 130ms ease;
+  }
+  .mr-product .panel-action:active {
+    transform: scale(0.95);
+  }
+}
+@keyframes mr-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+@media (max-width: 950px) {
+  .mr-end {
+    gap: 4px;
+  }
+  .mk-shell .map-header .mr-label {
+    font-size: 15px;
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 760px) {
+  #root .app-shell.mk-shell .app-body[data-sidebar-open] > .map-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "product subject" "views utilities";
+    grid-template-rows: 44px 44px;
+    min-height: 0;
+    gap: 0 2px;
+    padding: 1px 8px;
+  }
+  .mr-product {
+    gap: 4px;
+  }
+  .mr-end {
+    display: contents;
+  }
+  .mr-destinations {
+    grid-column: 1/-1;
+    justify-self: start;
+    gap: 1px;
+  }
+  .mr-utilities {
+    grid-area: utilities;
+    justify-self: end;
+    gap: 0;
+  }
+  .mk-shell .map-header .mk-selector {
+    grid-area: subject;
+    justify-self: end;
+    width: clamp(138px, 42vw, 178px);
+  }
+  .mk-shell .map-header .mr-label {
+    font-size: 14px;
+    padding-inline: clamp(7px, 3.3vw, 16px);
+  }
+  .mk-shell .map-header :is(.panel-action, .mr-utilities button) {
+    width: 44px;
+    height: 44px;
+  }
+  .mk-shell .map-header .mr-menu-trigger {
+    width: 35px;
+    height: 44px;
+  }
+  .mr-workspace-switch img {
+    width: 77px;
+  }
+  .mk-shell .mr-workspace-switch .pf-brand {
+    min-height: 44px;
+  }
+  .mk-shell .mr-product-menu :is(a, button) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 365px) {
+  .mr-workspace-switch img {
+    width: 68px;
+  }
+  .mr-product {
+    gap: 0;
+  }
+  .mk-shell .map-header .mr-label {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+}
+@media (min-width: 540px) and (max-width: 760px) {
+  #root .app-shell.mk-shell .app-body[data-sidebar-open] > .map-header {
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: "product views utilities subject";
+    grid-template-rows: 44px;
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .mk-shell .mr-destinations {
+    grid-area: views;
+    justify-self: center;
+  }
+  .mk-shell .map-header .mr-label {
+    padding-inline: clamp(5px, 6vw - 28px, 14px);
+    font-size: 13px;
+  }
+  .mk-shell .mr-product {
+    gap: 0;
+  }
+  .mk-shell .mr-workspace-switch img {
+    width: 65px;
+  }
+  .mk-shell .map-header .mk-selector {
+    width: clamp(132px, 22vw, 148px);
+  }
+  .mk-shell .map-header .mr-menu-trigger {
+    width: 29px;
+  }
+}

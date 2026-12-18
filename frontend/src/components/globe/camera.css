@@ -2,7 +2,7 @@
 .globe-map .globe-controls {
   overflow: visible;
   inline-size: calc(var(--map-control-size) + 2px);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   box-shadow: 0 1px 5px var(--map-control-shadow);
 }
 .globe-controls > button {
@@ -11,8 +11,8 @@
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
-.globe-controls > button:first-child { border-radius: 11px 11px 0 0; }
-.globe-controls > button:last-of-type { border-radius: 0 0 11px 11px; border: 0; }
+.globe-controls > button:first-child { border-radius: calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px) 0 0; }
+.globe-controls > button:last-of-type { border-radius: 0 0 calc(var(--card-radius) - 1px) calc(var(--card-radius) - 1px); border: 0; }
 .globe-controls > button:active { background: var(--accent-soft); }
 .globe-controls > button:focus-visible { outline-offset: -3px; }
 .globe-controls > button[aria-expanded=true] { background: var(--accent-soft); color: var(--accent); }
@@ -25,11 +25,11 @@
   max-height: calc(100cqh - 24px);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 12px;
+  padding: var(--panel-padding);
   background: var(--paper);
   border: 1px solid var(--border);
   box-shadow: 0 3px 12px var(--map-control-shadow);
-  border-radius: var(--card-radius);
+  border-radius: calc(var(--radius) + var(--panel-padding) + 1px);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;

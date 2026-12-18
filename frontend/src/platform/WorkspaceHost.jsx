@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 
+import { useLocation } from "react-router-dom";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 
 const WorkspaceApp = lazy(() => import("../workspace/WorkspaceApp.jsx"));
@@ -8,6 +9,7 @@ const WorkspaceApp = lazy(() => import("../workspace/WorkspaceApp.jsx"));
 // hidden and inert, while other pages are shown. Leaflet is lazy-loaded so
 // the docs never pay for it until someone opens the workspace.
 export default function WorkspaceHost({ active, siteMenu }) {
+  const location = useLocation();
   const [visited, setVisited] = useState(active);
   if (active && !visited) setVisited(true);
 
@@ -27,7 +29,7 @@ export default function WorkspaceHost({ active, siteMenu }) {
       hidden={!active}
       inert={!active ? true : undefined}
     >
-      <ErrorBoundary>
+      <ErrorBoundary resetKey={location.key}>
         <Suspense fallback={<p className="pf-loading" role="status">Loading the map workspace…</p>}>
           <WorkspaceApp active={active} siteMenu={siteMenu} />
         </Suspense>

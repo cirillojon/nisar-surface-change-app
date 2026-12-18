@@ -26,7 +26,9 @@ export function MarketPins({ sites, subscribe, highlight, onHighlight, onPick })
         else if (!near || site.id === highlight)
           next.push({ site, x, y, group: site.event ? [site.event] : [], width });
       }
-      const key = next.map(({ site, x, y, group }) => [site.id, x, y, width, ...group.map((e) => e.id)]).join("|");
+      const key = next
+        .map(({ site, x, y, group }) => [site.id, x, y, width, ...group.map((e) => e.id)])
+        .join("|");
       if (previous !== key) setPins(next);
       previous = key;
     });
@@ -43,6 +45,9 @@ export function MarketPins({ sites, subscribe, highlight, onHighlight, onPick })
         const { site, x, y, group, width } = pin;
         const label = group.length > 1 ? group.length + " events at this zoom" : site.name;
         const selected = pin === pinned;
+        const paired = sites.length === 2 && sites.some((p) => p.end);
+        const collision =
+          paired && pins.some((p) => p !== pin && Math.abs(p.x - x) < 180 && Math.abs(p.y - y) < 50);
         const target = group.length > 1 ? "group:" + site.id : site.id;
         return (
           <button
@@ -60,11 +65,11 @@ export function MarketPins({ sites, subscribe, highlight, onHighlight, onPick })
             onClick={() => onPick(site, group)}
           >
             <i aria-hidden="true">{group.length > 1 ? <b>{group.length}</b> : null}</i>
-            {selected && (
+            {(selected || (paired && !collision)) && (
               <span
                 className="mk-pin"
                 aria-hidden="true"
-                data-below={y < 55}
+                data-below={y < 56 || (y < 116 && (x < 160 || x > width - 195)) || Boolean(site.below)}
                 style={{ "--shift": Math.max(0, Math.min(100, ((x - 10) / (width - 20)) * 100)) + "%" }}
               >
                 {group.find((e) => e.id === highlight)?.title ?? label}

@@ -319,7 +319,7 @@ function restoreInvestigation(ws, incoming) {
  * names a place but no tab moves off My findings (it has no view of a
  * place); a finding link keeps its card in view.
  */
-function followUrl(ws, request, { pop, home }) {
+function followUrl(ws, request, { pop, home, initial }) {
   const { act, data, ui, v, sel } = ws;
   ui.setMapWarning(null);
   if (request.investigation) {
@@ -349,7 +349,10 @@ function followUrl(ws, request, { pop, home }) {
   }
   const showLinkedPlace = (slug) => {
     if (!request.mode) ui.setMode((m) => (m === "mine" ? modeForPlace(m, data.storyIndex.has(slug)) : m));
+    // The catalog may arrive after a visitor has already used the panel toggle.
+    // Preserve that choice on initial load. Later selections still reveal the map.
     if (request.finding) ui.setPanelOpen(true);
+    else if (initial) ui.setPanelOpen(ui.panelOpen);
   };
   // A tab (an old `mode=findings` link opens Stories or My findings).
   if (request.mode) ui.setMode((m) => modeFrom(request.mode, m, { hasFinding: Boolean(request.finding) }));

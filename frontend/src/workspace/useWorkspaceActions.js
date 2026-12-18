@@ -1,3 +1,4 @@
+import { marketLink } from "../services/marketLink.js";
 // What the workspace does when the viewer (or the tour, or a link) asks:
 // select a place, area or line, open a story or an evidence card, save a
 // finding, draw, switch tabs. The handlers read the workspace (`ws`, built by
@@ -264,6 +265,7 @@ function useStoryActions(ws, layout) {
   };
   // Put a saved finding back on the map: its place, date and layer.
   const showSavedFinding = (finding) => {
+    if (finding.kind === "market") return navigate(marketLink(finding.market.search));
     const view = finding.view ?? {};
     // A presentation can advance or exit before the router commits this slide.
     const options = ws.notebook.presentation ? { state: { presentationSlide: finding.id } } : undefined;
