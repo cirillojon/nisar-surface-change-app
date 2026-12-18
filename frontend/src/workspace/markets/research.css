@@ -295,7 +295,7 @@
   border-radius: 8px;
 }
 .mk-shell .mr-quote-tools .mk-selector {
-  width: min(100%, clamp(190px, 100cqi - 700px, 256px));
+  width: min(100%, clamp(190px, 100cqi - 700px, 284px));
   font-size: 13px;
   font-weight: 450;
   background-color: var(--mk-control);

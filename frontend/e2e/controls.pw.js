@@ -8,18 +8,21 @@ const field = (scope, name) => scope.getByLabel(name, { exact: true });
 // Measure the painted corner from the outside of the frame, including its border.
 async function expectSharedCorner(frame, child, pseudo = null) {
   await expect(frame.locator(child).first()).toBeVisible();
-  const offsets = await frame.evaluate((parent, { child, pseudo }) => {
-    const item = parent.querySelector(child);
-    const outer = parent.getBoundingClientRect();
-    const inner = item.getBoundingClientRect();
-    const paint = getComputedStyle(item, pseudo);
-    const inset = parseFloat(getComputedStyle(parent).borderTopLeftRadius) - parseFloat(paint.borderTopLeftRadius);
-    return [
-      inner.left - outer.left + (pseudo ? parseFloat(paint.left) : 0) - inset,
-      inner.top - outer.top + (pseudo ? parseFloat(paint.top) : 0) - inset,
-    ];
-  }, { child, pseudo });
-  for (const offset of offsets) expect(Math.abs(offset), child).toBeLessThan(0.6);
+  // A feed update can replace the first event between locating it and measuring its corners.
+  await expect.poll(async () => {
+    const offsets = await frame.evaluate((parent, { child, pseudo }) => {
+      const item = parent.querySelector(child);
+      const outer = parent.getBoundingClientRect();
+      const inner = item.getBoundingClientRect();
+      const paint = getComputedStyle(item, pseudo);
+      const inset = parseFloat(getComputedStyle(parent).borderTopLeftRadius) - parseFloat(paint.borderTopLeftRadius);
+      return [
+        inner.left - outer.left + (pseudo ? parseFloat(paint.left) : 0) - inset,
+        inner.top - outer.top + (pseudo ? parseFloat(paint.top) : 0) - inset,
+      ];
+    }, { child, pseudo });
+    return Math.max(...offsets.map(Math.abs));
+  }, { message: child }).toBeLessThan(0.6);
 }
 
 for (const width of [390, 1440]) {

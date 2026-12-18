@@ -356,7 +356,7 @@
 .mk-pair button > span { font-size:11px; letter-spacing:0; color:var(--fg-muted); }
 @container sheet (width < 290px) {
   .mk-shell .sidebar-panel > * { --mk-gutter: 13px; }
-  #root .mk-sections.segmented { grid-template-columns: 1.06fr 1fr 0.94fr; }
+  #root .mk-sections.segmented { grid-template-columns: repeat(3, auto); }
   .mk-filter::placeholder { font-size: 14px; }
 
   .mk-event-row img { width:38px; }
