@@ -1021,20 +1021,22 @@
     inset 0 -1px var(--control-border);
 }
 #root [data-phone] .mk-navigation .map-view-toggle {
-  height: 36px;
-  border-radius: 10px;
-  align-items: center;
-  padding: 2px;
+  --segment-radius: 10px;
+  --segment-inset: 2px;
+  --segment-height: 32px;
   gap: 0;
 }
 #root [data-phone] .mk-navigation .map-view-toggle button {
-  min-height: 44px;
-  border-radius: 14px;
-  border: 6px solid transparent;
-  border-inline-width: 1px;
-  background-clip: padding-box;
+  position: relative;
+  height: var(--segment-height);
   box-shadow: none;
   font-size: 12px;
+}
+/* Keep a 44px touch target without stretching the painted segment past the frame. */
+#root [data-phone] .mk-navigation .map-view-toggle button::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
 }
 .mk-shell [data-phone] .mi-layer-control {
   flex-flow: row wrap;
