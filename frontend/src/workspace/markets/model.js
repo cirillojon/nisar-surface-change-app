@@ -210,7 +210,7 @@ export function countryBox(code) {
 // The globe accepts a geographic texture. Leaflet stretches a Web Mercator
 // image, so draw in its native projection to keep the two masks aligned.
 export function productionMask(id, selected, globe, shares, buyer, values = series) {
-  if (!shares && selected && regionalLayer(id)) {
+  if (!shares && selected && Object.hasOwn(markets, id) && regionalLayer(id)) {
     const north = globe ? 90 : 85.05112878;
     return {
       url: "/markets/land-" + id + "-" + (globe ? "3d" : "2d") + ".png",

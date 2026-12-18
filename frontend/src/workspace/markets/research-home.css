@@ -291,13 +291,6 @@
     display: inline;
   }
 }
-.rh-explorer .mr-row {
-  justify-content: space-between;
-}
-.rh-explorer .mr-row input {
-  min-width: 0;
-  width: clamp(120px, 22cqw, 270px);
-}
 .mr-table button:has(.mk-symbol) {
   display: flex;
   align-items: center;
@@ -307,16 +300,5 @@
 @container studio (width < 535px) {
   .mr-table button:has(.mk-symbol) {
     gap: 7px;
-  }
-  .rh-explorer .mr-row {
-    flex-wrap: nowrap;
-  }
-  #root .mr-inner .rh-explorer .mr-row select[aria-label="Table group"] {
-    flex: 0 0 53%;
-    min-width: 0;
-  }
-  .rh-explorer .mr-row input {
-    flex: 1;
-    min-height: 44px;
   }
 }

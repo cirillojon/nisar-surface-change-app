@@ -1,3 +1,4 @@
+import { additional, catalog, chains, isAdditional, profilePatch } from "./coverage.js";
 import { markets, areas, events, priceOn } from "./model.js";
 import { instruments, macro, assets, history, themes, titleOf, relatedId, pct } from "./deskModel.js";
 import { lensPatch } from "./intelligence.js";
@@ -21,9 +22,9 @@ const contracts = {
   GBP: ["GBP/USD", "USD"],
   JPY: ["USD/JPY", "JPY"],
   ...Object.fromEntries(
-    "NVDA TSM INTC MSFT CVX SMH XLE AMD AVGO ASML"
+    "NVDA TSM INTC MSFT CVX SMH XLE AMD AVGO ASML TSLA GOOGL MU ORCL META AMZN RIVN QCOM AMAT GEV LRCX URNM"
       .split(" ")
-      .map((k) => [k, [instruments[k]?.[0] || k, "USD", instruments[k]?.[1]]]),
+      .map((k) => [k, [catalog[k]?.name || k, "USD", instruments[k]?.[1]]]),
   ),
 };
 export const perps = Object.fromEntries([
@@ -31,8 +32,17 @@ export const perps = Object.fromEntries([
   ...["2Y", "10Y", "30Y"].map((k) => ["para:" + k, [k + " Treasury yield", "%"]]),
 ]);
 export const matching = (key) =>
-  ({ oil: "xyz:BRENTOIL", gas: "xyz:NATGAS", copper: "xyz:COPPER" })[key] ||
-  (perps["xyz:" + key] ? "xyz:" + key : null);
+  ({
+    wti: "xyz:CL",
+    diesel: "xyz:HO",
+    gold: "xyz:GOLD",
+    silver: "xyz:SILVER",
+    platinum: "xyz:PLATINUM",
+    palladium: "xyz:PALLADIUM",
+    oil: "xyz:BRENTOIL",
+    gas: "xyz:NATGAS",
+    copper: "xyz:COPPER",
+  })[key] || (perps["xyz:" + key] ? "xyz:" + key : null);
 
 export function status(board, coin, now) {
   const row = board?.quotes?.[coin];
@@ -40,13 +50,9 @@ export function status(board, coin, now) {
   if (!row || !fresh(board.asOf, 15000) || !fresh(board.verified, 360000) || !fresh(row.contextAt, 15000))
     return "Feed paused";
   if (!fresh(row.tradeAt, 120000) || !(row.price > 0)) return "Last trade stale";
-  if (
-    !fresh(row.bookAt, 60000) ||
-    !(row.ask >= row.bid && row.bid > 0 && row.askSize > 0 && row.bidSize > 0)
-  )
+  if (!fresh(row.bookAt, 60000) || !(row.ask >= row.bid && row.bid > 0 && row.askSize > 0 && row.bidSize > 0))
     return "Quote stale";
-  if ((row.ask - row.bid) / row.bid > 0.003 || Math.abs(row.price / row.bid - 1) > 0.01)
-    return "Thin market";
+  if ((row.ask - row.bid) / row.bid > 0.003 || Math.abs(row.price / row.bid - 1) > 0.01) return "Thin market";
   if (row.month && !/^\d{4}-\d{2}$/.test(row.month)) return row.month;
   return "";
 }
@@ -129,6 +135,7 @@ export function searchMarkets(entries, query) {
 }
 
 export function route(key, view) {
+  if (isAdditional(key)) return profilePatch(key);
   const unscoped = view.home || (view.space === "research" && !view.params?.has("commodity"));
   const commodity = relatedId(key, view.model, unscoped ? null : view.id);
   return {
@@ -162,6 +169,28 @@ export function indexEntries(view, privateTools = true) {
       "Commodity · " + ref,
       { ...lensPatch(null), commodity: id, space: view.space === "research" ? "research" : null },
       id + " " + (aliases[id] || ""),
+    );
+  for (const a of additional)
+    add(
+      a.name,
+      (a.group === "companies"
+        ? "Company"
+        : a.group === "funds"
+          ? "Fund"
+          : a.group === "macro"
+            ? "Macro"
+            : "Commodity") +
+        " · " +
+        (a.symbol || (a.group === "commodities" ? a.label : a.key)),
+      profilePatch(a.key),
+      a.key + " " + (a.symbol || "") + " " + a.label,
+    );
+  for (const path of chains)
+    add(
+      path.name,
+      "Supply chain",
+      { ...profilePatch(path.root, "exposure"), path: path.root },
+      path.stages.flatMap((s) => s.keys).join(" "),
     );
   for (const [code, a] of Object.entries(areas))
     add(a.name, "Country · " + markets[view.id][0], { ...lensPatch(null, code), space: null }, code);
@@ -270,8 +299,7 @@ export function replayStats(w) {
     future: w.reopen ? pct(w.reopen, w.close) : null,
   };
 }
-export const observationTitle = (r) =>
-  r.key === "chinaFlow" ? "US soybean inspections for China" : r.name;
+export const observationTitle = (r) => (r.key === "chinaFlow" ? "US soybean inspections for China" : r.name);
 export const descriptionOf = (r) =>
   r.source === "ports"
     ? "Port traffic · all cargo"
@@ -334,6 +362,7 @@ export function tableGroup(view) {
   const { params, focus, model } = view;
   return (
     params.get("group") ||
+    (isAdditional(focus) && catalog[focus].group) ||
     (params.get("contract")
       ? "perps"
       : model.catalog[focus]

@@ -23,12 +23,15 @@ test("A company comparison, selected session and period survive sharing, Followi
     chart.locator(selector).evaluateAll((nodes, key) => nodes.map((n) => getComputedStyle(n)[key]), prop);
   const lines = await colors(".mr-plot path[vector-effect]", "stroke");
   expect(new Set(lines).size).toBe(2);
-  for (const part of [".mr-values .mr-key", ".mr-plot b", ".mr-endpoints .mr-key"]) {
+  await expect(chart.locator(".mr-endpoints")).toHaveCount(0);
+  for (const part of [".mr-values .mr-key", ".mr-plot b"]) {
     expect(await colors(part)).toEqual(lines);
   }
   const slider = work(page).getByRole("slider");
   await slider.press("Home");
   await expect(slider).toHaveValue("0");
+  await expect(chart.locator(".mr-endpoints")).toBeVisible();
+  expect(await colors(".mr-endpoints .mr-key")).toEqual(lines);
   await slider.press("ArrowRight");
   await expect(slider).toHaveValue("1");
   const selected = await slider.getAttribute("aria-valuetext");
@@ -265,15 +268,15 @@ test("A phone can change research tools and return keyboard focus from details",
   await page.setViewportSize({ width: 320, height: 680 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "soybeans&space=research&desk=markets&focus=chinaFlow");
-  const more = page.getByLabel("More research tools");
-  await more.selectOption("curve");
+  const strip = work(page).getByRole("navigation", {name:"Research tools"});
+  await strip.getByRole("button",{name:"Curve",exact:true}).click();
   await expect(page.getByLabel("Second delivery month")).toBeVisible();
   const details = page.getByRole("button", { name: "Details", exact: true });
   await details.click();
   await expect(page.getByRole("button", { name: "Close details", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(details).toBeFocused();
-  await more.selectOption("table");
+  await strip.getByRole("button",{name:"Table",exact:true}).click();
   await expect(page.getByLabel("Table group")).toBeVisible();
   expect(await work(page).evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
 });
@@ -519,12 +522,12 @@ test("Selected rows clear adjacent rules and the first location restores its rul
   const cell = first.locator("td").first();
   await expect(table.locator("th").first()).toHaveCSS("border-bottom-color", clear);
   await expect(cell).toHaveCSS("border-bottom-color", clear);
-  const tint = () => cell.evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
-  const original = await tint();
+  const sheen = () => cell.evaluate((el) => getComputedStyle(el, "::before").filter);
+  const original = await sheen();
   await first.hover();
-  await expect.poll(tint).not.toBe(original);
+  await expect.poll(sheen).toMatch(/brightness\(1\.1\)/);
   await page.mouse.move(1, 1);
-  await expect.poll(tint).toBe(original);
+  await expect.poll(sheen).toBe(original);
 
   await page.goto(base + "soybeans&browse=locations");
   const order = page.locator(".mk-location-order");
@@ -782,7 +785,7 @@ test("Research opens without a commodity, synchronizes fund dates and preserves 
   await expect(page.getByRole("button", { name: "Save market view" })).toHaveCount(0);
   await expect(page.locator(".rh-plot polyline")).toHaveCount(5);
   const table = page.locator(".mr-table");
-  await expect(table.locator("tbody tr")).toHaveCount(12);
+  await expect(table.locator("tbody tr")).toHaveCount(46);
   await expect(table.locator("[aria-current=true]")).toHaveCount(0);
   const period = page.getByRole("group", { name: "Comparison period" });
   await period.getByText("3M").click();
@@ -980,7 +983,8 @@ test("Research and Briefing keep primary navigation aligned at phone, landscape 
     await expect(page.locator(".mr-brief-title")).toBeVisible();
     await check();
     expect(await positions()).toEqual(start);
-    await tabs.last().click();
+    await nav(page).getByRole("button", {name:"Research", exact:true}).click();
+    await expect(page.locator(".rh-home")).toBeVisible();
   }
 });
 

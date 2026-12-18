@@ -1,3 +1,4 @@
+import ChartRange from "./ChartRange.jsx";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { dateLabel } from "./model.js";
@@ -83,8 +84,7 @@ function FundChart({ view, change, windowSize, dates, lines }) {
               />
             ))}
           </div>
-          <input
-            type="range"
+          <ChartRange
             min={0}
             max={last}
             value={index}
@@ -101,9 +101,10 @@ function FundChart({ view, change, windowSize, dates, lines }) {
               if (e.button === 0 && e.pointerType === "mouse") setPinned(sessionAt(e));
             }}
             onPointerLeave={() => setHover(null)}
-            onChange={(e) => {
+            preview={setHover}
+            commit={(j) => {
               setHover(null);
-              setPinned(Number(e.currentTarget.value));
+              setPinned(j === last ? null : j);
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
@@ -158,7 +159,19 @@ function FundChart({ view, change, windowSize, dates, lines }) {
         ))}
       </div>
       <div className="rh-caption">
-        <small>Yahoo Finance · USD closes</small>
+        {pinned != null && pinned !== last ? (
+          <button
+            className="fm-latest"
+            onClick={() => {
+              setHover(null);
+              setPinned(null);
+            }}
+          >
+            Latest
+          </button>
+        ) : (
+          <small>Yahoo Finance · USD closes</small>
+        )}
         <small>
           <span>ETF returns · </span>
           {dates.length} shared sessions
@@ -191,7 +204,7 @@ export default function ResearchHome(props) {
           <p role="status">Fund histories are unavailable. Browse individual markets below.</p>
         )}
       </section>
-      <section className="rh-explorer" aria-label="Market data">
+      <section className="rh-explorer" tabIndex={-1} aria-label="Market data">
         <ResearchTable {...props} />
         {view.feedError && <p role="status">Some benchmark quotes are unavailable.</p>}
       </section>

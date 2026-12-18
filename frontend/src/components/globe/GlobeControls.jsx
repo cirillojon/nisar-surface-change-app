@@ -171,7 +171,8 @@ export default function GlobeControls({ scene, reducedMotion, onFrameChange, onF
         <input type="range" aria-label="Heading" min={0} max={359} value={heading}
           onChange={(e) => turn({ bearing: Angle.toRadians(+e.target.value) })} />
       </label>
-      <div><button type="button" onClick={() => turn({ bearing: 0 })}>North up</button>
+      <div>{cameraHost && <button type="button" className="camera-angle" aria-label={tiltName} onClick={() => turn({ pitch: Angle.toRadians(tilt > 2 ? -90 : -45) })}>{tilt > 2 ? "Top down" : "Tilt 45°"}</button>}
+        <button type="button" onClick={() => turn({ bearing: 0 })}>North up</button>
         <button type="button" onClick={home} aria-label="Show the whole Earth">Whole Earth</button></div>
       {!cameraHost && <p>Shift-drag to tilt and turn. Scroll to zoom.</p>}
     </section>;

@@ -114,8 +114,6 @@
   border-radius: 11px;
 }
 #mr-hits button[aria-selected="true"] {
-  background: color-mix(in srgb, var(--mk-chart) 17%, var(--bg-elevated));
-  box-shadow: var(--mk-ring);
   color: var(--fg);
 }
 .mr-hit-icon {
@@ -290,6 +288,17 @@
   box-shadow: none;
   border: none;
 }
+@container studio (width < 520px) {
+  .mr-inner .mr-values[data-tools] > div:last-child > .mr-tabs {
+    order: -1;
+    flex: 1 0 100%;
+    margin-bottom: 4px;
+  }
+  .mr-inner .mr-values[data-tools] > div:last-child > .mr-tabs button {
+    flex: 1;
+    min-height: 40px;
+  }
+}
 .mr-chart .mr-tabs button::before {
   inset: 2px 1px;
   border-radius: 8px;
@@ -324,6 +333,10 @@
     flex-basis: 100%;
     justify-content: space-between;
   }
+  .mk-shell .mr-quote-tools .mk-selector {
+    flex: 1 1 145px;
+    max-width: min(100%, 340px);
+  }
   .mr-values[data-tools] > div:last-child > small {
     margin-inline-start: auto;
   }
@@ -336,15 +349,8 @@
   }
 }
 @container studio (width < 540px) {
-  .mr-values[data-tools] > div:last-child > small {
-    margin-inline-start: 0;
-  }
   .mr-values[data-tools] > div:last-child > button {
     margin-inline-start: auto;
-  }
-  .mk-shell .mr-quote-tools .mk-selector {
-    flex: 1 0 120px;
-    max-width: 100%;
   }
   .mr-quote-tools .mr-tabs button {
     min-width: 36px;
@@ -451,9 +457,6 @@
   max-inline-size: 54%;
   text-align: right;
 }
-.mr-item[aria-pressed="true"] {
-  color: var(--accent);
-}
 .mr-data {
   padding: 16px 0;
   border-top: 1px solid var(--border);
@@ -474,7 +477,8 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-.mr-inner :is(.mr-lead .mr-row, .mr-news-study .mr-row, .mr-timing) > a {
+.mr-inner :is(.mr-lead .mr-row, .mr-news-study .mr-row, .mr-timing) > a,
+.mr-inner .md-link {
   display: inline-block;
   margin-inline: -6px;
   padding: 3px 6px;
@@ -644,8 +648,39 @@
   padding: clamp(14px, 2cqw, 26px);
   border-radius: 18px;
 }
-.mr-chart[aria-busy="true"] {
-  min-height: calc(var(--plot-height) + 190px);
+/* Reserve the readout and axis as well as the plot. On narrow screens the
+   quote controls, values and timestamp sit on separate lines. */
+.mr-chart[aria-busy="true"],
+.mr-hourly:has(.mr-plot) {
+  min-height: calc(var(--plot-height) + var(--readout-height, 208px));
+}
+.mr-chart[aria-busy="true"] .mr-values {
+  min-height: 0;
+  align-items: start;
+}
+.mr-hourly {
+  --readout-height: 224px;
+}
+@container studio (width < 445px) {
+  .mr-chart {
+    --readout-height: 248px;
+  }
+}
+/* The trade count and UTC timestamp wrap before the price controls do. */
+@container studio (width < 480px) {
+  .mr-hourly {
+    --readout-height: 268px;
+  }
+}
+@container studio (width < 350px) {
+  .mr-chart {
+    --readout-height: 308px;
+  }
+}
+@container studio (width >= 765px) {
+  .mr-chart:not(.mr-hourly):has(.mr-quote-tools) {
+    --readout-height: 230px;
+  }
 }
 .mr-chart[aria-busy="true"] p {
   display: grid;
@@ -656,10 +691,7 @@
 /* A single border box keeps the inner and outer curves concentric on all four edges. */
 .mr-inner :is(.mr-chart, .mr-result, .mr-book) {
   border: 2px solid transparent;
-  background:
-    linear-gradient(145deg, rgb(255 255 255 / 2.5%), transparent 65%) padding-box,
-    linear-gradient(var(--paper), var(--paper)) padding-box,
-    var(--mk-rim) border-box;
+  background: var(--mk-framed-surface);
   box-shadow: 0 2px 5px rgb(0 0 0 / 14%);
 }
 .mr-key {
@@ -938,8 +970,32 @@
 .mr-table td:last-child small {
   margin-inline-start: 6px;
 }
+@container studio (600px <= width < 765px) {
+  /* The subject button already supplies a 40px target at this width. */
+  .mr-table td {
+    padding-block: 4px;
+    line-height: 1.32;
+  }
+  .mr-table:is([data-group="commodities"], [data-group="all"]) th:first-child {
+    width: 38%;
+  }
+  .mr-table:is([data-group="commodities"], [data-group="all"]) td:last-child small {
+    display: block;
+    margin-inline-start: 0;
+  }
+}
 .mr-inner input[type="search"] {
   max-width: 100%;
+}
+.fs-table-tools input {
+  min-width: 0;
+  width: clamp(160px, 27cqw, 270px);
+}
+#root .mr-inner .fs-table-tools {
+  gap: 9px;
+}
+.mr-inner .fs-table-tools :is(input, select) {
+  min-height: 40px;
 }
 .mk-marker .mk-pin {
   width: max-content;
@@ -948,25 +1004,9 @@
   text-wrap: balance;
   line-height: 1.3;
 }
-@container studio (width<650px) {
-  .mr-table td small {
-    display: block;
-    margin: 0;
-  }
-  .mr-table :is(td, th):first-child {
-    width: 31%;
-  }
-  .mr-table :is(td, th) {
-    font-size: 12px;
-    padding-inline: 2px;
-  }
-  .mr-table th button {
-    font-size: 11px;
-  }
-}
 
-.mr-inner .mr-row h2 {
-  flex-basis: 100%;
+.mr-inner .mr-brief-title small {
+  white-space: nowrap;
 }
 .mr-inner .mr-row select {
   min-width: min(100%, 145px);
@@ -1037,9 +1077,6 @@
   pointer-events: none;
 }
 
-.mr-inner .mr-item[aria-pressed="true"] {
-  color: var(--accent);
-}
 .mr-inner .mr-chart a {
   font-size: 12px;
 }
@@ -1055,6 +1092,36 @@
   align-items: center;
   margin-bottom: 0;
 }
+.mr-inner .mr-subject .mr-title {
+  flex: 1 1 162px;
+  overflow-wrap: break-word;
+}
+.mr-subject .mr-links:empty {
+  display: none;
+}
+.mr-inner .mr-links .mr-follow {
+  min-width: 100px;
+}
+.mr-inner .mr-links .mr-follow[data-port] {
+  min-width: 162px;
+}
+.mr-inner .mr-links .mr-follow[aria-pressed="true"] {
+  background: var(--mk-selected);
+  box-shadow: var(--mk-selected-shadow);
+}
+.mr-follow[aria-pressed="true"]::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mr-inner .mr-links .mr-follow[aria-pressed="true"]:hover {
+    filter: brightness(1.1);
+  }
+}
 .mr-inner .mr-title {
   min-width: 0;
 }
@@ -1065,7 +1132,8 @@
   padding-bottom: 4px;
 }
 .mr-inner .mr-brief-title .mr-tabs button[aria-pressed="true"] {
-  color: var(--accent);
+  color: var(--mk-choice-fg);
+  text-shadow: var(--mk-choice-shine);
 }
 .mr-brief-title .mr-tabs button[aria-pressed="true"]::before {
   background: var(--mk-choice-bg);
@@ -1365,6 +1433,7 @@
   white-space: nowrap;
 }
 .mr-scroll-table {
+  container: records / inline-size;
   margin-inline: -8px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -1372,11 +1441,22 @@
 .mr-scroll-table table {
   min-width: 465px;
 }
-.mr-table:has(th:nth-child(5)) {
-  min-width: 565px;
+/* A percentage needs less space than a trade status. */
+.mr-table:has(th:nth-child(5)) th:nth-child(4) {
+  width: 11%;
+}
+.mr-table th:nth-child(5) {
+  width: 18%;
+}
+/* Keep the session and the UTC snapshot on separate, unbroken lines. */
+@container studio (600px <= width < 855px) {
+  .mr-table:is([data-group="commodities"], [data-group="all"]) th:nth-child(2) {
+    width: 166px;
+  }
 }
 .mr-table td:nth-child(2) small {
   display: block;
+  white-space: nowrap;
 }
 .mr-table :is(th, td):first-child {
   padding-inline-start: 10px;
@@ -1385,7 +1465,7 @@
   padding-inline-end: 10px;
 }
 .mr-table tr[aria-current="true"] button {
-  color: var(--accent);
+  color: var(--fg);
 }
 .mr-table th button {
   padding-inline: 6px;
@@ -1438,17 +1518,19 @@
 #mr-hits button span {
   min-width: 0;
 }
-.mk-shell
-  :is(.mr-studio, .mr-nav, .mr-finder, .mr-contract)
-  :is(button, select, summary, a, input:not([type="range"])),
-.mr-table tr,
-.mr-workspace-switch {
-  transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms var(--ease-out, ease-out);
+@media (prefers-reduced-motion: no-preference) {
+  .mk-shell
+    :is(.mr-studio, .mr-nav, .mr-finder, .mr-contract)
+    :is(button, select, summary, a, input:not([type="range"])),
+  .mr-table tr,
+  .mr-workspace-switch {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms var(--ease-out, ease-out);
+  }
 }
 .mk-shell
   :is(.mr-studio, .mr-nav, .mr-finder, .mr-contract)
@@ -1530,28 +1612,28 @@
     min-height: 42px;
     font-size: 13px;
   }
-  #root .mr-inner .mr-sections select {
-    width: 80px;
-    min-width: 0;
-    font-size: 13px;
-    min-height: 38px;
-    height: 38px;
+  .mk-shell .mr-sections .mk-selector {
     margin-left: auto;
-    padding-inline: 10px 19px;
-    background-position: right 7px center;
-    border: 0;
-    background-color: transparent;
+    flex: none;
+    height: 42px;
+    padding-inline: 9px 6px;
+    gap: 5px;
+    border-radius: 8px;
     color: var(--fg-muted);
+    font-size: 13px;
+    font-weight: 400;
+    background-color: transparent;
+    box-shadow: none;
   }
   .mr-inner .mr-subject {
-    flex-wrap: nowrap;
     gap: 8px;
   }
   .mr-inner .mr-subject .mr-links button {
     padding-inline: 9px;
   }
   .mr-inner .mr-subject .mr-links {
-    flex: none;
+    flex: 0 1 auto;
+    max-width: 100%;
   }
   .mr-inner .mr-subject .mr-title h2 {
     font-size: clamp(20px, 5.4cqw, 25px);
@@ -1562,6 +1644,7 @@
   }
   .mr-inner .mr-title > small {
     margin-bottom: 0;
+    line-height: 1.45;
     font-size: 12px;
   }
   .mr-inner .mr-brief-title {
@@ -1771,14 +1854,6 @@
   }
 }
 
-@media (max-width: 410px) {
-  #root .mr-inner .mr-brief-title h2 {
-    flex-basis: auto;
-  }
-  .mr-inner .mr-brief-title small {
-    white-space: nowrap;
-  }
-}
 @media (max-width: 760px) {
   .mr-inner .mr-sections:has(select) button {
     min-width: 0;
@@ -1790,9 +1865,29 @@
 .mr-inner .mr-return {
   color: var(--accent);
   font-size: inherit;
-  padding: 3px 7px;
-  margin: -3px 0 -3px -7px;
-  border-radius: 7px;
+}
+.mr-inner .mr-return,
+.mr-inner h3 button,
+.mr-inner .mr-brief summary {
+  padding-inline: 7px;
+  margin-inline-start: -7px;
+  border-radius: 8px;
+}
+.mr-inner .mr-return {
+  padding-block: 3px;
+  margin-block: -3px;
+}
+.mr-inner h3 button {
+  padding-block: 6px;
+  margin-block: -6px;
+  min-height: 36px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mr-inner .mr-brief summary:hover,
+  .mr-inner h3 button:enabled:hover {
+    color: var(--fg);
+    background-color: var(--mk-row-hover);
+  }
 }
 .mr-inner .mr-section-note {
   margin: 6px 0;
@@ -1834,101 +1929,172 @@
   }
 }
 
-/* Keep the column controls available even when a date needs a second line. */
-@container studio (width < 535px) {
+/* Measure the actual table, including the space lost to workspace gutters. */
+.mr-sort {
+  display: none;
+}
+@container records (width < 620px) {
+  .mr-sort,
+  .mr-sort label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-muted);
+    font-size: 13px;
+  }
+  .mr-sort {
+    justify-content: space-between;
+    margin: 0 8px 7px;
+  }
+  .mr-inner .mr-sort select {
+    min-width: 0;
+    border: none;
+    box-shadow: none;
+    background-color: transparent;
+    padding-inline-start: 6px;
+  }
+  .mr-sort button {
+    padding: 4px 7px;
+    min-height: 38px;
+    border-radius: 8px;
+    color: var(--fg);
+  }
   .mr-scroll-table .mr-table,
   .mr-scroll-table .mr-table:has(th:nth-child(5)) {
     min-width: 0;
     display: block;
   }
-  .mr-scroll-table :is(thead, tbody) {
+  .mr-scroll-table tbody {
     display: block;
   }
-  .mr-scroll-table thead tr {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--border);
+  .mr-scroll-table thead {
+    display: none;
   }
-  .mr-scroll-table .mr-table thead {
-    padding-inline: 8px;
-  }
-  .mr-scroll-table .mr-table thead th {
-    width: auto;
-    padding: 0;
-    border: 0;
-    white-space: nowrap;
-  }
+  /* Align the subject and quote, then the timestamp, source and return.
+     The whole row opens the study. Only the inspector needs a separate target. */
   .mr-scroll-table .mr-table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 2px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    --metadata-size: clamp(11px, 3.45cqi, 12px);
+    gap: 2px 6px;
     align-items: center;
-    padding: 10px 9px;
+    min-height: 56px;
+    padding: 12px 9px;
     border-bottom: 1px solid var(--border);
   }
   .mr-scroll-table .mr-table tbody tr td {
     width: auto;
     padding: 0;
     border: 0;
-    line-height: 1.4;
+    min-width: 0;
     font-size: 13px;
-    margin: 0;
+    line-height: 1.35;
   }
   .mr-scroll-table .mr-table td:first-child {
-    grid-column: 1;
-    grid-row: 1;
+    flex: 1;
   }
-  .mr-scroll-table .mr-table td:nth-child(2) {
-    grid-row: 2;
-    grid-column: 1/-1;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  /* Break before the metadata so a long price unit can't squeeze the trade status. */
+  .mr-scroll-table .mr-table tbody tr::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  #root .mk-shell .mr-scroll-table .mr-table td button:not(.fs-inspect) {
     text-align: left;
-    color: var(--fg-muted);
-    font-size: 12px;
+    min-height: 0;
+    font: inherit;
+    line-height: inherit;
+    overflow-wrap: anywhere;
+    color: var(--fg);
   }
   .mr-scroll-table .mr-table td:nth-child(3) {
-    grid-column: 2;
-    grid-row: 1;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
   }
-  .mr-scroll-table .mr-table td:nth-child(4) {
-    grid-column: 3;
-    grid-row: 1;
+  .mr-scroll-table .mr-table td .mr-subtle {
+    color: var(--fg-muted);
+    font-size: 0.94em;
   }
-  .mr-scroll-table .mr-table td:nth-child(5) {
-    grid-column: 3;
-    grid-row: 2;
+  .mr-scroll-table .mr-table td .mk-symbol {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+  .mr-scroll-table .mr-table td .mk-symbol svg {
+    width: 15px;
+    height: 15px;
+  }
+  .mr-scroll-table .mr-table td:nth-child(3) small {
+    display: inline;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .mr-scroll-table .mr-table tbody tr td:nth-child(2) {
+    order: 2;
+    min-width: min-content;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 5px;
+    text-align: left;
+    color: var(--fg-muted);
+    font-size: var(--metadata-size);
+    line-height: 1.5;
+  }
+  .mr-scroll-table .mr-table td:nth-child(2) :is(small, time) {
+    white-space: nowrap;
+    font: inherit;
+  }
+  .mr-scroll-table .mr-table td:last-child {
+    display: contents;
   }
   .mr-scroll-table .mr-table td:last-child small {
+    order: 3;
     margin: 0;
+    text-align: left;
+    font-size: var(--metadata-size);
+    display: inline-flex;
+    gap: 6px;
+    white-space: normal;
+    overflow-wrap: normal;
   }
-  .mr-scroll-table .mr-table td:nth-child(5) small {
+  .mr-scroll-table .mr-table td:last-child small::before {
+    content: "·";
+  }
+  .mr-scroll-table .mr-table td:nth-child(4):not(:last-child),
+  .mr-scroll-table .mr-table td:last-child .md-change {
+    order: 4;
+    margin-left: auto;
+    font-size: var(--metadata-size);
     white-space: nowrap;
   }
-  #root .mr-scroll-table .mr-table td button {
-    min-height: 35px;
-    text-align: left;
+}
+/* At phone widths a same-day trade needs just its UTC clock. Older trades
+   keep their dates. The snapshot retrieval time is in Record details. */
+@container records (width < 455px) {
+  /* Leave room for the digits before the quote arrives so names keep their line breaks. */
+  .mr-scroll-table .mr-table:not([data-group="perps"]) .mr-amount {
+    display: inline-block;
+    min-width: 6ch;
+    text-align: right;
   }
-  .mr-scroll-table .mr-table td button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+  .mr-scroll-table .mr-table .mr-today > time,
+  .mr-scroll-table .mr-table td:not(.mr-today) > .mr-trade-time,
+  .mr-scroll-table .mr-table td .mr-snapshot {
+    display: none;
   }
-  .mr-scroll-table .mr-table tbody tr {
-    position: relative;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #root .mr-inner .fs-table-tools :is(input, select) {
+    min-height: 44px;
   }
 }
 @container studio (width < 535px) {
-  .mr-row input[aria-label="Filter table"] {
+  #root .mr-inner .fs-table-tools :is(input, select) {
+    flex: 1 1 100%;
     width: 100%;
-    font-size: 16px;
-  }
-  #root .mr-inner .mr-row select[aria-label="Table group"] {
     max-width: 100%;
-    flex-basis: 100%;
   }
   .mr-inner .mr-news-study .mr-row {
     gap: 0;
@@ -1950,7 +2116,7 @@
 .mr-table tbody td:first-child::before {
   content: "";
   position: absolute;
-  inset: 0 -8px;
+  inset: var(--mk-row-inset) -8px;
   border-radius: 10px;
   z-index: -1;
   background: var(--row-fill, transparent);
@@ -1958,12 +2124,26 @@
 }
 .mr-table tbody td:first-child::before {
   pointer-events: none;
-  inset-inline: 0;
+  box-sizing: border-box;
+  /* Center on the content above the one-pixel cell divider. */
+  inset: 3px 0 4px;
+  border-radius: 9px;
 }
-.mr-inner .mr-item[aria-pressed="true"],
-.mr-table tr[aria-current="true"] {
-  --row-fill: var(--mk-choice-bg);
-  --row-ring: inset 0 0 0 1px var(--mk-choice-edge), var(--mk-choice-gloss);
+.mr-inner .mr-item[aria-pressed="true"]::before,
+.mr-contract .mr-item[aria-pressed="true"]::before,
+.mr-table tbody tr[aria-current="true"] td:first-child::before {
+  border: 1px solid transparent;
+  background: var(--mk-row-selected);
+}
+@container studio (600px <= width < 765px) {
+  .mr-table tbody td:first-child::before {
+    inset: var(--mk-row-inset) 0 3px;
+  }
+}
+@container records (width < 620px) {
+  .mr-table tbody td:first-child::before {
+    inset: 3px 0;
+  }
 }
 .mr-table:has(tbody > tr:first-child[aria-current="true"]) thead :is(tr, th),
 .mr-scroll-table .mr-table tbody tr:is([aria-current="true"], :has(+ tr[aria-current="true"])),
@@ -1976,7 +2156,7 @@
 }
 .mr-inner :is(a, button):is(.mr-item, .mr-news):focus-visible,
 .mr-contract button.mr-item:focus-visible,
-.mr-table tr:has(button:focus-visible) {
+.mr-table tr:has(button:not(.fs-inspect):focus-visible) {
   --row-ring: inset 0 0 0 2px var(--focus);
   outline: none;
 }
@@ -1992,18 +2172,22 @@
   .mr-table tbody td:first-child::before {
     transition:
       background-color 130ms ease,
+      filter 130ms ease,
       box-shadow 130ms ease;
   }
 }
 @media (hover: hover) and (pointer: fine) {
   .mr-inner :is(a, button):is(.mr-item, .mr-news):hover,
   .mr-contract button.mr-item:hover,
-  .mr-table tbody tr:hover {
-    --row-fill: var(--bg-elevated);
+  .mr-table tbody tr:hover:not(:has(.fs-inspect:hover)) {
+    --row-fill: var(--mk-row-hover);
     background: transparent;
   }
   .mr-inner .mr-item[aria-pressed="true"]:hover::before,
-  .mr-table tbody tr[aria-current="true"]:hover td:first-child::before,
+  .mr-contract .mr-item[aria-pressed="true"]:hover::before,
+  .mr-table tbody tr[aria-current="true"]:hover td:first-child::before {
+    filter: brightness(1.1);
+  }
   .mr-scenes button[aria-pressed="true"]:hover {
     background: var(--mk-choice-bg);
     background-color: var(--mk-choice-hover);
@@ -2057,6 +2241,9 @@
     display: flex;
     justify-content: space-between;
   }
+}
+.mr-perp .mr-plot {
+  flex: 1 0 var(--plot-height);
 }
 .mr-perp .mr-values {
   min-height: 48px;
@@ -2130,7 +2317,7 @@
   .mr-perp .mr-chart {
     padding: 18px;
   }
-  .mr-perp .mr-plot {
-    flex: 1 0 clamp(190px, 100dvh - 515px, 365px);
+  .mr-hourly {
+    --plot-height: clamp(190px, 100dvh - 515px, 365px);
   }
 }

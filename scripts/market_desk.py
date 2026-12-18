@@ -1010,7 +1010,7 @@ def headlines(today, cache):
     return sorted(out.values(), key=lambda r: r["at"], reverse=True)
 
 
-def harvest(today, cache):
+def harvest(today, cache, crop="Soybeans"):
     import zipfile
 
     from lxml import html
@@ -1035,7 +1035,7 @@ def harvest(today, cache):
         for row in csv.reader(io.StringIO(raw)):
             if len(row) < 3:
                 continue
-            if row[1] == "t" and row[2].startswith("Soybeans Harvested"):
+            if row[1] == "t" and row[2].startswith(crop + " Harvested"):
                 key = row[0]
                 week = stamp = None
             if row[0] != key or len(row) != 7:

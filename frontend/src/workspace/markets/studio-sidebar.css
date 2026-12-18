@@ -242,9 +242,4 @@
   #root .mr-inner .mr-sections {
     --tab-inset: 7px;
   }
-  #root .mr-inner .mr-sections select {
-    width: 80px;
-    flex: none;
-    border-radius: 8px;
-  }
 }

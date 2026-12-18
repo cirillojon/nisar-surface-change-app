@@ -1,9 +1,10 @@
+import { NavigationStrip } from "./MobileControls.jsx";
 import StudyPanel from "./StudyPanel.jsx";
 import { PanelContext } from "./useDesk.js";
 import { Row } from "./DeskWidgets.jsx";
 import { PortContext } from "./SupplyPanel.jsx";
 import { useContext, useId, useState } from "react";
-import Reporting from "./Reporting.jsx";
+import Reporting, { ReportingBack } from "./Reporting.jsx";
 import { useBenchmark } from "./useMarketFeeds.js";
 import MarketPeek from "./MarketPeek.jsx";
 import { dateLabel, markets } from "./model.js";
@@ -88,6 +89,12 @@ function LeadChart({ reading }) {
   );
 }
 
+function periodPair(from, to) {
+  if (!from || !to) return null;
+  const short = (day) => (day.length === 10 ? dateLabel(day, from.slice(0, 4) !== to.slice(0, 4)) : day);
+  return short(from) + " – " + short(to);
+}
+
 function Lead({ r, view, change, active }) {
   const { data } = useBenchmark(r.id, active);
   const [a, b] = observationPrices(data?.points || [], r);
@@ -130,15 +137,23 @@ function Lead({ r, view, change, active }) {
           {a && b ? <Change value={pct(b[1], a[1])} /> : <b>—</b>}
         </div>
       </div>
+      <div className="fm-periods">
+        <span>{periodPair(r.previousDay, r.day)}</span>
+        {a && b && <span>{periodPair(a[0], b[0])}</span>}
+      </div>
       <div className="mr-links">
         <button
           data-return={"inspect-" + r.key}
           aria-label={"Inspect history · " + r.name}
           onClick={() => change(target, false, "briefing")}
         >
-          Inspect history ↗
+          Inspect history →
         </button>
-        <button aria-label={"Locate on map · " + r.name} onClick={() => change({ ...target, space: null })}>
+        <button
+          aria-label={"Locate on map · " + r.name}
+          data-return={"map-" + r.key}
+          onClick={() => change({ ...target, space: null }, false, "briefing")}
+        >
           Locate on map
         </button>
       </div>
@@ -209,12 +224,7 @@ function BriefIndex({ view, change, lead, groups, news, ids, filter }) {
         " overview"
       }
     >
-      <MarketPeek
-        view={view}
-        change={change}
-        initial={picked?.id || lead?.id || view.id}
-        parent="briefing"
-      />
+      <MarketPeek view={view} change={change} initial={picked?.id || lead?.id || view.id} parent="briefing" />
       {groups.slice(0, 5).map(([first, ...rest], i) => (
         <Row
           key={first.group}
@@ -282,7 +292,7 @@ function BriefIndex({ view, change, lead, groups, news, ids, filter }) {
     </StudyPanel>
   );
 }
-export default function Briefing({ view, watch, change, history, reports, active }) {
+export default function Briefing({ view, watch, change, history, reports, active, phone }) {
   const { model, id } = view;
   const filter = ["market", "saved"].includes(view.params.get("brief")) ? view.params.get("brief") : "all";
   const ids = filter === "saved" ? followedMarkets(watch) : filter === "market" ? new Set([id]) : null;
@@ -332,17 +342,25 @@ export default function Briefing({ view, watch, change, history, reports, active
     );
   }
   const visible = list.slice(0, 5);
+  const { sheet } = useContext(PanelContext);
+  const highlights = sheet
+    ? visible
+        .map(([first]) => first)
+        .filter((r) => r !== lead)
+        .slice(0, 2)
+    : [];
   return (
     <>
       <div className="mr-row mr-brief-title">
         <div className="mr-title">
+          {reports && phone && <ReportingBack {...{ view, change }} compact />}
           <small>{dateLabel(model.today)} · UTC</small>
           <h2 id="mr-heading" tabIndex={-1}>
             {filter === "market" ? markets[id][0] : filter === "saved" ? "Watchlist" : "Market"}{" "}
             {reports ? "reporting" : "briefing"}
           </h2>
         </div>
-        <div className="mr-tabs" role="group" aria-label="Briefing scope">
+        <NavigationStrip className="mr-tabs" role="group" aria-label="Briefing scope">
           {[
             ["all", "Global"],
             ["market", markets[id][0]],
@@ -356,10 +374,10 @@ export default function Briefing({ view, watch, change, history, reports, active
               {v}
             </button>
           ))}
-        </div>
+        </NavigationStrip>
       </div>
       {reports ? (
-        <Reporting {...{ news, reports, view, change }} />
+        <Reporting {...{ news, reports, view, change, phone }} />
       ) : (
         <div className="mr-columns mr-brief">
           <BriefIndex
@@ -377,7 +395,21 @@ export default function Briefing({ view, watch, change, history, reports, active
                   : "No recent changes. Older readings are available below."}
               </p>
             )}
+            {highlights.map((r) => (
+              <div
+                key={r.key}
+                className="mr-development"
+                id={"brief-group-" + visible.findIndex(([first]) => first === r)}
+              >
+                {row(r)}
+              </div>
+            ))}
             <div className="mr-mobile-links">
+              {filter === "saved" && (
+                <button onClick={() => change({ space: "research", studyMode: "following" })}>
+                  Manage →
+                </button>
+              )}
               <button
                 data-return="all-reports"
                 onClick={() =>
@@ -394,15 +426,27 @@ export default function Briefing({ view, watch, change, history, reports, active
             </div>
             {visible.map((group, index) => {
               const [first, ...others] = group;
-              if (first === lead && !others.length) return null;
+              const featured = first === lead || highlights.includes(first);
+              if (featured && !others.length) return null;
               return (
-                <div className="mr-development" id={"brief-group-" + index} key={first.group}>
-                  {first !== lead && row(first)}
+                <div
+                  className="mr-development"
+                  id={featured ? undefined : "brief-group-" + index}
+                  key={first.group}
+                >
+                  {!featured && row(first)}
                   {!!others.length && (
                     <details>
                       <summary>
-                        {first.group === "Power" ? "Regional grid demand" : "More · " + first.group} (
-                        {others.length})
+                        {first.group === "Power" ? (
+                          "Regional grid demand"
+                        ) : (
+                          <>
+                            <span className="fm-more">More · </span>
+                            {first.group}
+                          </>
+                        )}{" "}
+                        ({others.length})
                       </summary>
                       {others.map(row)}
                     </details>
@@ -446,7 +490,7 @@ export default function Briefing({ view, watch, change, history, reports, active
                   <small>
                     {dateLabel(week.fri)} · {week.symbol}
                   </small>
-                  <b>{perps[coin][0]} weekend ↗</b>
+                  <b>{perps[coin][0]} weekend →</b>
                   <span>
                     {stats.perp != null ? "Perp " + signed(stats.perp, 2) + "%" : "Incomplete"} ·{" "}
                     {stats.future != null ? "Reopen " + signed(stats.future, 2) + "%" : "Awaiting reopen"}

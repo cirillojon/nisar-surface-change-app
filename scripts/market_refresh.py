@@ -16,6 +16,7 @@ import market_context as ctx
 import market_desk as desk
 import market_feeds as feeds
 import market_geography as geography
+import market_universe as universe
 
 ANNUAL = ("energy", "minerals", "crops")
 
@@ -130,7 +131,18 @@ def trade_batch(today, cache):
     path.unlink(missing_ok=True)
 
 
+SCHEDULE = EVERY | desk.INTERVALS | universe.INTERVALS
+
+
+def bundle(name):
+    if name in universe.INTERVALS:
+        return "universe.json"
+    return "desk.json" if name in desk.INTERVALS else "feed.json"
+
+
 def load(name, today, cache):
+    if name in universe.INTERVALS:
+        return getattr(universe, name)(today, cache)
     ctx.CACHE = cache
     if name in desk.INTERVALS:
         return getattr(desk, name)(today, cache)
@@ -186,7 +198,7 @@ def last_observation(name, data):
 
 def refresh(doc, name, now, loader=load, cache=CACHE):
     state = doc["sources"].setdefault(name, {})
-    state.update(checked=now.isoformat(), hours=(EVERY | desk.INTERVALS)[name])
+    state.update(checked=now.isoformat(), hours=SCHEDULE[name])
     try:
         data = loader(name, now.date(), cache)
         if not data and name != "hazards":
@@ -255,7 +267,9 @@ def refresh(doc, name, now, loader=load, cache=CACHE):
             raise ValueError("incomplete PSD")
         if name in desk.INTERVALS:
             through = desk.validate(name, data, prior)
-        if data != prior and name not in (
+        if name in universe.INTERVALS:
+            data = universe.merge(name, data, prior, state)
+        elif data != prior and name not in (
             "gdelt",
             "headlines",
             "quotes",
@@ -323,7 +337,7 @@ def due(status, now):
 
 
 def main():
-    schedule = EVERY | desk.INTERVALS
+    schedule = SCHEDULE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--watch", action="store_true")
     parser.add_argument(
@@ -349,7 +363,7 @@ def main():
     while True:
         ok = True
         for name in args.only or schedule:
-            filename = "desk.json" if name in desk.INTERVALS else "feed.json"
+            filename = bundle(name)
             public = PUBLIC.with_name(filename)
             dist = DIST.with_name(filename)
             doc = read(public)

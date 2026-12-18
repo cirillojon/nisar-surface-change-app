@@ -171,6 +171,19 @@ export const sources = {
   filings: ["SEC filings", "https://www.sec.gov/search-filings"],
 };
 export const assets = {
+  aurora: {
+    name: "Valero Aurora",
+    label: "Ethanol plant · South Dakota",
+    lat: 44.28,
+    lon: -96.69,
+    code: "USA",
+    id: "oil",
+    materials: ["corn", "ethanol"],
+    companies: { VLO: "Operator" },
+    note: "Valero reports annual capacity of 52 million bushels of corn and 150 million gallons of ethanol at this plant. Capacity differs from actual output.",
+    url: "https://www.valero.com/about/locations/aurora-plant",
+    links: [],
+  },
   escondida: {
     name: "Escondida",
     label: "Copper mine",
@@ -888,9 +901,7 @@ export function deskView(view, params, model) {
       .map(getNode);
   } else if (info?.code) {
     const [lon, lat] = areas[info.code].center;
-    nodes = [
-      { key: info.key, code: info.code, lat, lon, name: areas[info.code].name, label: "In headline" },
-    ];
+    nodes = [{ key: info.key, code: info.code, lat, lon, name: areas[info.code].name, label: "In headline" }];
     hint = "Country mention";
   } else if (!focus && desk === "briefing") {
     nodes = brief;

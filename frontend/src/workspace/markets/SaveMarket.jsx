@@ -1,3 +1,4 @@
+import { currentProfile, observations } from "./coverage.js";
 import { matching, perps, seriesFor, observationPrices } from "./research.js";
 import { useLocation } from "react-router-dom";
 import { marketLink } from "../../services/marketLink.js";
@@ -101,8 +102,12 @@ export default function SaveMarket({ notebook, view, title, query, water, onFeed
   const { search } = useLocation();
   const { id, event, layer, day, frame } = view;
   const params = new URLSearchParams(search);
-  const instrument = view.space === "research" && seriesFor(view.focus, view.records);
-  const standalone = instrument && view.desk === "markets" && !params.has("commodity");
+  const profile = view.origin || currentProfile(view);
+  const instrument =
+    profile && !profile.core
+      ? observations(profile.key, view.records)
+      : view.space === "research" && seriesFor(view.focus, view.records);
+  const standalone = view.origin || (instrument && view.desk === "markets" && !params.has("commodity"));
   if (!standalone) params.set("commodity", id);
   if (event) {
     params.set("layer", layer);
@@ -116,26 +121,29 @@ export default function SaveMarket({ notebook, view, title, query, water, onFeed
   const derivative = research && ["perp", "weekend"].includes(study);
   const reading = view.model.catalog[view.focus];
   if (research && reading && !study && !params.has("inspect")) params.set("inspect", reading.day);
-  const findingTitle =
-    view.space === "briefing"
-      ? "Briefing · " +
-        (params.get("brief") === "market"
-          ? markets[id][0]
-          : params.get("brief") === "saved"
-            ? "Following"
-            : "Global")
-      : derivative
-        ? (study === "weekend" ? "Weekend replay" : "Perpetuals") +
-          (Object.hasOwn(perps, contract) ? " · " + contract : "")
-        : research && params.get("vs")
-          ? (view.focus || markets[id][1]) + " / " + params.get("vs")
-          : instrument
-            ? view.focus + " · " + view.panelTitle
-            : research && !view.focus && !event && !view.code
-              ? markets[id][1] +
-                " · " +
-                (study === "curve" ? "Futures curve" : study === "table" ? "Market data" : "Price")
-              : markets[id][0] + " · " + (event?.title || title);
+  const findingTitle = view.origin
+    ? view.origin.name + " · " + (view.code || "World")
+    : profile
+      ? profile.name + " · " + (params.get("sub") || "Overview")
+      : view.space === "briefing"
+        ? "Briefing · " +
+          (params.get("brief") === "market"
+            ? markets[id][0]
+            : params.get("brief") === "saved"
+              ? "Following"
+              : "Global")
+        : derivative
+          ? (study === "weekend" ? "Weekend replay" : "Perpetuals") +
+            (Object.hasOwn(perps, contract) ? " · " + contract : "")
+          : research && params.get("vs")
+            ? (view.focus || markets[id][1]) + " / " + params.get("vs")
+            : instrument
+              ? view.focus + " · " + view.panelTitle
+              : research && !view.focus && !event && !view.code
+                ? markets[id][1] +
+                  " · " +
+                  (study === "curve" ? "Futures curve" : study === "table" ? "Market data" : "Price")
+                : markets[id][0] + " · " + (event?.title || title);
   const savedSearch = marketLink(params).split("?")[1];
   const saved = notebook.findings.find((f) => f.kind === "market" && f.market.search === savedSearch);
   const commit = () => {
@@ -147,13 +155,13 @@ export default function SaveMarket({ notebook, view, title, query, water, onFeed
     const prices = query.data?.points || [];
     const [last, price] = prices.at(-1) || [];
     const point = instrument && (view.cursor ? priceOn(instrument, view.cursor) : instrument.at(-1));
-    const comparison = point && seriesFor(params.get("vs"), view.records)?.find(([d]) => d === point[0]);
+    const comparison = point && observations(params.get("vs"), view.records)?.find(([d]) => d === point[0]);
     const { id: created, warning } = notebook.commitFinding({
       kind: "market",
       title: findingTitle,
       notes: "",
       market: {
-        id: standalone ? view.focus : id,
+        id: standalone ? profile?.key || view.focus : id,
         search: savedSearch,
         last: derivative || point ? undefined : last,
         price: derivative || point ? undefined : price,
@@ -171,11 +179,16 @@ export default function SaveMarket({ notebook, view, title, query, water, onFeed
           ? {
               label: findingTitle,
               date: point[0],
-              source: view.records.securities?.[view.focus] ? "Yahoo Finance" : "Published observations",
+              source:
+                view.records.benchmarks?.[profile?.key]?.source ||
+                (view.records.securities?.[view.focus] || view.records.listings?.[profile?.key]
+                  ? "Yahoo Finance"
+                  : "Published observations"),
               readings:
-                view.focus +
+                (profile?.name || view.focus) +
                 " · " +
                 amount(point[1]) +
+                (profile ? " " + profile.unit : "") +
                 (comparison ? " / " + params.get("vs") + " · " + amount(comparison[1]) : ""),
             }
           : evidence(view, prices, water),

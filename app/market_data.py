@@ -27,7 +27,7 @@ def snapshot(name, *, stream=False):
             abort(404)
         root = directory() / "pilot"
     else:
-        if name not in ("feed", "desk"):
+        if name not in ("feed", "desk", "universe"):
             abort(404)
         root = directory()
     return root / (name + ".json")
@@ -69,7 +69,7 @@ def status():
         return max(0, int(now - path.stat().st_mtime)) if path.exists() else None
 
     sources = {}
-    for name in ("feed", "desk"):
+    for name in ("feed", "desk", "universe"):
         path = snapshot(name)
         if path.exists():
             sources.update(json.loads(path.read_bytes())["sources"])
@@ -83,6 +83,7 @@ def status():
         sourceCount=len(sources),
         failed=sorted(key for key, value in sources.items() if value.get("failed")),
         overdue=overdue,
+        retained={k: v["retained"] for k, v in sources.items() if v.get("retained")},
         boardSeconds=age(root / "pilot/board.json") if os.getenv("MARKETS_STREAM") == "1" else None,
         historySeconds=age(root / "pilot/history.json") if os.getenv("MARKETS_STREAM") == "1" else None,
     ), 200, {"Cache-Control": "no-store"}

@@ -1,5 +1,8 @@
+import { catalog, chains, periodDate, isAdditional, moreRows, profilePatch } from "./coverage.js";
 import { useContext, useState, useRef } from "react";
-import { Info } from "lucide-react";
+import { Info, Search } from "lucide-react";
+import { useBenchmark } from "./useMarketFeeds.js";
+import MarketSelect from "./MarketSelect.jsx";
 import StudyPanel from "./StudyPanel.jsx";
 import MarketPeek from "./MarketPeek.jsx";
 import { PanelContext } from "./useDesk.js";
@@ -16,7 +19,7 @@ import {
 } from "./deskModel.js";
 import { CommodityMark } from "./MarketSummary.jsx";
 import { lensPatch } from "./intelligence.js";
-import { markets, amount, areas } from "./model.js";
+import { markets, amount, areas, quoteTiming } from "./model.js";
 import { tableGroup, dailyMove, route, seriesFor, perps, status } from "./research.js";
 import { Change, Day, Row, Reference, Stat } from "./DeskWidgets.jsx";
 
@@ -164,7 +167,17 @@ function Directory({ view, group, options, select, change, watch, rows }) {
         ))}
       </details>
       <details className="mk-block">
-        <summary>Facilities & supply chains</summary>
+        <summary>Supply chains</summary>
+        {chains.map((path) => (
+          <Row
+            key={path.root}
+            title={path.name}
+            onClick={() => change({ ...profilePatch(path.root, "exposure"), path: path.root })}
+          />
+        ))}
+      </details>
+      <details className="mk-block">
+        <summary>Facilities & routes</summary>
         {["journey", ...Object.keys(assets), "powerMap", "refineries", "chain", "stake", "rules"].map(
           (key) => (
             <Row title={titleOf(key, view.model)} key={key} onClick={() => go(key)} />
@@ -187,8 +200,11 @@ function SnapshotTime({ quote, compact = false }) {
   if (!Number.isFinite(retrieved)) return null;
   const iso = new Date(retrieved).toISOString();
   return (
-    <small title={"Snapshot retrieved " + iso.slice(0, 10) + " " + iso.slice(11, 16) + " UTC"}>
-      {!compact && "Snapshot · "}
+    <small
+      className="mr-snapshot"
+      title={"Snapshot retrieved " + iso.slice(0, 10) + " " + iso.slice(11, 16) + " UTC"}
+    >
+      {(!compact || iso.slice(0, 10) === quote.day) && "Snapshot · "}
       {iso.slice(0, 10) !== quote.day && (
         <>
           <Day day={iso.slice(0, 10)} /> ·{" "}
@@ -198,19 +214,59 @@ function SnapshotTime({ quote, compact = false }) {
     </small>
   );
 }
+// Directory rows and alerts share a snapshot. Keep any later study price
+// separate so opening a row never changes its sort order or alert baseline.
+function QuoteDetails({ id, quote }) {
+  const { detailsOpen, active } = useContext(PanelContext);
+  const query = useBenchmark(id, active && detailsOpen);
+  const [day, price] = query.data?.points?.at(-1) || [];
+  const newer =
+    day &&
+    quote &&
+    (day > quote.day ||
+      (day === quote.day &&
+        price !== quote.price &&
+        Date.parse(query.data.fetched) > Date.parse(quote.fetched)));
+  return (
+    <>
+      <SnapshotTime quote={quote} />
+      {newer && (
+        <>
+          <Stat label="Price study">
+            {amount(price)} {markets[id][2]}
+          </Stat>
+          <small>
+            <Day day={day} /> · {quoteTiming(query)}
+          </small>
+        </>
+      )}
+    </>
+  );
+}
+
+function awaitingRecord(view, group, patch) {
+  if (isAdditional(patch.focus)) return view.coveragePending;
+  if (group === "commodities") return view.pending;
+  return ["companies", "funds", "macro"].includes(group) && view.deskPending;
+}
+
 function RecordDetails({ row, view, reset, open }) {
-  const [name, day, v, unit, move, note, patch, group, key] = row;
+  const [name, day, v, unit, move, note, patch, group, key, pending] = row;
   const signal = view.model.catalog[patch.focus];
   const curve = patch.maturity && view.records.strips[patch.commodity];
-  const source = {
-    perps: "Hyperliquid",
-    filings: "SEC filings · Yahoo Finance closes",
-    macro: view.records.volatility?.[patch.focus] ? "Cboe" : "FRED",
-    commodities: ["palm", "lithium"].includes(patch.commodity) ? "Sina Finance" : "Yahoo Finance",
-    curves: "Yahoo Finance",
-    companies: "Yahoo Finance",
-    funds: "Yahoo Finance",
-  }[group];
+  const profile = patch.studyMode === "profile";
+  const subject = patch.focus || patch.commodity;
+  const source =
+    view.records.benchmarks?.[patch.focus]?.source ||
+    {
+      perps: "Hyperliquid",
+      filings: "SEC filings · Yahoo Finance closes",
+      macro: view.records.volatility?.[patch.focus] ? "Cboe" : "FRED",
+      commodities: ["palm", "lithium"].includes(patch.commodity) ? "Sina Finance" : "Yahoo Finance",
+      curves: "Yahoo Finance",
+      companies: "Yahoo Finance",
+      funds: "Yahoo Finance",
+    }[group];
   return (
     <StudyPanel title="Record details" identity={key}>
       <button className="mk-back" onClick={reset}>
@@ -226,8 +282,22 @@ function RecordDetails({ row, view, reset, open }) {
           <Change value={move} />
         </div>
       </div>
-      <Stat label={group === "filings" ? "Filed" : "As of"}>{day ? <Day day={day} /> : "Unavailable"}</Stat>
-      {group === "commodities" && <SnapshotTime quote={view.records.quotes?.[patch.commodity]} />}
+      <Stat label={group === "filings" ? "Filed" : "As of"}>
+        {day ? (
+          ["Monthly", "Annual"].includes(note) ? (
+            periodDate(day, note)
+          ) : (
+            <Day day={day} />
+          )
+        ) : pending ? (
+          "Loading…"
+        ) : (
+          "Unavailable"
+        )}
+      </Stat>
+      {group === "commodities" && (
+        <QuoteDetails id={patch.commodity} quote={view.records.quotes?.[patch.commodity]} />
+      )}
       {patch.contract && day && (
         <small>
           {day.slice(11, 19)} UTC · {note}
@@ -241,30 +311,58 @@ function RecordDetails({ row, view, reset, open }) {
         </>
       )}
       <p>
-        {signal
-          ? (signal.source === "ports" ? "All cargo · " : "") +
-            (signal.period || "Week") +
-            " vs prior period" +
-            (signal.previousDay ? " ending " + signal.previousDay : "")
-          : curve
-            ? "Change vs nearest delivery price"
-            : patch.contract
-              ? "Completed hourly closes 24 hours apart"
-              : group === "filings"
-                ? "First matched close vs previous session"
-                : note === "rate"
-                  ? "Published rate, in percent"
-                  : note === "YoY"
-                    ? "Same month a year earlier"
-                    : "Previous available session"}
+        {profile
+          ? "Change vs previous observation"
+          : signal
+            ? (signal.source === "ports" ? "All cargo · " : "") +
+              (signal.period || "Week") +
+              " vs prior period" +
+              (signal.previousDay ? " ending " + signal.previousDay : "")
+            : curve
+              ? "Change vs nearest delivery price"
+              : patch.contract
+                ? "Completed hourly closes 24 hours apart"
+                : group === "filings"
+                  ? "First matched close vs previous session"
+                  : note === "rate"
+                    ? "Published rate, in percent"
+                    : note === "YoY"
+                      ? "Same month a year earlier"
+                      : "Previous available session"}
       </p>
       {signal ? <Reference source={signal.source} /> : <small>{source}</small>}
+      {!profile && ["companies", "funds", "commodities", "macro"].includes(group) && catalog[subject] && (
+        <button className="mk-back" onClick={() => open(profilePatch(subject))}>
+          Research profile →
+        </button>
+      )}
       <button className="fs-open" data-return={key} onClick={() => open(patch)}>
-        Open {patch.contract ? "perpetual" : curve ? "curve" : signal ? "activity" : "price study"} ↗
+        Open{" "}
+        {profile
+          ? "research profile"
+          : patch.contract
+            ? "perpetual"
+            : curve
+              ? "curve"
+              : signal
+                ? "activity"
+                : "price study"}{" "}
+        →
       </button>
     </StudyPanel>
   );
 }
+function RowName({ name }) {
+  const split = name.indexOf(" · ");
+  if (split < 0) return name;
+  return (
+    <span>
+      {name.slice(0, split)}
+      <span className="mr-subtle">{name.slice(split)}</span>
+    </span>
+  );
+}
+
 export default function ResearchTable({ view, change, board, history, fixed, disabled, watch }) {
   const { params } = view;
   const { showPanel, detailsOpen, sheet } = useContext(PanelContext);
@@ -285,10 +383,8 @@ export default function ResearchTable({ view, change, board, history, fixed, dis
 
   const key = fixed || tableGroup(view);
   const group = Object.hasOwn(categories, key) && !(disabled && key === "perps") ? key : "companies";
-  const search = params.get("filter") || "";
-  const [col, direction] = /^[01245],-?1$/.test(params.get("order"))
-    ? params.get("order").split(",").map(Number)
-    : [0, 1];
+  const [draft, setDraft] = useState(null);
+  const search = draft ?? params.get("filter") ?? "";
   const live = group === "perps";
   const active = (patch) =>
     !view.home &&
@@ -302,14 +398,29 @@ export default function ResearchTable({ view, change, board, history, fixed, dis
           : patch.focus === view.focus);
   const options = Object.keys(categories).filter((k) => !disabled || k !== "perps");
   const data = (group === "all" ? options.slice(1) : [group]).flatMap((g) =>
-    readings(view, g, board, history).map((row, i) => [
+    [...readings(view, g, board, history), ...moreRows(g, view.records)].map((row, i) => [
       ...row,
       g,
       "row-" + g + "-" + encodeURIComponent(row[0]) + "-" + (g === "filings" ? row[1] + "-" + i : ""),
+      !row[1] && awaitingRecord(view, g, row[6]),
     ]),
   );
   const hasChanges = data.some((r) => Number.isFinite(r[4]));
   const hasReturns = live && hasChanges;
+  const boardDay = board?.received ? new Date(board.received).toISOString().slice(0, 10) : null;
+  const columns = [
+    [0, "Subject"],
+    [1, "As of"],
+    [2, "Value"],
+    ...(live ? [...(hasReturns ? [[4, "24h"]] : []), [5, "Status"]] : [[4, "Change"]]),
+  ];
+  const [order, dir] = (params.get("order") || "").split(",");
+  const col = columns.some(([i]) => String(i) === order && (i !== 4 || hasChanges)) ? Number(order) : 0;
+  const direction = dir === "-1" ? -1 : 1;
+  function sort(i) {
+    const next = col === i ? -direction : i === 5 || !i ? 1 : -1;
+    change({ order: [i, next].join(",") }, true);
+  }
   const statuses = ["Recent trade", "Thin market", "Quote stale", "Last trade stale", "Feed paused"];
   const rows = data
     .filter(([name]) => name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -335,63 +446,89 @@ export default function ResearchTable({ view, change, board, history, fixed, dis
         ) : (
           <RecordDetails row={selected} view={view} reset={() => setPreview("groups")} open={open} />
         ))}
-      <div ref={tools} className="mr-row fs-table-tools">
-        {!fixed && view.home && detailsOpen && !sheet && directory ? (
-          <h3>{categories[group]}</h3>
-        ) : (
-          !fixed && (
-            <select
-              aria-label="Table group"
-              value={group}
-              onChange={(e) => {
-                select(e.target.value);
-              }}
+      <div className="fm-directory">
+        <div ref={tools} className="mr-row fs-table-tools">
+          {!fixed && view.home && detailsOpen && !sheet && directory ? (
+            <h3>{categories[group]}</h3>
+          ) : (
+            !fixed && (
+              <MarketSelect
+                caption={categories[group]}
+                aria-label="Table group"
+                value={group}
+                onChange={(e) => {
+                  select(e.target.value);
+                }}
+              >
+                {Object.entries(categories)
+                  .filter(([k]) => options.includes(k))
+                  .map(([k, v]) => (
+                    <option value={k} key={k}>
+                      {v}
+                    </option>
+                  ))}
+              </MarketSelect>
+            )
+          )}
+          <div className="mr-sort" hidden={!rows.length}>
+            <MarketSelect
+              caption={col === 0 ? "Name" : col === 1 ? "Date" : columns.find(([i]) => i === col)[1]}
+              aria-label="Sort by"
+              value={col}
+              onChange={(e) => sort(Number(e.target.value))}
             >
-              {Object.entries(categories)
-                .filter(([k]) => options.includes(k))
-                .map(([k, v]) => (
-                  <option value={k} key={k}>
-                    {v}
-                  </option>
-                ))}
-            </select>
-          )
-        )}
-        <input
-          type="search"
-          aria-label="Filter table"
-          placeholder="Filter rows"
-          value={search}
-          onChange={(e) => {
-            setPreview("groups");
-            change({ filter: e.target.value.slice(0, 80) }, true);
-          }}
-        />
-      </div>
+              {columns.map(([i, title]) => (
+                <option key={i} value={i} disabled={i === 4 && !hasChanges}>
+                  {title}
+                </option>
+              ))}
+            </MarketSelect>
+            <button
+              aria-label={direction === 1 ? "Sort descending" : "Sort ascending"}
+              onClick={() => sort(col)}
+            >
+              {direction === 1 ? "↑" : "↓"}
+              <span>{direction === 1 ? " Ascending" : " Descending"}</span>
+            </button>
+          </div>
 
-      <div className="mr-scroll-table">
-        <table className="mr-table">
+          <div className="fm-filter" data-filtered={!!search || undefined}>
+            <Search aria-hidden="true" size={17} />
+            <input
+              type="search"
+              autoCorrect="off"
+              autoCapitalize="none"
+              enterKeyHint="search"
+              aria-label="Filter table"
+              placeholder="Filter rows"
+              value={search}
+              maxLength={80}
+              onBlur={() => setDraft(null)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setPreview("groups");
+                change({ filter: e.target.value }, true);
+              }}
+            />
+
+            {search && (
+              <small role="status">
+                {rows.length} / {data.length}
+              </small>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="mr-scroll-table" hidden={!rows.length}>
+        <table className="mr-table" data-group={group}>
           <thead>
             <tr>
-              {[
-                [0, "Subject"],
-                [1, "As of"],
-                [2, "Value"],
-                ...(live ? [...(hasReturns ? [[4, "24h"]] : []), [5, "Status"]] : [[4, "Change"]]),
-              ].map(([i, title]) => (
+              {columns.map(([i, title]) => (
                 <th
                   key={i}
                   aria-sort={col === i ? (direction === 1 ? "ascending" : "descending") : undefined}
                 >
-                  <button
-                    disabled={i === 4 && !hasChanges}
-                    onClick={() =>
-                      change(
-                        { order: [i, col === i ? -direction : i === 5 || !i ? 1 : -1].join(",") },
-                        true,
-                      )
-                    }
-                  >
+                  <button disabled={i === 4 && !hasChanges} onClick={() => sort(i)}>
                     {title}
                     {col === i ? (direction === 1 ? " ↑" : " ↓") : ""}
                   </button>
@@ -400,34 +537,30 @@ export default function ResearchTable({ view, change, board, history, fixed, dis
             </tr>
           </thead>
           <tbody>
-            {rows.map(([name, day, v, unit, move, note, patch, category, key]) => (
+            {rows.map(([name, day, v, unit, move, note, patch, category, key, pending]) => (
               <tr
                 data-return={key}
+                aria-busy={pending || undefined}
                 aria-current={selected?.[8] === key ? "true" : undefined}
                 key={key}
-                onClick={(e) => {
-                  if (fixed) return open(patch);
-                  setPreview(key);
-                  if (!detailsOpen)
-                    showPanel(true, { current: e.currentTarget.querySelector(".fs-inspect") });
-                }}
+                onClick={() => open(patch)}
               >
                 <td>
                   <div className={fixed ? undefined : "fs-row-subject"}>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        open(patch);
-                      }}
-                    >
+                    <button>
                       {patch.commodity && patch.studyMode === "price" && !patch.focus && (
                         <CommodityMark id={patch.commodity} />
                       )}
-                      {name}
+                      <RowName name={name} />
                     </button>
                     {!fixed && (
                       <button
                         className="fs-inspect"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreview(key);
+                          if (!detailsOpen) showPanel(true, { current: e.currentTarget });
+                        }}
                         title="Inspect record"
                         aria-label={"Details for " + name}
                         aria-controls="workspace-panel"
@@ -437,34 +570,63 @@ export default function ResearchTable({ view, change, board, history, fixed, dis
                     )}
                   </div>
                 </td>
-                <td>
+                <td
+                  className={patch.contract && boardDay && day?.startsWith(boardDay) ? "mr-today" : undefined}
+                >
                   {day ? (
                     <>
-                      <Day day={day} />
-                      {patch.contract && <small>{day.slice(11, 19)} UTC</small>}
+                      {["Monthly", "Annual"].includes(note) ? periodDate(day, note) : <Day day={day} />}
+                      {patch.contract && (
+                        <small
+                          className="mr-trade-time"
+                          title={day.slice(0, 10) + " " + day.slice(11, 19) + " UTC"}
+                        >
+                          {day.slice(11, 19)} UTC
+                        </small>
+                      )}
                       {category === "commodities" && (
                         <SnapshotTime compact quote={view.records.quotes?.[patch.commodity]} />
                       )}
                     </>
+                  ) : pending ? (
+                    "Loading…"
                   ) : (
                     "—"
                   )}
                 </td>
                 <td>
-                  {amount(v)} <small>{unit}</small>
+                  <span className="mr-amount">{amount(v)}</span>
+                  {unit === "%" ? "" : " "}
+                  <small>{unit}</small>
                 </td>
                 {live && hasReturns && <td>{move == null ? "—" : <Change value={move} />}</td>}
                 <td>
                   {!live && <Change value={move} />}
-                  <small>{note}</small>
+                  {!pending && <small>{note}</small>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {!rows.length && <p>No matching records.</p>}
-      <p>
+      {!rows.length && (
+        <p role="status">
+          No matching records.{" "}
+          {search && (
+            <button
+              className="mr-return"
+              onClick={() => {
+                setDraft(null);
+                change({ filter: null }, true);
+                tools.current?.querySelector("input")?.focus();
+              }}
+            >
+              Clear filter
+            </button>
+          )}
+        </p>
+      )}
+      <p hidden={!rows.length}>
         {
           {
             commodities:

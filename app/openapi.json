@@ -91,7 +91,7 @@
         "x-rate-limit": "30 per minute",
         "parameters": [{
           "name": "name", "in": "path", "required": true,
-          "schema": {"type":"string","enum":["feed","desk"]}
+          "schema": {"type":"string","enum":["feed","desk","universe"]}
         }],
         "responses": {
           "200": {"description": "Versioned data and per-source check times. Failed checks retain earlier observations."},

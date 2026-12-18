@@ -11,13 +11,13 @@ from pathlib import Path
 
 import market_refresh as refresh
 
-SCHEDULE = refresh.EVERY | refresh.desk.INTERVALS
+SCHEDULE = refresh.SCHEDULE
 MIN_FREE = 256 * 1024**2
 
 
 def seed(root):
     # A restart or new image must not replace fresher data on the volume.
-    for name in ("feed.json", "desk.json"):
+    for name in ("feed.json", "desk.json", "universe.json"):
         path = root / name
         if not path.exists():
             refresh.publish(json.loads((refresh.SEED / name).read_bytes()), [path])
@@ -43,7 +43,7 @@ def run_due(root):
     heartbeat = root / "scheduler"
     # Run the most frequently updated sources before large monthly downloads.
     states = {}
-    for filename in ("feed.json", "desk.json"):
+    for filename in ("feed.json", "desk.json", "universe.json"):
         states.update(json.loads((root / filename).read_bytes())["sources"])
     for name in sorted(SCHEDULE, key=SCHEDULE.get):
         heartbeat.touch()
@@ -65,7 +65,7 @@ def run_due(root):
             print("Markets refresh failed:", name, exc, flush=True)
             # Normal parser failures already record the unsuccessful check.
             # Record process exits and timeouts as well, preserving old values.
-            bundle = root / ("desk.json" if name in refresh.desk.INTERVALS else "feed.json")
+            bundle = root / refresh.bundle(name)
             latest = json.loads(bundle.read_bytes())
             state = latest["sources"].setdefault(name, {})
             if state.get("checked") == status.get("checked"):

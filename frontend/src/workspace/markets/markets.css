@@ -29,6 +29,8 @@
     color-mix(in srgb, var(--mk-chart) 11%, var(--bg));
   --mk-choice-edge: color-mix(in srgb, var(--mk-chart) 29%, var(--paper));
   --mk-choice-hover: color-mix(in srgb, var(--mk-chart) 24%, var(--bg));
+  --mk-choice-fg: #dce8ff;
+  --mk-choice-shine: 0 0 1px rgb(216 230 255 / 30%), 0 0 8px rgb(124 164 255 / 55%);
   --mk-choice-gloss: inset 0 1px 1px rgb(209 226 255 / 19%), inset 0 -2px 4px rgb(65 93 200 / 12%),0 1px 2px rgb(0 0 0 / 14%);
   --mk-selected: linear-gradient(165deg,rgb(255 255 255 / 8%),transparent 65%),var(--selected-control-bg);
   --mk-selected-shadow: inset 0 1px 1px rgb(255 255 255 / 16%),var(--mk-raised);
@@ -44,6 +46,19 @@
     var(--control-border) 22%, var(--border) 41%,
     color-mix(in srgb, var(--fg) 20%, var(--paper)) 62%,
     var(--border) 80%, color-mix(in srgb, var(--fg) 26%, var(--paper)));
+  --mk-framed-surface:
+    linear-gradient(145deg, rgb(255 255 255 / 2.5%), transparent 65%) padding-box,
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    var(--mk-rim) border-box;
+  --mk-row-hover: rgb(255 255 255 / 3.5%);
+  --mk-row-selected:
+    linear-gradient(rgb(255 255 255 / 8%), transparent 28%) padding-box,
+    linear-gradient(115deg, rgb(255 255 255 / 4%), transparent 45%, rgb(255 255 255 / 2%)) padding-box,
+    linear-gradient(var(--bg-elevated) 0 0) padding-box,
+    linear-gradient(116deg, transparent, rgb(255 255 255 / 18%) 9%, transparent 29%,
+      rgb(255 255 255 / 10%) 62%, transparent 83%, rgb(255 255 255 / 14%)) border-box,
+    var(--mk-rim) border-box;
+  --mk-row-inset: 2px;
   --mk-raised: var(--mk-ring), 0 1px 2px rgb(0 0 0 / 26%);
   --map-background: #0a0b0e;
   --media-matte: var(--bg);
@@ -90,7 +105,8 @@
 .mk-shell [data-market-layer="region"] .leaflet-tile-pane { filter: saturate(.55) brightness(.78); }
 .mk-shell [data-market-layer="observation"] .leaflet-tile-pane { filter:saturate(.45) brightness(.62); }
 .mk-shell .leaflet-outlines-pane { pointer-events:none; }
-.mk-shell .map-canvas > .leaflet-container { isolation:isolate; }
+/* Keep tiles below the markers and leave Leaflet's controls above their hit areas. */
+.mk-shell .map-canvas .leaflet-map-pane { z-index:0; }
 .mk-shell .map-canvas .leaflet-control-attribution { max-width:100%; text-align:right; }
 .mk-shell .mk-layer option { color:var(--fg); background:var(--paper); }
 .mk-shell [data-market-layer="world"] .heatmap-overlay { image-rendering:auto; }
@@ -103,7 +119,7 @@
 .mk-pins { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
 .mk-shell .mk-marker {
   position:absolute; pointer-events:auto; display:grid; place-items:center; width:var(--mk-hit); height:var(--mk-hit);
-  border:0; background:transparent; border-radius:50%; padding:0; color:var(--fg); transform:translate(-50%,-50%);
+  border:0; background:transparent; border-radius:50%; padding:0; color:var(--fg); margin:calc(var(--mk-hit) / -2);
 }
 .mk-marker i {
   display:grid; place-items:center; width:var(--size); height:var(--size); border-radius:50%;
@@ -113,15 +129,30 @@
 .mk-marker.mk-diamond i { background:var(--warning); border-color:#ffe3b6; border-radius:2px; transform:rotate(45deg); }
 .mk-diamond i:has(b) { width:21px; height:21px; }
 .mk-diamond b { color:var(--bg); font-size:12px;line-height:1; transform: rotate(-45deg); }
-.mk-marker[data-linked=true] { z-index:2; }
+/* All painted dots sit above all invisible hit areas, even when their buttons overlap. */
+.mk-marker i { position:relative; z-index:1; }
+.mk-marker .mk-pin { z-index:2; }
 .mk-marker[data-linked=true] i { outline:1px solid var(--fg); outline-offset:3px; }
 .mk-marker .mk-pin {
-  position:absolute; left:50%; bottom:calc(50% + var(--size) / 2 + 10px); transform:translateX(calc(-1 * var(--shift)));
+  position:absolute; left:50%; top:50%;
   color:var(--fg); background:var(--mk-glass); padding:6px 10px; font-size:12px; font-weight:500;
   white-space:nowrap; border:1px solid #ffffff33; box-shadow:0 2px 8px #0003; border-radius:var(--radius);
   pointer-events:none;
 }
-.mk-pin[data-below=true] { top:calc(50% + 18px); bottom:auto; }
+
+@container market (width < 410px) {
+  /* Keep the controls clear of the Americas in the default world framing. */
+  .mk-shell [data-market-layer="world"] .leaflet-top.leaflet-left,
+  .mk-shell [data-market-layer="world"] .leaflet-control-zoom { display:flex; }
+  .mk-shell [data-market-layer="world"] .leaflet-control-zoom a:first-child {
+    border-radius:calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px);
+    border-bottom:0;
+    box-shadow:inset -1px 0 var(--border);
+  }
+  .mk-shell [data-market-layer="world"] .leaflet-control-zoom a:last-child {
+    border-radius:0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0;
+  }
+}
 
 /* The panel is a continuous quote sheet, with a single level of navigation. */
 .mk-shell .sidebar-panel { container: sheet / inline-size; padding: 14px 0 0; }
@@ -274,8 +305,54 @@
 .mk-output + h3 { border-top:1px solid var(--border); padding-top:16px; margin-top:14px; }
 .mk-row svg, .mk-row > span:last-child { color: var(--fg-muted); flex: none; }
 .mk-back, .mk-value button { font-size: 13px; color: var(--accent); }
-.mk-shell .mk-content .mk-row[aria-pressed=true], .md-content .md-row[data-active="true"] {
-  background:var(--mk-choice-bg); color:var(--fg); box-shadow:inset 0 0 0 1px var(--mk-choice-edge),var(--mk-choice-gloss);
+/* Inset only the painted surface. The full row stays clickable and ::before
+   remains available for the straight divider between records. */
+.mk-shell :is(.md-row, .mk-row[aria-pressed], .fa-chain button, .mr-finder [role="option"]) {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.mk-shell :is(.md-row, .mk-row[aria-pressed], .fa-chain button, .mr-finder [role="option"])::after {
+  content: "";
+  position: absolute;
+  inset: var(--mk-row-inset) 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.mk-shell :is(.md-row[data-active], .mk-row[aria-pressed=true],
+  .fa-chain button[aria-current], .mr-finder [aria-selected=true])::after {
+  border: 1px solid transparent;
+  background: var(--mk-row-selected);
+}
+@supports (appearance: base-select) {
+  #root .mk-shell select option {
+    border: 1px solid transparent;
+    padding: 6px calc(var(--control-inset) - 1px);
+  }
+  #root .mk-shell select option + option {
+    margin-block-start: calc(2 * var(--mk-row-inset));
+  }
+  #root .mk-shell select option:enabled:not(:checked):hover {
+    background: var(--mk-row-hover);
+  }
+  #root .mk-shell select option:checked {
+    color: var(--fg);
+    background: var(--mk-row-selected);
+  }
+}
+@media (hover:hover) and (pointer:fine) {
+  .mk-shell :is(.md-row, .mk-row[aria-pressed], .fa-chain button, .mr-finder [role="option"]):enabled:hover::after {
+    background-color: var(--mk-row-hover);
+  }
+  .mk-shell :is(.md-row[data-active], .mk-row[aria-pressed=true], .mr-finder [aria-selected=true]):hover::after {
+    filter: brightness(1.1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-shell :is(.md-row, .mk-row[aria-pressed], .fa-chain button, .mr-finder [role="option"])::after {
+    transition: background-color 130ms ease, filter 130ms ease;
+  }
 }
 .mk-block { margin-top: 15px; border-top: 1px solid var(--border); padding-top: 14px; }
 .mk-block h3 { margin: 0 0 5px; }
@@ -525,15 +602,15 @@
 .mk-flag:is(:hover,:focus-visible) span { display:block; }
 .mk-flag:is(:hover,:focus-visible)::after { width:11px; height:11px; }
 @media (hover:hover) and (pointer:fine) {
-  .mk-shell :is(.mk-row,.mk-play button:enabled,.mk-world,.mk-expand,.mk-details):hover,
+  .mk-shell .mk-row:not([aria-pressed]):hover { background-color:var(--mk-row-hover); color:var(--fg); }
+  .mk-shell :is(.mk-play button:enabled,.mk-world,.mk-expand,.mk-details):hover,
   #root .mk-shell .segmented:not(.mk-range) > button:hover { background-color:var(--bg-elevated); color:var(--fg); }
   .mk-location-order:has(+ .mk-row:hover),
   .mk-shell .mk-content :is(.mk-row.mi-entry, .mk-row.mi-trade-next, .mk-rank, .md-lead):hover::before,
   .mk-shell .mk-content :is(.mk-row,.md-lead):hover + :is(.mi-entry,.mi-trade-next,.mk-rank,.md-lead)::before {
     border-color:transparent;
   }
-  .mk-shell .mk-content :is(.mk-row, .mk-pair button, .mk-links button, .ms-origins button)[aria-pressed=true]:enabled:hover,
-  .mk-shell .md-content .md-row[data-active=true]:hover { background-color:var(--mk-choice-hover); }
+  .mk-shell .mk-content :is(.mk-pair button, .mk-links button, .ms-origins button)[aria-pressed=true]:enabled:hover { background-color:var(--mk-choice-hover); }
   .mk-back:hover, .mk-pair button:enabled:not([aria-pressed=true]):hover { text-decoration:underline; text-underline-offset:3px; }
 }
 
@@ -609,7 +686,8 @@
 @container market (width < 370px) {
   .mk-day .mk-image-label { display:none; }
   .mk-time[data-expanded=false] .mk-line { padding-right:0; }
-  .mk-time[data-expanded=false] .mk-value { padding-right:var(--mk-hit); }
+  .mk-time[data-expanded=false] .mk-value { padding-right:calc(var(--mk-hit) + 8px); }
+  .mk-time[data-expanded=false][data-full-quote=true] .mk-comparison { white-space:normal; text-align:right; }
   .mk-line { column-gap:3px; }
   .mk-time .mk-value { font-size:12px; gap:3px 6px; }
   .mk-value > strong { font-size:14px; }

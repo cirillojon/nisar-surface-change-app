@@ -1,3 +1,15 @@
+import {
+  catalog,
+  geography,
+  underlying,
+  originPatch,
+  currentProfile,
+  groups,
+  profilePatch,
+  universe,
+  isAdditional,
+} from "./coverage.js";
+import OriginPanel from "./OriginPanel.jsx";
 import { usePilot } from "./usePilot.js";
 import { isResearchHome, route, contractRoute, matching, perps, seriesFor } from "./research.js";
 import { PanelContext } from "./useDesk.js";
@@ -5,7 +17,7 @@ import { buildDesk, deskView, desks, instruments, macro } from "./deskModel.js";
 import { currentItem, useFollowing, useFollowingState } from "./useFollowing.js";
 import { FeedContext, useMarketFeeds, useBenchmark } from "./useMarketFeeds.js";
 import { extraLenses } from "./measures.js";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Globe2, Info, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -42,6 +54,8 @@ import "./research.css";
 import "./markets-header.css";
 import "./sidebar.css";
 import "./studio-sidebar.css";
+import { DestinationMark, SheetHeader } from "./MobileControls.jsx";
+import "./mobile.css";
 import MarketBar from "./MarketBar.jsx";
 const Studio = lazy(() => import("./Studio.jsx"));
 const commodityOptions = Object.entries(markets).map(([key, [label]]) => (
@@ -56,6 +70,12 @@ function useMarketNavigation(active, searching, sideMode) {
   const navigate = useNavigate();
   const params = useMemo(() => {
     const next = new URLSearchParams(location.search);
+    const subject = next.get("commodity");
+    if (isAdditional(subject)) {
+      if (next.get("space") === "research" || catalog[subject].group !== "commodities") {
+        applyMarketPatch(next, { ...profilePatch(subject, next.get("sub")), vs: next.get("vs") });
+      } else if (!next.has("space")) applyMarketPatch(next, originPatch(subject, next.get("country")));
+    }
     if (next.get("desk") === "following" && !next.get("focus") && !next.has("space"))
       next.set("space", "research");
     const coin = next.get("contract");
@@ -92,12 +112,21 @@ function useMarketNavigation(active, searching, sideMode) {
     Object.hasOwn(desks, params.get("desk")) ||
     following.items.length > 0;
   const desk = useMarketFeeds(active && needsDesk, "desk");
+  const requested = catalog[params.get("origin")];
+  const origin =
+    space === "map" && requested?.group === "commodities" && !requested.core && !params.get("event")
+      ? requested
+      : null;
+  const coverage = useMarketFeeds(
+    active && (space === "research" || !!origin || !!following.items.length),
+    "universe",
+  );
   const feedDoc = useMemo(
     () => ({
-      data: { ...feed.data?.data, ...desk.data?.data },
-      sources: { ...feed.data?.sources, ...desk.data?.sources },
+      data: { ...feed.data?.data, ...desk.data?.data, ...coverage.data?.data },
+      sources: { ...feed.data?.sources, ...desk.data?.sources, ...coverage.data?.sources },
     }),
-    [feed.data, desk.data],
+    [feed.data, desk.data, coverage.data],
   );
   const today = new Date().toISOString().slice(0, 10);
   const model = useMemo(() => buildDesk(feedDoc.data, today), [feedDoc, today]);
@@ -105,6 +134,7 @@ function useMarketNavigation(active, searching, sideMode) {
     () => ({
       ...deskView(contextView(marketView(params), params, feedDoc), params, model),
       model,
+      origin,
       space,
       home,
       followOrigin: location.state?.followOrigin,
@@ -116,23 +146,28 @@ function useMarketNavigation(active, searching, sideMode) {
       params,
       pending: feed.isPending,
       feedError: feed.isError || !!feed.data?.fallback,
+      coverageFallback: !!coverage.data?.fallback || coverage.isError,
+      coveragePending: coverage.isPending,
       deskPending: desk.isPending,
       deskError: desk.isError || !!desk.data?.fallback,
       // Only a drill-down opened here can use history Back. Shared links have no parent.
-      parent:
-        location.state?.marketParent && (space !== "map" || params.get("desk") === "briefing")
-          ? { label: location.state.marketParent.label, go: () => navigate(-1) }
-          : null,
+      parent: location.state?.marketParent
+        ? { label: location.state.marketParent.label, go: () => navigate(-1) }
+        : null,
     }),
     [
       space,
       home,
+      origin,
       params,
       feedDoc,
       model,
       feed.isPending,
       feed.isError,
       feed.data?.fallback,
+      coverage.isPending,
+      coverage.isError,
+      coverage.data?.fallback,
       desk.isPending,
       desk.isError,
       desk.data?.fallback,
@@ -146,7 +181,11 @@ function useMarketNavigation(active, searching, sideMode) {
     return validCamera(values, view.globe ? "3d" : "2d") ? values : null;
   }, [frame, view.globe]);
   const change = useCallback(
-    (patch, replace = false, parent) => {
+    (patch, replace = false, parent, resume) => {
+      if (resume) {
+        navigate("?" + resume.search, { state: { resumeKey: resume.key }, preventScrollReset: true });
+        return;
+      }
       // BrowserRouter writes history before React commits. Fast consecutive edits
       // must include the previous edit even if this callback still has the old view.
       if (patch.contract && ["perp", "weekend"].includes(patch.studyMode)) {
@@ -162,6 +201,7 @@ function useMarketNavigation(active, searching, sideMode) {
         ? location.state
         : {
             ...location.state,
+            resumeKey: undefined,
             followOrigin:
               patch.studyMode === "following" &&
               !home &&
@@ -238,9 +278,14 @@ function RegionKey({ id, sourceFor }) {
   );
 }
 
-function MapTools({ view, change, explore, failed, goWorld, setStatus }) {
+function MapTools({ view, change, explore, failed, goWorld, setStatus, phone }) {
   const { id, event, code, layer, day, views, panel, allEvents } = view;
   const additional = extraLenses(id);
+  const LayerPicker = phone ? MarketSelect : "select";
+  const options = event ? {} : lenses(id, view.records);
+  const selection = view.lens || (!code && panel === "events" ? "events" : "production");
+  const deskLabel = view.focus === "journey" ? "Soy route" : desks[view.desk];
+  const caption = selection === "desk" ? deskLabel : options[selection];
   const { sourceFor } = view.production;
   const legend = event
     ? {
@@ -305,15 +350,14 @@ function MapTools({ view, change, explore, failed, goWorld, setStatus }) {
         <div className="mk-legend">
           {!event ? (
             <div className="mi-layer-control">
-              <select
+              <LayerPicker
+                {...(phone ? { caption } : {})}
                 aria-label="Market map"
-                value={view.lens || (!code && panel === "events" ? "events" : "production")}
+                value={selection}
                 onChange={(e) => explore(lensPatch(e.target.value))}
               >
-                {view.lens === "desk" && (
-                  <option value="desk">{view.focus === "journey" ? "Soy route" : desks[view.desk]}</option>
-                )}
-                {Object.entries(lenses(id, view.records))
+                {view.lens === "desk" && <option value="desk">{deskLabel}</option>}
+                {Object.entries(options)
                   .filter(([key]) => !additional[key])
                   .map(([k, label]) => (
                     <option key={k} value={k}>
@@ -327,7 +371,7 @@ function MapTools({ view, change, explore, failed, goWorld, setStatus }) {
                     </option>
                   ))}
                 </optgroup>
-              </select>
+              </LayerPicker>
               {code && !view.lens ? (
                 <RegionKey sourceFor={sourceFor} id={id} key={id} />
               ) : (
@@ -361,6 +405,7 @@ function MapTools({ view, change, explore, failed, goWorld, setStatus }) {
 
 const tablet = "(max-width: 960px)";
 const mobile = "(max-width: 760px)";
+const phoneLayout = "(max-width: 760px) and (orientation: portrait), (max-width: 539px)";
 export default function Markets({ siteMenu, active }) {
   const [searching, setSearching] = useState(false);
   const [sideMode, setSideMode] = useState("details");
@@ -369,18 +414,21 @@ export default function Markets({ siteMenu, active }) {
   const watch = useFollowingState(following, view);
   const { id, code, event, layer, panel } = view;
   const [compact, setCompact] = useState(() => window.matchMedia(mobile).matches);
+  const [phone, setPhone] = useState(() => matchMedia(phoneLayout).matches);
+  const [reading, setReading] = useState(false);
   const [narrow, setNarrow] = useState(() => window.matchMedia(tablet).matches);
   const sheet = studio && (narrow || window.innerHeight <= 510);
   const [host, setHost] = useState(null);
   const linked = sideMode === "details";
   const [panelOpen, setPanelOpen] = useState(!compact && !sheet && window.innerHeight > 510);
-  const derivative =
-    view.space === "research" && ["perp", "weekend"].includes(view.params.get("studyMode"));
+  const derivative = view.space === "research" && ["perp", "weekend"].includes(view.params.get("studyMode"));
+  const profile = currentProfile(view);
   const instrument =
     view.space === "research" &&
     !derivative &&
+    view.params.get("studyMode") !== "following" &&
     !view.home &&
-    (Object.hasOwn(instruments, view.focus) || Object.hasOwn(macro, view.focus));
+    (isAdditional(view.focus) || Object.hasOwn(instruments, view.focus) || Object.hasOwn(macro, view.focus));
   const allMarkets =
     view.home ||
     (view.space === "research" &&
@@ -395,7 +443,30 @@ export default function Markets({ siteMenu, active }) {
     ? selectedContract
     : matching(seriesFor(view.focus, view.records) ? view.focus : id);
   const sheetRef = useRef(null);
-  const [plotOpen, setPlotOpen] = useState(() => window.innerHeight > 510);
+  const frameRef = useRef(null);
+  const [plotChoice, setPlotChoice] = useState(null);
+  const [plotFits, setPlotFits] = useState(() => window.innerHeight > 510);
+  const mapSheet = phone && !studio && !view.origin;
+  // Measure the space shared by the map and the timeline, regardless of plot state.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || plotChoice !== null) return;
+    const dock = mapSheet && frame.closest(".app-body").querySelector(".mr-destinations");
+    const measure = () => {
+      const narrowGlobe = view.globe && frame.clientWidth < 540;
+      const height = dock
+        ? dock.getBoundingClientRect().top - frame.getBoundingClientRect().top
+        : frame.clientHeight;
+      setPlotFits(window.innerHeight > 510 && height >= (narrowGlobe ? 640 : 395));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [studio, view.globe, plotChoice, mapSheet]);
+  const overview = phone && !event && !code && !view.lens && !view.desk && panel === "overview";
+  const plotOpen =
+    plotChoice ?? (plotFits && (!overview || view.params.has("range") || view.params.has("date")));
   const [cluster, setCluster] = useState(null);
   const scope = id + "/" + view.allEvents;
   const [highlight, setHighlight] = useState(null);
@@ -408,6 +479,12 @@ export default function Markets({ siteMenu, active }) {
   useEffect(() => {
     const media = window.matchMedia(mobile);
     const mid = window.matchMedia(tablet);
+    const portrait = window.matchMedia(phoneLayout);
+    const orient = () => {
+      setPhone(portrait.matches);
+      setReading(false);
+    };
+    portrait.addEventListener("change", orient);
     const resize = () => {
       setCompact(media.matches);
       setNarrow(mid.matches);
@@ -416,23 +493,21 @@ export default function Markets({ siteMenu, active }) {
       );
     };
     const short = window.matchMedia("(max-height: 510px)");
-    const rotate = () => {
-      setPlotOpen(!short.matches);
-      resize();
-    };
     resize();
     media.addEventListener("change", resize);
     mid.addEventListener("change", resize);
-    short.addEventListener("change", rotate);
+    short.addEventListener("change", resize);
     return () => {
+      portrait.removeEventListener("change", orient);
       media.removeEventListener("change", resize);
       mid.removeEventListener("change", resize);
-      short.removeEventListener("change", rotate);
+      short.removeEventListener("change", resize);
     };
   }, [studio]);
   const showPanel = (show, origin) => {
     if (origin) panelOrigin.current = origin.current;
     else if (show && !panelOpen) panelOrigin.current = document.activeElement;
+    setReading(Boolean(show && phone && event));
     setPanelOpen(show);
     if (!compact && !sheet) desktopPanel.current = show;
     if (!show) {
@@ -496,7 +571,8 @@ export default function Markets({ siteMenu, active }) {
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [panelOpen, compact, searching, sheet, studio, view.space]);
-  const change = (patch, replace = false, parent) => {
+  const change = (patch, replace = false, parent, resume) => {
+    // Browsing the current sheet should leave its height under the user’s control.
     setCluster(null);
     setHighlight(null);
     if (
@@ -504,31 +580,36 @@ export default function Markets({ siteMenu, active }) {
       ("space" in patch ||
         (studio && ("group" in patch || "focus" in patch || "studyMode" in patch || "commodity" in patch)))
     ) {
+      setReading(false);
       setPanelOpen(false);
       if (sheet && panelOpen)
         requestAnimationFrame(() => document.getElementById("mr-heading")?.focus({ preventScroll: true }));
     }
-    navigate(patch, replace, parent);
+    navigate(patch, replace, parent, resume);
   };
   const [failed, setFailed] = useState(false);
   const [fit, setFit] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [status, setStatus] = useState(null);
   const notebook = useNotebook();
-  const query = useBenchmark(id, active && !allMarkets && !instrument);
-  const title = view.desk
-    ? view.panelTitle
-    : view.lens
-      ? subject(view)[0]
-      : event
-        ? event.title + (panelOpen ? "" : " · " + event.place)
-        : code
-          ? areas[code].name
-          : panel === "events"
-            ? view.allEvents
-              ? "World events"
-              : markets[id][0] + " events"
-            : "World production";
+  const query = useBenchmark(id, active && !allMarkets && !instrument && !view.origin);
+  const title =
+    view.origin?.name ||
+    (profile
+      ? profile.name
+      : view.desk
+        ? view.panelTitle
+        : view.lens
+          ? subject(view)[0]
+          : event
+            ? event.title + (panelOpen ? "" : " · " + event.place)
+            : code
+              ? areas[code].name
+              : panel === "events"
+                ? view.allEvents
+                  ? "World events"
+                  : markets[id][0] + " events"
+                : "World production");
   const again = useCallback(() => {
     if (camera) navigate({ cam: null }, true);
     setFit((n) => n + 1);
@@ -597,7 +678,7 @@ export default function Markets({ siteMenu, active }) {
     setCluster(null);
     setHighlight(null);
     setFit((n) => n + 1);
-    setPlotOpen(window.innerHeight > 510);
+    setPlotChoice(null);
     desktopPanel.current = true;
     setPanelOpen(!compact && window.innerHeight > 510);
   };
@@ -607,6 +688,7 @@ export default function Markets({ siteMenu, active }) {
     return () => clearTimeout(timer);
   }, [feedback]);
   const panelLabel = panelOpen ? "Hide panel" : studio ? "Details" : "Show markets";
+  const globalBrief = phone && view.space === "briefing" && view.params.get("brief") !== "market";
   const contractPicker = derivative && !archive.error?.disabled && choices.length > 0;
   const pickerLabel = contractPicker
     ? weekend
@@ -625,25 +707,118 @@ export default function Markets({ siteMenu, active }) {
           : view.params.get("brief") === "saved"
             ? "Following"
             : "Global") + (view.params.get("briefView") === "reports" ? " reporting" : " briefing")
-      : derivative
-        ? perps[contract]?.[0] || "Contracts"
-        : view.params.get("studyMode") === "table"
-          ? "Market data"
-          : view.params.get("studyMode") === "following"
-            ? "Following"
-            : view.params.get("studyMode") === "curve"
-              ? markets[id][0] + " deliveries"
-              : view.event?.title ||
-                (view.code && areas[view.code].name) ||
-                view.panelTitle ||
-                markets[id][1];
-  const realView = failed ? { ...view, globe: false } : view;
+      : profile
+        ? profile.name
+        : derivative
+          ? perps[contract]?.[0] || "Contracts"
+          : view.params.get("studyMode") === "table"
+            ? "Market data"
+            : view.params.get("studyMode") === "following"
+              ? "Following"
+              : view.params.get("studyMode") === "curve"
+                ? markets[id][0] + " deliveries"
+                : view.event?.title ||
+                  (view.code && areas[view.code].name) ||
+                  view.panelTitle ||
+                  markets[id][1];
+  const originKey = view.origin && underlying(view.origin.key);
+  const region = originKey && geography(originKey, view.records);
+  const mapped = useMemo(() => {
+    if (!originKey) return view;
+    const { records } = view;
+    return {
+      ...view,
+      id: originKey,
+      records: { ...records, minerals: { ...records.minerals, ...records.origins } },
+    };
+  }, [view, originKey]);
+  const realView = failed ? { ...mapped, globe: false } : mapped;
+  function selectOrigin(code) {
+    setSideMode("details");
+    setPanelOpen(!compact || !!code);
+    change({ country: code, cam: null });
+  }
+  const panelAction = (
+    <button
+      type="button"
+      key="panel"
+      className={phone ? "panel-action fm-panel-toggle" : "panel-action"}
+      ref={panelRef}
+      title={panelLabel}
+      aria-label={phone && !studio ? undefined : panelLabel}
+      aria-expanded={panelOpen}
+      aria-controls="workspace-panel"
+      onClick={() => showPanel(!panelOpen, panelRef)}
+    >
+      {phone ? (
+        <>
+          <DestinationMark name="panel" />
+          {studio ? "Details" : "Panel"}
+        </>
+      ) : panelOpen ? (
+        <PanelLeftClose size={19} aria-hidden="true" />
+      ) : (
+        <PanelLeftOpen size={19} aria-hidden="true" />
+      )}
+    </button>
+  );
+  const timeline = !studio && !region && (
+    <MarketTimeline
+      key={id + (event?.id ?? "") + layer}
+      mini={overview && !plotOpen && !view.params.has("date")}
+      plotOpen={plotOpen}
+      setPlotOpen={setPlotChoice}
+      view={view}
+      points={query.data?.points || []}
+      showLatest={Boolean(view.lens || code || panel !== "overview" || (!compact && !panelOpen))}
+      timing={quoteTiming(query)}
+      showComparison={panelOpen || (compact && layer !== "radar")}
+      onDate={onDate}
+      onOpen={open}
+      active={active && !(compact && panelOpen)}
+      loading={query.isFetching}
+      onRange={(range) => change({ range, date: null }, true)}
+      onErrorRetry={() => query.refetch()}
+    />
+  );
+  const stage = panelOpen ? (reading ? 2 : 1) : 0;
+  function setStage(next) {
+    if (!panelOpen && next) setSideMode("details");
+    if (Boolean(next) !== panelOpen) showPanel(Boolean(next), summaryRef);
+    setReading(next === 2 || (next === 1 && !panelOpen && plotOpen));
+    if (!next) setPlotChoice(false);
+  }
+  const summary = compact && !studio && !view.origin && (
+    <>
+      <MarketSummary
+        view={view}
+        water={water}
+        query={query}
+        expanded={panelOpen}
+        buttonRef={summaryRef}
+        onToggle={() => {
+          if (!panelOpen) setSideMode("details");
+          showPanel(!panelOpen, summaryRef);
+        }}
+      />
+      {phone && view.parent && !panelOpen && (
+        <div className="fm-context">
+          <button onClick={view.parent.go}>← Back to {view.parent.label}</button>
+          {view.focus && (
+            <button onClick={() => change({ space: "research" }, false, "map")}>Inspect history →</button>
+          )}
+        </div>
+      )}
+    </>
+  );
   return (
     <div className="app-shell mk-shell" data-workspace="true">
       <div
         className="app-body"
         data-mode="markets"
         data-space={view.space}
+        data-phone={phone || undefined}
+        data-reading={(mapSheet && panelOpen && reading) || undefined}
         data-details-sheet={sheet || undefined}
         data-research-home={view.home || undefined}
         data-map-selection="true"
@@ -651,22 +826,7 @@ export default function Markets({ siteMenu, active }) {
       >
         <section className="map-header" aria-label="Markets controls" inert={sheet && panelOpen}>
           <div className="mr-product">
-            <button
-              type="button"
-              className="panel-action"
-              ref={panelRef}
-              title={panelLabel}
-              aria-label={panelLabel}
-              aria-expanded={panelOpen}
-              aria-controls="workspace-panel"
-              onClick={() => showPanel(!panelOpen, panelRef)}
-            >
-              {panelOpen ? (
-                <PanelLeftClose size={19} aria-hidden="true" />
-              ) : (
-                <PanelLeftOpen size={19} aria-hidden="true" />
-              )}
-            </button>
+            {!phone && panelAction}
             <FisarMenu siteMenu={siteMenu} findingsCount={notebook.findings.length} onHome={resetHome}>
               {!view.home && (
                 <SaveMarket {...{ notebook, view, title, query, water }} onFeedback={setFeedback} />
@@ -679,17 +839,20 @@ export default function Markets({ siteMenu, active }) {
                 ? "Research"
                 : view.space === "briefing"
                   ? "Markets briefing"
-                  : derivative
-                    ? perps[contract]?.[0] || "Perpetuals"
-                    : view.params.get("studyMode") === "table"
-                      ? "Market data"
-                      : view.desk
-                        ? view.panelTitle
-                        : markets[id][1]
+                  : profile
+                    ? profile.name
+                    : derivative
+                      ? perps[contract]?.[0] || "Perpetuals"
+                      : view.params.get("studyMode") === "table"
+                        ? "Market data"
+                        : view.desk
+                          ? view.panelTitle
+                          : markets[id][1]
               : title}
           </h1>
           <MarketBar
-            {...{ view, change, active, searching, compact, panelOpen }}
+            {...{ view, change, active, searching, compact, panelOpen, phone, watch }}
+            panelAction={panelAction}
             onSearch={setSearching}
             togglePanel={() => showPanel(!panelOpen, panelRef)}
           >
@@ -721,23 +884,75 @@ export default function Markets({ siteMenu, active }) {
                   </option>
                 ))}
               </MarketSelect>
+            ) : profile ? (
+              <MarketSelect
+                className="mk-market"
+                aria-label="Research subject"
+                caption={
+                  profile.group === "companies" || profile.group === "funds" ? profile.key : profile.name
+                }
+                title={profile.name}
+                value={profile.key}
+                onChange={(e) => change(profilePatch(e.target.value))}
+              >
+                {Object.entries(groups).map(([group, label]) => (
+                  <optgroup key={group} label={label}>
+                    {universe
+                      .filter((a) => a.group === group)
+                      .map((a) => (
+                        <option key={a.key} value={a.key}>
+                          {group === "commodities" ? a.name : a.key + " · " + a.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </MarketSelect>
             ) : (
               <MarketSelect
-                caption={allMarkets ? "All markets" : instrument ? view.focus : markets[id][0]}
+                caption={
+                  globalBrief
+                    ? view.params.get("brief") === "saved"
+                      ? "Following"
+                      : "Global"
+                    : view.origin?.name ||
+                      (allMarkets ? "All markets" : instrument ? view.focus : markets[id][0])
+                }
                 title={
-                  instrument
-                    ? view.focus + " · " + (macro[view.focus] || instruments[view.focus])[0]
-                    : pickerLabel
+                  view.origin
+                    ? view.origin.name
+                    : instrument
+                      ? view.focus +
+                        " · " +
+                        (catalog[view.focus]?.name ||
+                          macro[view.focus]?.[0] ||
+                          instruments[view.focus]?.[0] ||
+                          view.focus)
+                      : pickerLabel
                 }
                 className="mk-market"
                 aria-label={pickerLabel}
-                value={allMarkets ? "" : instrument ? view.focus : id}
+                value={
+                  globalBrief ? "" : view.origin?.key || (allMarkets ? "" : instrument ? view.focus : id)
+                }
                 onChange={(e) => {
                   const key = e.target.value;
+                  if (isAdditional(key)) return change(studio ? profilePatch(key) : originPatch(key));
+                  if (globalBrief && Object.hasOwn(markets, key))
+                    return change({
+                      ...lensPatch(null),
+                      commodity: key,
+                      brief: "market",
+                      briefView: view.params.get("briefView"),
+                    });
                   if (Object.hasOwn(markets, key)) return goWorld(key);
                   change({ ...route(key, view), sub: view.sub, studyMode: "price" });
                 }}
               >
+                {globalBrief && (
+                  <option value="" disabled>
+                    {view.params.get("brief") === "saved" ? "Following" : "Global"}
+                  </option>
+                )}
                 {allMarkets && (
                   <option disabled value="">
                     All markets
@@ -754,29 +969,24 @@ export default function Markets({ siteMenu, active }) {
                     )}
                   </optgroup>
                 )}
-                {instrument ? (
-                  <optgroup label="Commodities">{commodityOptions}</optgroup>
-                ) : (
-                  commodityOptions
+                {instrument ? <optgroup label="Commodities">{commodityOptions}</optgroup> : commodityOptions}
+                {view.space !== "briefing" && (
+                  <optgroup label="More commodities">
+                    {universe
+                      .filter((a) => a.group === "commodities" && !a.core)
+                      .map((a) => (
+                        <option key={a.key} value={a.key}>
+                          {a.name}
+                        </option>
+                      ))}
+                  </optgroup>
                 )}
               </MarketSelect>
             )}
           </MarketBar>
         </section>
-        {compact && !studio && (
-          <MarketSummary
-            view={view}
-            water={water}
-            query={query}
-            expanded={panelOpen}
-            buttonRef={summaryRef}
-            onToggle={() => {
-              if (!panelOpen) setSideMode("details");
-              showPanel(!panelOpen, summaryRef);
-            }}
-          />
-        )}
-        {sheet && panelOpen && (
+        {!phone && summary}
+        {(sheet || (phone && view.origin)) && panelOpen && (
           <button
             className="mr-scrim"
             tabIndex={-1}
@@ -785,8 +995,14 @@ export default function Markets({ siteMenu, active }) {
             onClick={() => showPanel(false)}
           />
         )}
-        <aside className="sidebar" aria-label="Workspace sidebar">
-          {!sheet && <SidebarResizer />}
+        <aside className={mapSheet ? "sidebar fm-map-sheet" : "sidebar"} aria-label="Workspace sidebar">
+          {mapSheet && (
+            <SheetHeader stage={stage} onStage={setStage}>
+              {summary}
+            </SheetHeader>
+          )}
+          {mapSheet && timeline}
+          {!sheet && !mapSheet && <SidebarResizer />}
           <div
             id="workspace-panel"
             className="sidebar-panel"
@@ -797,7 +1013,7 @@ export default function Markets({ siteMenu, active }) {
           >
             <FeedContext.Provider value={view.records}>
               {sheet && panelOpen && (
-                <div className="fs-sheet-header">
+                <SheetHeader onStage={() => showPanel(false)}>
                   <strong>{panelSubject}</strong>
                   <button
                     className="mr-sheet-close"
@@ -807,13 +1023,14 @@ export default function Markets({ siteMenu, active }) {
                   >
                     Done
                   </button>
-                </div>
+                </SheetHeader>
               )}
               <StudioSidebar
                 {...{ view, change, watch, setHost, sideMode, setSideMode }}
                 active={active && panelOpen}
               >
-                {!studio && (
+                {view.origin && <OriginPanel {...{ view, region, change, selectOrigin }} />}
+                {!studio && !view.origin && (
                   <MarketPanel
                     watch={watch}
                     compact={compact}
@@ -837,7 +1054,7 @@ export default function Markets({ siteMenu, active }) {
         <main
           className="workspace"
           aria-labelledby={studio ? "mr-heading" : "map-title"}
-          inert={(compact || sheet) && panelOpen}
+          inert={(sheet || (compact && !phone) || (mapSheet && reading)) && panelOpen}
         >
           {studio ? (
             <ErrorBoundary
@@ -863,7 +1080,7 @@ export default function Markets({ siteMenu, active }) {
                       onHighlight: setHighlight,
                     }}
                   >
-                    <Studio {...{ view, query, change, active, watch, open, compact }} />
+                    <Studio {...{ view, query, change, active, watch, open, compact, phone }} />
                   </PanelContext.Provider>
                 </FeedContext.Provider>
               </Suspense>
@@ -871,59 +1088,74 @@ export default function Markets({ siteMenu, active }) {
           ) : (
             <section className="map-pane" aria-labelledby="map-title">
               <div className="map-stage">
-                <div className="map-frame" aria-label="Commodity map">
-                  <MarketMap
-                    view={realView}
-                    locate={locate}
-                    explore={explore}
-                    camera={camera}
-                    onCamera={onCamera}
-                    open={open}
-                    fit={fit}
-                    status={status}
-                    again={again}
-                    cameraHost={cameraHost}
-                    highlight={highlight}
-                    onHighlight={setHighlight}
-                    onDetails={() => {
-                      setSideMode("details");
-                      showPanel(true);
-                    }}
-                    onCluster={(group) => {
-                      setSideMode("details");
-                      setCluster({ scope, events: group });
-                      showPanel(true);
-                    }}
-                    onUnavailable={unavailable}
-                  >
-                    <MapTools
+                <div ref={frameRef} className="map-frame" aria-label="Commodity map">
+                  {region && !region.values ? (
+                    <div className="map-loading" role="status">
+                      {view.coveragePending ? "Loading production…" : "Production unavailable"}
+                    </div>
+                  ) : (
+                    <MarketMap
                       view={realView}
-                      change={change}
+                      locate={view.origin ? selectOrigin : locate}
                       explore={explore}
-                      failed={failed}
-                      goWorld={goWorld}
-                      setStatus={setStatus}
-                    />
-                  </MarketMap>
+                      camera={camera}
+                      onCamera={onCamera}
+                      open={open}
+                      fit={fit}
+                      status={status}
+                      again={again}
+                      cameraHost={cameraHost}
+                      highlight={highlight}
+                      onHighlight={setHighlight}
+                      onDetails={() => {
+                        setSideMode("details");
+                        showPanel(true);
+                      }}
+                      onCluster={(group) => {
+                        setSideMode("details");
+                        setCluster({ scope, events: group });
+                        showPanel(true);
+                      }}
+                      onUnavailable={unavailable}
+                    >
+                      {region ? (
+                        <div className="mk-tools">
+                          <div className="mk-navigation">
+                            {code && (
+                              <button className="mk-world" onClick={() => selectOrigin(null)}>
+                                World
+                              </button>
+                            )}
+                            <MapViewToggle
+                              view={view.globe ? "3d" : "2d"}
+                              globeUnavailable={failed}
+                              onChange={(v) => change({ view: v }, true)}
+                            />
+                          </div>
+                          <div className="mk-map-key">
+                            <div className="mk-legend">
+                              <small>
+                                {code ? areas[code].name + " · " : ""}
+                                {region.name} · {region.year}
+                              </small>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <MapTools
+                          phone={phone}
+                          view={realView}
+                          change={change}
+                          explore={explore}
+                          failed={failed}
+                          goWorld={goWorld}
+                          setStatus={setStatus}
+                        />
+                      )}
+                    </MarketMap>
+                  )}
                   <div className="mk-camera-slot" ref={setCameraHost} />
-                  <MarketTimeline
-                    key={id + (event?.id ?? "") + layer}
-                    plotOpen={plotOpen}
-                    setPlotOpen={setPlotOpen}
-                    view={view}
-                    points={query.data?.points || []}
-                    showLatest={Boolean(
-                      view.lens || code || panel !== "overview" || (!compact && !panelOpen),
-                    )}
-                    timing={quoteTiming(query)}
-                    showComparison={panelOpen || (compact && layer !== "radar")}
-                    onDate={onDate}
-                    onOpen={open}
-                    active={active && !(compact && panelOpen)}
-                    loading={query.isFetching}
-                    onRange={(range) => change({ range, date: null }, true)}
-                    onErrorRetry={() => query.refetch()}
-                  />
+                  {!mapSheet && timeline}
                 </div>
               </div>
             </section>

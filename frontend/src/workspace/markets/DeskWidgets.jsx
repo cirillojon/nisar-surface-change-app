@@ -1,3 +1,4 @@
+import ChartRange from "./ChartRange.jsx";
 import { useState } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { fmt, signed, sources, titleOf } from "./deskModel.js";
@@ -106,15 +107,15 @@ export function Line({
         <circle cx={x} cy={y} r={mini ? 2 : 3} fill="currentColor" />
       </svg>
       {onSelect && (
-        <input
-          type="range"
+        <ChartRange
           aria-label={inspectLabel}
           title={label}
           aria-valuetext={label + " · " + series[index]?.slice(0, comparison ? 3 : 2).join(" · ")}
           min={0}
           max={values.length - 1}
           value={Math.min(index, values.length - 1)}
-          onChange={(e) => onSelect(Number(e.target.value))}
+          commit={onSelect}
+          preview={onPreview}
           onPointerLeave={() => onPreview?.(null)}
           onPointerMove={(e) => {
             if (e.pointerType === "mouse") {

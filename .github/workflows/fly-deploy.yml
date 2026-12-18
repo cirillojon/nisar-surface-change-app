@@ -15,6 +15,7 @@ on:
       - "frontend/public/markets/land-*-3d.png"
       - "frontend/public/markets/feed.json"
       - "frontend/public/markets/desk.json"
+      - "frontend/public/markets/universe.json"
       - "frontend/src/workspace/markets/*.json"
       - "Dockerfile"
       - ".dockerignore"

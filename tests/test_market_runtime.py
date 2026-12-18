@@ -10,8 +10,8 @@ from pathlib import Path
 from app import market_quotes
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import market_worker as worker
 import market_pilot as pilot
+import market_worker as worker
 
 sys.path.pop(0)
 
@@ -64,6 +64,7 @@ def test_scheduler_keeps_previous_values_on_timeout_and_runs_next_source(tmp_pat
     now = datetime.now(UTC).isoformat()
     worker.refresh.publish({"data": previous, "sources": {}}, [tmp_path / "desk.json"])
     worker.refresh.publish({"sources": {"cash": {"hours": 12, "checked": now}}}, [tmp_path / "feed.json"])
+    worker.refresh.publish({"sources": {}}, [tmp_path / "universe.json"])
     ran = []
 
     def run(command, check, timeout):

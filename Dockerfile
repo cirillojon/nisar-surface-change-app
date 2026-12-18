@@ -25,7 +25,7 @@ COPY bin/ ./bin/
 COPY app.py ./
 COPY scripts/market_*.py ./scripts/
 COPY frontend/src/workspace/markets/*.json ./frontend/src/workspace/markets/
-COPY frontend/public/markets/feed.json frontend/public/markets/desk.json frontend/public/markets/land-*-3d.png ./frontend/public/markets/
+COPY frontend/public/markets/feed.json frontend/public/markets/desk.json frontend/public/markets/universe.json frontend/public/markets/land-*-3d.png ./frontend/public/markets/
 # Preserve the paths used by app.tools._doc_index. The build context only
 # includes the four repository guides and the documentation pages.
 COPY docs/ ./docs/

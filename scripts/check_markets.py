@@ -17,13 +17,15 @@ def check(base):
     for key in ("failed", "overdue"):
         if status[key]:
             print("::warning::Markets", key, ", ".join(status[key]))
+    for key, items in status.get("retained", {}).items():
+        print("::warning::Markets retained", key, ", ".join(items))
     total = 0
-    for bundle in ("feed", "desk"):
+    for bundle in ("feed", "desk", "universe"):
         doc = get(base, "markets/" + bundle + ".json")
         if doc["version"] != 1 or not doc["data"] or not doc["sources"]:
             raise ValueError("Invalid " + bundle)
         total += len(doc["sources"])
-    if total != status["sourceCount"] or total < 46:
+    if total != status["sourceCount"] or total < 52:
         raise ValueError("Missing source schedules")
     board = get(base, "pilot/board")
     now = time.time() * 1000

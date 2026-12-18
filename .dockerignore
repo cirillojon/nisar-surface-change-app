@@ -10,6 +10,7 @@ frontend/
 !frontend/src/workspace/markets/*.json
 !frontend/public/markets/feed.json
 !frontend/public/markets/desk.json
+!frontend/public/markets/universe.json
 !frontend/public/markets/land-*-3d.png
 
 # Not needed at runtime
@@ -21,6 +22,7 @@ scripts/
 !scripts/market_feeds.py
 !scripts/market_context.py
 !scripts/market_desk.py
+!scripts/market_universe.py
 !scripts/market_geography.py
 pipeline/
 mcp_server/

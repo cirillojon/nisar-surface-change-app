@@ -1,9 +1,10 @@
+import ChartRange from "./ChartRange.jsx";
 import { useState, useTransition } from "react";
 import { amount, dateLabel } from "./model.js";
 import { pct, signed } from "./deskModel.js";
 import { hour, deliveryMonth } from "./research.js";
 
-function label(day, seconds = false) {
+function dateStamp(day, seconds = false) {
   if (typeof day === "number")
     return (
       new Date(day).toLocaleString("en-US", {
@@ -40,16 +41,25 @@ export default function ResearchChart({
   source,
   header,
   tools,
+  label = dateStamp,
+  pointsChange = false,
   loading = false,
 }) {
   const [hover, setHover] = useState(null);
   const [locked, lock] = useState(null);
   const [pending, startTransition] = useTransition();
+  const chartClass = volume ? "mr-chart mr-hourly" : "mr-chart";
   if (loading || rows.length < 2)
     return (
-      <div className="mr-chart" aria-busy={loading}>
+      <div className={chartClass} aria-busy={loading}>
         {header}
-        {tools}
+        {tools && (
+          <div className="mr-values" data-tools>
+            <div key="reading" className="fm-reading">
+              {tools}
+            </div>
+          </div>
+        )}
         <p role="status">
           {loading ? "Loading price history…" : "Fewer than two matching observations for this window."}
         </p>
@@ -98,12 +108,16 @@ export default function ResearchChart({
     lock(r[0]);
     if (pick) startTransition(() => pick(r[0]));
   };
-  function preview(e) {
-    const box = e.currentTarget.getBoundingClientRect(),
-      pos = ((e.clientX - box.left) / box.width) * 900;
-    const near = rows.reduce((best, r) =>
-      Math.abs(pos - x(r[0])) < Math.abs(pos - x(best[0])) ? r : best,
+  function nearest(fraction) {
+    const pos = fraction * 900;
+    return rows.reduce(
+      (best, r, j) => (Math.abs(pos - x(r[0])) < Math.abs(pos - x(rows[best][0])) ? j : best),
+      0,
     );
+  }
+  function preview(e) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const near = rows[nearest((e.clientX - box.left) / box.width)];
     if (e.type === "click") action(near);
     if (e.type !== "click") setHover(near[0]);
     else setHover(null);
@@ -111,10 +125,14 @@ export default function ResearchChart({
   const anchor = observation?.change != null && rows.find(([day]) => day === observation.previousDay);
   const marks = events.filter((e) => e.day >= first[0] && e.day <= end[0]);
   const delta =
-    curve || observation || reportWindow || second || unit === "Δ" ? null : pct(current[1], first[1]);
+    curve || observation || reportWindow || second || unit === "Δ"
+      ? null
+      : pointsChange
+        ? current[1] - first[1]
+        : pct(current[1], first[1]);
   const ticks = high === low ? [low] : [high, (high + low) / 2, low];
   return (
-    <div className={"mr-chart" + (volume ? " mr-hourly" : "")}>
+    <div className={chartClass}>
       {header}
       <div className="mr-values" data-tools={!!tools || undefined}>
         <div>
@@ -143,13 +161,16 @@ export default function ResearchChart({
           unit !== "Δ" && (
             <div>
               <small>Since {label(first[0])}</small>
-              <b className={delta < 0 ? "mk-down" : "mk-up"}>{signed(delta, 2)}%</b>
+              <b className={delta < 0 ? "mk-down" : "mk-up"}>
+                {signed(delta, 2)}
+                {pointsChange ? " pp" : "%"}
+              </b>
             </div>
           )
         )}
-        <div>
+        <div key="reading" className="fm-reading">
           {tools}
-          <small>{label(current[0])}</small>
+          <small className="fm-day">{label(current[0])}</small>
           {volume && (
             <small>
               {current[3]?.toLocaleString("en-US") ?? "—"} {current[3] === 1 ? "trade" : "trades"}
@@ -170,7 +191,6 @@ export default function ResearchChart({
       {second && (
         <small className="mr-difference">
           {series.split(" · ")[0]} minus {second.split(" · ")[0]} · {signed(current[1] - current[2], 2)} pp
-          through {label(current[0])}
         </small>
       )}
       <div className="mr-plot">
@@ -265,7 +285,7 @@ export default function ResearchChart({
             {terminalLabel} · {signed(terminal, 2)}%
           </span>
         )}
-        <input
+        <ChartRange
           aria-label={"Inspect " + series}
           aria-valuetext={
             label(current[0]) +
@@ -273,13 +293,14 @@ export default function ResearchChart({
             format(current[1], unit) +
             (second ? " · " + second + " " + format(current[2], unit) : "")
           }
-          type="range"
           min="0"
           max={last}
           value={i}
-          onChange={(e) => {
+          at={nearest}
+          preview={(j) => setHover(j == null ? null : rows[j][0])}
+          commit={(j) => {
             setHover(null);
-            action(rows[Number(e.target.value)]);
+            action(rows[j]);
           }}
           onPointerMove={(e) => {
             if (e.pointerType === "mouse") preview(e);
@@ -312,7 +333,7 @@ export default function ResearchChart({
           ))}
         <span>{label(extent)}</span>
       </div>
-      {second && (
+      {second && pinnedIndex >= 0 && pinnedIndex !== last && (
         <div className="mr-endpoints">
           {[
             [series, end[1]],

@@ -73,11 +73,11 @@ def newest(rows):
     return result
 
 
-def collect(group, cache, areas):
+def collect(group, cache, areas, crops=CROPS, forestry=False):
     global CACHE
     CACHE = cache
     keys = {
-        "crops": list(CROPS.values()),
+        "crops": list(crops.values()),
         "energy": ["oil", "gas"],
         "minerals": ["copper", "lithium"],
     }[group]
@@ -99,20 +99,23 @@ def collect(group, cache, areas):
             p = feature["properties"]
             codes[p["ISO_N3_EH"]] = p["ISO_A3_EH"]
         source = fetch(
-            "faostat.zip",
+            "forest.zip" if forestry else "faostat.zip",
+            "https://bulks-faostat.fao.org/production/Forestry_E_All_Data_(Normalized).zip" if forestry else
             "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip",
         )
         with zipfile.ZipFile(source) as z, z.open(z.namelist()[0]) as f:
             for row in csv.reader(
                 io.TextIOWrapper(f, encoding="utf-8-sig", errors="replace")
             ):
+                if forestry:
+                    row.insert(4, "")  # No CPC column in Forestry
                 if (
                     row[9] >= "2024"
                     and row[7] == "Production"
-                    and row[3] in CROPS
+                    and row[3] in crops
                     and row[11]
                 ):
-                    add(CROPS[row[3]], codes.get(row[1].strip("'")), row[9], row[11])
+                    add(crops[row[3]], codes.get(row[1].strip("'")), row[9], row[11])
     if group == "minerals":
         for mineral in keys:
             with fetch(mineral + ".csv", MINES.format(mineral)).open(

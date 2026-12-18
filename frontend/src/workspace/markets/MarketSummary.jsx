@@ -66,7 +66,7 @@ export const CountryMap = memo(function CountryMap({ code }) {
       focusable="false"
     >
       <g transform={"scale(" + scale + " -1)"} fillRule="evenodd">
-        <path d={land} vectorEffect="non-scaling-stroke" />
+        <path className="mk-neighbors" d={land} vectorEffect="non-scaling-stroke" />
         <clipPath id={clip}>
           <use href={"#" + outline} clipRule="evenodd" />
         </clipPath>
@@ -237,7 +237,10 @@ export function MarketSummary({ view, water, query, expanded, onToggle, buttonRe
           <>
             <strong className="mk-summary-title">{view.panelTitle}</strong>
             <small>
-              {view.node?.name || markets[id][0]} · {view.extra?.hint || "Markets"}
+              {view.node?.name === view.panelTitle
+                ? view.node.day || markets[id][0]
+                : view.node?.name || markets[id][0]}{" "}
+              · {view.extra?.hint || "Markets"}
             </small>
           </>
         ) : view.lens ? (
