@@ -172,7 +172,13 @@ for (const [width, height] of [
       else if (height <= 510) await btn(page, "Show markets").click();
       await expect(panel(page)).toBeVisible();
       if (suffix.includes("port885")) await expect(panel(page)).toContainText("IMF PortWatch");
-      if (suffix.includes("site0")) await expect(panel(page)).toContainText("254.2");
+      if (suffix.includes("site0")) {
+        const bundle = await (await page.request.get("/markets/feed.json")).json();
+        const { name, usualRain, rain } = bundle.data.conditions.points[0];
+        await expect(panel(page)).toContainText(name);
+        const row = panel(page).locator(".mi-table").filter({ hasText: "Rain · mm" });
+        await expect(row.locator("span")).toHaveText(["Rain · mm", String(usualRain), String(rain)]);
+      }
       const extra = await panel(page).evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(extra, suffix).toBeLessThanOrEqual(1);
       const nav = page.getByRole("group", { name: "Explore markets" });
