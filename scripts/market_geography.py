@@ -27,9 +27,13 @@ MINES = "https://ourworldindata.org/grapher/minerals.csv?v=1&csvType=full&useCol
 def fetch(name, url):
     path = CACHE / name
     if not path.exists():
-        response = requests.get(url, timeout=90)
-        response.raise_for_status()
-        path.write_bytes(response.content)
+        with requests.get(url, timeout=90, stream=True) as response:
+            response.raise_for_status()
+            temp = path.with_suffix(".part")
+            with temp.open("wb") as out:
+                for chunk in response.iter_content(1024 * 256):
+                    out.write(chunk)
+            temp.replace(path)
     return path
 
 

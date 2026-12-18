@@ -1,6 +1,7 @@
 """Read-only continuous futures series for the local Markets explorer."""
 import json
 import math
+import os
 import time
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -13,7 +14,8 @@ import requests
 SYMBOLS = {"sugar":"SB", "coffee":"KC", "cocoa":"CC", "rice":"ZR", "soybeans":"ZS",
            "wheat":"ZW", "cotton":"CT", "oil":"BZ", "gas":"NG", "copper":"HG",
            "palm":"P0", "lithium":"LC0"}
-ARCHIVE = Path(__file__).parent / "data" / "markets"
+SEED = Path(__file__).parent / "data" / "markets"
+ARCHIVE = Path(os.environ["MARKETS_DIR"]) / "quotes" if os.getenv("MARKETS_DIR") else SEED
 _CACHE = {}
 _LOCKS = {slug: Lock() for slug in SYMBOLS}
 
@@ -59,10 +61,17 @@ def quote(slug):
         until, prior = _CACHE.get(slug, (0, None))
         if time.monotonic() < until:
             return prior
-        if not prior:
-            file = ARCHIVE / (slug+".json")
-            if file.is_file():
-                prior = json.loads(file.read_bytes())
+        # The scheduled writer may have advanced the volume since this worker
+        # last contacted the provider. Never rewind a newer in-memory response.
+        file = ARCHIVE / (slug + ".json")
+        if not file.is_file() and not prior:
+            file = SEED / file.name
+        if file.is_file():
+            saved = json.loads(file.read_bytes())
+            if not prior or (saved["points"][-1][0], saved["fetched"]) > (
+                prior["points"][-1][0], prior["fetched"]
+            ):
+                prior = saved
         try:
             series = fetch(SYMBOLS[slug])
             if prior and series["points"][-1][0] < prior["points"][-1][0]:

@@ -115,9 +115,9 @@ function useMarketNavigation(active, searching, sideMode) {
           : null,
       params,
       pending: feed.isPending,
-      feedError: feed.isError,
+      feedError: feed.isError || !!feed.data?.fallback,
       deskPending: desk.isPending,
-      deskError: desk.isError,
+      deskError: desk.isError || !!desk.data?.fallback,
       // Only a drill-down opened here can use history Back. Shared links have no parent.
       parent:
         location.state?.marketParent && (space !== "map" || params.get("desk") === "briefing")
@@ -132,8 +132,10 @@ function useMarketNavigation(active, searching, sideMode) {
       model,
       feed.isPending,
       feed.isError,
+      feed.data?.fallback,
       desk.isPending,
       desk.isError,
+      desk.data?.fallback,
       location.state,
       navigate,
     ],

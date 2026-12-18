@@ -49,7 +49,7 @@ export function FeedStatus({ view }) {
       {pending ? (
         <small>Checking sources…</small>
       ) : feedError ? (
-        <small>Local feed unavailable. Showing saved data where available.</small>
+        <small>Feed unavailable. Showing saved data where available.</small>
       ) : (
         <>
           <small>Last successful check in UTC. Observation dates appear with each reading.</small>

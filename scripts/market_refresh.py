@@ -19,9 +19,11 @@ import market_geography as geography
 
 ANNUAL = ("energy", "minerals", "crops")
 
-PUBLIC = Path("frontend/public/markets/feed.json")
+SEED = Path("frontend/public/markets")
+VOLUME = Path(os.environ["MARKETS_DIR"]) if os.getenv("MARKETS_DIR") else None
+PUBLIC = (VOLUME or SEED) / "feed.json"
 DIST = Path("frontend/dist/markets/feed.json")
-CACHE = Path(".cache/market-feeds")
+CACHE = VOLUME / "cache" if VOLUME else Path(".cache/market-feeds")
 # Polling intervals (hours), not claims about upstream latency.
 EVERY = {
     **{key: 720 for key in ANNUAL},
@@ -129,12 +131,12 @@ def trade_batch(today, cache):
 
 
 def load(name, today, cache):
+    ctx.CACHE = cache
     if name in desk.INTERVALS:
         return getattr(desk, name)(today, cache)
     if name == "quotes":
         return refresh_quotes()
     ctx.AS_OF = today
-    ctx.CACHE = cache
     if name in ANNUAL:
         with tempfile.TemporaryDirectory(dir=cache) as temp:
             return geography.collect(name, Path(temp), ctx.AREAS)
@@ -360,7 +362,7 @@ def main():
                 if name in doc["data"] and not doc["sources"][name]["failed"]:
                     latest["data"][name] = doc["data"][name]
                 try:
-                    publish(latest, [public, dist])
+                    publish(latest, [public] if VOLUME else [public, dist])
                 except OSError:
                     if not args.watch:
                         raise

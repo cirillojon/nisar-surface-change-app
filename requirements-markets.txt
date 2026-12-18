@@ -1,4 +1,4 @@
-# Optional local updater. The web client runs from the included data.
+# Dependencies for the standalone Markets workers on Fly and in local previews.
 requests>=2.32
 pandas>=2.2
 numpy>=1.26

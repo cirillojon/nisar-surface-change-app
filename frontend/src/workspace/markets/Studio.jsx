@@ -854,7 +854,7 @@ export default function Studio({ view, query, change, active, watch, open, compa
     ...(curveId ? { curve: separate || standaloneCurve ? markets[curveId][1] + " curve" : "Curve" } : {}),
     table: "Table",
     following: "Following",
-    // Private tools resolve separately. Append them so visible buttons stay put.
+    // Continuous markets load separately. Append them so visible buttons stay put.
     ...(available || mode === "perp" ? { perp: "Perps" } : {}),
     ...(available || mode === "weekend" ? { weekend: "Weekends" } : {}),
   };
@@ -1112,7 +1112,7 @@ export default function Studio({ view, query, change, active, watch, open, compa
                 <ResearchHome {...{ view, change, board, history, disabled, watch }} />
               ) : derivative && disabled ? (
                 <>
-                  <p role="status">Private market data is unavailable in this workspace.</p>
+                  <p role="status">Continuous market data is unavailable in this workspace.</p>
                   <button className="mr-item" onClick={() => selectTab("price")}>
                     Open {seriesFor(focus, records) ? focus : markets[id][1]} price →
                   </button>

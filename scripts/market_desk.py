@@ -998,7 +998,14 @@ def headlines(today, cache):
                 items.append(row)
         return sorted(items, key=lambda r: r["at"], reverse=True)[:9]
 
-    out = {r["url"]: r for group in gather(SEARCHES, read, workers=2) for r in group}
+    # Space out the RSS requests. Stop the batch on a rate limit rather than
+    # continuing queued searches and replacing a complete edition with a subset.
+    out = {}
+    for index, query in enumerate(SEARCHES):
+        if index:
+            time.sleep(2)
+        for row in read(query):
+            out[row["url"]] = row
     require(len(out) >= 12, "incomplete headlines")
     return sorted(out.values(), key=lambda r: r["at"], reverse=True)
 

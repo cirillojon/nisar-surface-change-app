@@ -215,10 +215,10 @@ test("In-place reporting filters, dates and return focus survive a research visi
   await expect(target).toBeFocused();
   expect(Math.abs((await work(page).evaluate((e) => e.scrollTop)) - offset)).toBeLessThan(4);
 });
-test("A disabled private feed has a named way out and stays out of normal navigation", async ({ page }) => {
+test("A disabled continuous feed has a named way out and stays out of normal navigation", async ({ page }) => {
   await page.route("**/api/pilot/**", (r) => r.fulfill({ status: 404 }));
   await page.goto(base + "gas&space=research&studyMode=perp&contract=xyz:CL");
-  await expect(work(page)).toContainText("Private market data is unavailable");
+  await expect(work(page)).toContainText("Continuous market data is unavailable");
   await work(page)
     .getByText(/Open Brent price/)
     .click();

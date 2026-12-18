@@ -71,12 +71,60 @@
     }
   ],
   "paths": {
+    "/api/markets/status": {
+      "get": {
+        "operationId": "marketStatus",
+        "tags": ["Markets"],
+        "summary": "Scheduler and stream ages, failed and overdue sources",
+        "x-rate-limit": "10 per minute",
+        "responses": {
+          "200": {"description": "Worker ages in seconds, null until available. Source dates are in each bundle."},
+          "404": {"description": "Markets workers disabled"}
+        }
+      }
+    },
+    "/api/markets/{name}.json": {
+      "get": {
+        "operationId": "marketBundle",
+        "tags": ["Markets"],
+        "summary": "Latest validated supply or research bundle",
+        "x-rate-limit": "30 per minute",
+        "parameters": [{
+          "name": "name", "in": "path", "required": true,
+          "schema": {"type":"string","enum":["feed","desk"]}
+        }],
+        "responses": {
+          "200": {"description": "Versioned data and per-source check times. Failed checks retain earlier observations."},
+          "304": {"description": "Unchanged bundle"},
+          "404": {"description": "Unknown or disabled bundle"},
+          "503": {"description": "Initial snapshot unavailable"}
+        }
+      }
+    },
+    "/api/pilot/{name}": {
+      "get": {
+        "operationId": "marketStream",
+        "tags": ["Markets"],
+        "summary": "Hyperliquid contract board and completed hourly trade history",
+        "x-rate-limit": "60 per minute",
+        "parameters": [{
+          "name": "name", "in": "path", "required": true,
+          "schema": {"type":"string","enum":["board","history"]}
+        }],
+        "responses": {
+          "200": {"description": "Read-only market observations, with exchange times in milliseconds. Individual trades may be older than the board."},
+          "304": {"description": "Unchanged history"},
+          "404": {"description": "Unknown resource or stream disabled"},
+          "503": {"description": "Missing snapshot or paused board"}
+        }
+      }
+    },
     "/api/markets/{slug}": {
       "get": {
         "operationId": "marketSeries",
         "tags": ["Markets"],
         "summary": "Daily futures prices and latest available quote",
-        "description": "Local research series. Each observation pairs the exchange date with a price in the named contract's units. Rolls can change prices. The cached flag indicates a saved series after a provider error. Timestamps can lag and daily-only series have no intraday timestamp.",
+        "description": "Commodity research series. Each observation pairs the exchange date with a price in the named contract's units. Rolls can change prices. The cached flag indicates a saved series after a provider error. Timestamps can lag and daily-only series have no intraday timestamp.",
         "x-rate-limit": "60 per minute",
         "parameters": [{
           "name": "slug", "in": "path", "required": true,
