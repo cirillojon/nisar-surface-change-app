@@ -1,6 +1,6 @@
 {
  "_note": "Written by the NISAR Watch job (python -m pipeline); see docs/AUTOMATION.md. Regenerate rather than edit.",
- "generated_at": "2026-12-16T06:04:26+00:00",
+ "generated_at": "2026-12-18T06:04:35+00:00",
  "sites": [
   {
    "slug": "auto-fournaise",
