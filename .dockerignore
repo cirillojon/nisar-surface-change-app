@@ -4,13 +4,26 @@
 .gitattributes
 .github/
 
-# Only the search_docs corpus is needed from the separately built frontend.
+# Documentation, fallback data and hazard masks used by the backend.
 frontend/
 !frontend/src/content/docs/**/*.mdx
+!frontend/src/workspace/markets/*.json
+!frontend/public/markets/feed.json
+!frontend/public/markets/desk.json
+!frontend/public/markets/universe.json
+!frontend/public/markets/land-*-3d.png
 
 # Not needed at runtime
 tests/
 scripts/
+!scripts/market_pilot.py
+!scripts/market_worker.py
+!scripts/market_refresh.py
+!scripts/market_feeds.py
+!scripts/market_context.py
+!scripts/market_desk.py
+!scripts/market_universe.py
+!scripts/market_geography.py
 pipeline/
 mcp_server/
 docs/

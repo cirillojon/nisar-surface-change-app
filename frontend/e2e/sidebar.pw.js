@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockPilot } from "./pilotFixture.js";
 const base = "/workspace?mode=markets&commodity=";
 const panel = (p) => p.locator("#workspace-panel");
 const main = (p) => p.locator(".mr-studio");
@@ -137,6 +138,17 @@ test("A benchmark retains its snapshot time and an unmatched fund returns to its
   await expect(panel(page)).toContainText(stamp);
   const row = main(page).locator("tr[aria-current]");
   await expect(row).toContainText(stamp);
+  const asOf = await row.locator("td:nth-child(2)").evaluate((cell) => {
+    const session = cell.querySelector("time").getBoundingClientRect();
+    const snapshot = cell.querySelector("small");
+    const bounds = snapshot.getBoundingClientRect();
+    return {
+      belowSession: bounds.top >= session.bottom,
+      lines: Math.round(bounds.height / parseFloat(getComputedStyle(snapshot).lineHeight)),
+      overflow: cell.scrollWidth - cell.clientWidth,
+    };
+  });
+  expect(asOf).toEqual({ belowSession: true, lines: 1, overflow: 0 });
   await row.hover();
   const gap = await row.evaluate(
     (el) => el.getBoundingClientRect().width - parseFloat(getComputedStyle(el.cells[0], "::before").width),
@@ -296,6 +308,7 @@ test("An independent sidebar can follow, compare and promote a pair without inte
 });
 
 test("Research tools stay reachable from home, the chart, the table and Following", async ({ page }) => {
+  await mockPilot(page);
   await page.goto("/workspace?mode=markets&space=research");
   const strip = main(page).locator(".mr-sections");
   for (const label of ["Price", "Curve", "Table", "Following", "All markets"]) {
@@ -311,13 +324,26 @@ test("Research tools stay reachable from home, the chart, the table and Followin
     }
   }
   await page.setViewportSize({ width: 320, height: 720 });
-  await strip.getByLabel("More research tools").selectOption("following");
+  await button(page.locator(".mr-destinations"),"Following").click();
   for (const width of [320, 390, 480, 600, 768, 1024]) {
     await page.setViewportSize({ width, height: 720 });
-    await expect(button(strip, "Following")).toBeVisible();
+    // Following has a dedicated destination on portrait phones. Return through
+    // Research to check that the full tool strip is still one tap away.
+    if (width <= 600) {
+      const dock = page.locator(".mr-destinations");
+      await expect(button(dock, "Following")).toHaveAttribute("aria-pressed", "true");
+      await expect(button(dock, "Following")).toBeInViewport();
+      await button(dock, "Research").click();
+      await expect(strip).toBeInViewport();
+      await expect(button(strip, "Following")).toHaveCount(0);
+      await expect(button(strip, "Perps")).toBeInViewport();
+      await button(dock, "Following").click();
+      await expect(main(page).locator("#mr-heading")).toHaveText("Following");
+    } else await expect(button(strip, "Following")).toBeVisible();
+    const navigation = width <= 600 ? page.locator(".mr-destinations") : strip;
     await expect
       .poll(() =>
-        strip.evaluate((el) => {
+        navigation.evaluate((el) => {
           const boxes = Array.from(el.querySelectorAll("button,select"))
             .filter((node) => node.offsetWidth)
             .map((node) => node.getBoundingClientRect());

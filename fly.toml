@@ -25,6 +25,9 @@ primary_region = 'sjc'
   # periodic in-process reload loop isn't needed.
   RUN_INPROC_WORKER = '0'
   RATELIMIT_STORAGE_URI = 'memory://'
+  # One scheduler and one read-only stream per mounted volume, independent of Gunicorn.
+  MARKETS_DIR = '/app/app-data/markets'
+  MARKETS_STREAM = '1'
 
 [processes]
   # Appended as ARGS to the Dockerfile ENTRYPOINT (/app/bin/start).

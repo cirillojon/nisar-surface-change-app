@@ -144,7 +144,8 @@
 }
 .fs-release span:first-child {
   background: var(--mk-choice-bg);
-  color: var(--accent);
+  color: var(--mk-choice-fg);
+  text-shadow: var(--mk-choice-shine);
   border-radius: 8px;
   padding: 12px 8px;
   box-shadow: var(--mk-choice-gloss);
@@ -205,13 +206,16 @@
   border: 0;
   border-radius: 10px;
 }
-.mk-shell
-  :is(.fs-details .fs-open, .md-content .md-row[data-active], .fs-map-title button[aria-pressed="true"]) {
+.mk-shell :is(.fs-details .fs-open, .fs-map-title button[aria-pressed="true"], .fs-empty button) {
   background: var(--mk-choice-bg);
-  color: var(--accent);
   box-shadow:
     inset 0 0 0 1px var(--mk-choice-edge),
     var(--mk-choice-gloss);
+  color: var(--mk-choice-fg);
+  text-shadow: var(--mk-choice-shine);
+}
+.mk-shell .md-content .md-row[data-active] {
+  color: var(--fg);
 }
 .mk-shell .md-row[data-active] .md-right {
   color: inherit;
@@ -241,19 +245,14 @@
   content: none;
 }
 #root .mr-table tr[aria-current] .fs-inspect {
-  color: var(--accent);
+  color: var(--fg);
 }
 #root .mr-table tr td .fs-inspect:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .mk-shell
-    :is(
-      .fs-details .fs-open,
-      .md-content .md-row[data-active],
-      .fs-map-title button[aria-pressed="true"]
-    ):hover {
+  .mk-shell :is(.fs-details .fs-open, .fs-map-title button[aria-pressed="true"], .fs-empty button):hover {
     background: var(--mk-choice-bg);
     background-color: var(--mk-choice-hover);
     color: var(--fg);
@@ -273,14 +272,7 @@
     animation: fs-arrive 190ms cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   .mk-shell
-    :is(
-      .fs-release,
-      .fs-open,
-      .fs-inspect,
-      .fs-settings select,
-      .fs-map-title button,
-      .fs-details .md-row
-    ) {
+    :is(.fs-release, .fs-open, .fs-inspect, .fs-settings select, .fs-map-title button, .fs-details .md-row) {
     transition:
       background-color 150ms,
       color 150ms,
@@ -473,19 +465,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: var(--mk-choice-bg);
-  box-shadow:
-    inset 0 0 0 1px var(--mk-choice-edge),
-    var(--mk-choice-gloss);
   padding: 10px 14px;
-  color: var(--accent);
   font-size: 14px;
-  transition: background-color 150ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  .mk-shell .fs-empty button:hover {
-    background-color: var(--mk-choice-hover);
-  }
 }
 
 @media (max-width: 760px) and (min-height: 650px) {
@@ -506,65 +487,18 @@
     margin-bottom: 2px;
   }
 }
-@container studio (width < 535px) {
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) {
-    padding-right: 42px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 4px 8px;
-  }
+@container records (width < 620px) {
   .fs-row-subject {
     display: contents;
   }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:first-child {
-    padding-inline-end: 0;
-    min-width: 0;
+  .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) {
+    padding-right: 48px;
   }
   #root .mr-scroll-table .mr-table tbody tr .fs-inspect {
-    width: 38px;
-    min-height: 42px;
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(3) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(4) {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:last-child small {
-    font-size: 11px;
-    white-space: normal;
+    width: 44px;
+    min-height: 44px;
   }
 }
-@container studio (width < 400px) {
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) {
-    grid-template-columns: minmax(0, 1fr) minmax(75px, auto);
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(2) {
-    grid-column: 1;
-    grid-row: 2;
-    flex-wrap: wrap;
-    gap: 1px 6px;
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(4) {
-    grid-column: 2;
-    grid-row: 2;
-    max-width: 115px;
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td:nth-child(5) {
-    grid-column: 2;
-    grid-row: 3;
-  }
-  #root .mr-scroll-table .mr-table tbody tr:has(.fs-inspect) td button:first-child {
-    overflow-wrap: anywhere;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mk-shell .fs-empty button {
-    transition: none;
-  }
-}
-
 .mk-shell .mr-news .fs-window {
   font-size: 12px;
   color: var(--accent);

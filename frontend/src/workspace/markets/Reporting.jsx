@@ -1,4 +1,6 @@
 import "./reporting.css";
+import { useState } from "react";
+import MarketSelect from "./MarketSelect.jsx";
 import StudyPanel from "./StudyPanel.jsx";
 import { Row } from "./DeskWidgets.jsx";
 import { ArrowLeft, Search } from "lucide-react";
@@ -23,8 +25,22 @@ function sectionFor(story) {
   return "Other";
 }
 
-export default function Reporting({ news, reports, view, change }) {
-  const query = view.params.get("reports") || "";
+export function ReportingBack({ view, change, compact }) {
+  return (
+    <button
+      className="mr-return"
+      aria-label={view.parent?.label === "study" ? "Back to study" : "Back to briefing"}
+      onClick={view.parent?.go ?? (() => change({ briefView: null, reports: null, topic: null }))}
+    >
+      <ArrowLeft size={15} aria-hidden="true" />
+      {!compact && (view.parent?.label === "study" ? "Study" : "Briefing")}
+    </button>
+  );
+}
+
+export default function Reporting({ news, reports, view, change, phone }) {
+  const [draft, setDraft] = useState(null);
+  const query = draft ?? view.params.get("reports") ?? "";
   const topic = view.params.get("topic") || "";
   function headline(story, featured = false) {
     const patch = route(story.key, view);
@@ -133,14 +149,7 @@ export default function Reporting({ news, reports, view, change }) {
         <small>Similar headlines are grouped. Publisher counts can overlap.</small>
       </StudyPanel>
       <div className="mr-edit-tools">
-        <button
-          className="mr-return"
-          aria-label={view.parent?.label === "study" ? "Back to study" : "Back to briefing"}
-          onClick={view.parent?.go ?? (() => change({ briefView: null, reports: null, topic: null }))}
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          {view.parent?.label === "study" ? "Study" : "Briefing"}
-        </button>
+        {!phone && <ReportingBack view={view} change={change} />}
         {topics.length > 1 && (
           <>
             <div className="mr-topics" role="group" aria-label="Reporting topics">
@@ -151,7 +160,8 @@ export default function Reporting({ news, reports, view, change }) {
               ))}
             </div>
             <div className="mr-topic-picker">
-              <select
+              <MarketSelect
+                caption={selected || "All topics"}
                 aria-label="Reporting topic"
                 value={selected}
                 onChange={(e) => select(e.target.value)}
@@ -161,7 +171,7 @@ export default function Reporting({ news, reports, view, change }) {
                     {name || "All topics"}
                   </option>
                 ))}
-              </select>
+              </MarketSelect>
             </div>
           </>
         )}
@@ -170,10 +180,17 @@ export default function Reporting({ news, reports, view, change }) {
           <input
             aria-label="Filter reporting"
             type="search"
-            placeholder="Headline, publisher or topic"
+            placeholder={phone ? "Search reports" : "Headline, publisher or topic"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="search"
             maxLength={96}
             value={query}
-            onChange={(e) => change({ reports: e.target.value }, true)}
+            onBlur={() => setDraft(null)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              change({ reports: e.target.value }, true);
+            }}
           />
         </label>
       </div>

@@ -1,3 +1,4 @@
+import { catalog, isAdditional, observations } from "./coverage.js";
 import { useEffect, useState } from "react";
 import { areas, markets } from "./model.js";
 import { themes, instruments, assets, macro, pct, titleOf } from "./deskModel.js";
@@ -45,7 +46,9 @@ export function useFollowing() {
 export function currentItem(view) {
   const { id, code, model } = view;
   const port = view.lens === "ports" && view.node;
-  const focus = port ? port.key : view.focus;
+  const focus = view.origin?.key || (port ? port.key : view.focus);
+  if (isAdditional(focus))
+    return { id, focus, key: "s:" + focus, name: catalog[focus].name, desk: "markets" };
   if (port) return { id, focus, key: "s:" + focus, name: port.name + " exports", desk: "markets" };
   if (
     focus &&
@@ -72,7 +75,9 @@ export function snapshot(item, model, d) {
   const { focus, id, code } = item;
   const theme = themes[focus];
   const tags = theme?.[2] || [id];
-  const security = d.securities?.[focus] || d.macro?.[focus] || d.volatility?.[focus];
+  const security = isAdditional(focus)
+    ? observations(focus, d)
+    : d.securities?.[focus] || d.macro?.[focus] || d.volatility?.[focus];
   const signal = model.catalog[focus];
   const benchmark = !focus && !code ? d.quotes?.[id] : null;
   const facts = {};
@@ -82,7 +87,8 @@ export function snapshot(item, model, d) {
   if (d.filings?.[focus]) facts.filing = d.filings[focus].reports[0].accession;
   if (focus === "stake") facts.holdings = d.holdings?.at(-1)?.filed;
   if (model.plants[focus] || focus === "powerMap") facts.plants = d.generation?.month;
-  if (!series) {
+  if (d.fundamentals?.[focus]?.filings?.length) facts.filing = d.fundamentals[focus].filings[0][2];
+  if (!series && !isAdditional(focus)) {
     const signals = Object.values(model.catalog).filter((r) =>
       theme
         ? theme[4].includes(r.key)
@@ -98,9 +104,7 @@ export function snapshot(item, model, d) {
         if (report) facts[k] = report.form + " · " + report.date + " · " + report.accession;
       }
     }
-    const story = model.news.find(
-      (r) => r.tags.some((k) => tags.includes(k)) && (!code || r.code === code),
-    );
+    const story = model.news.find((r) => r.tags.some((k) => tags.includes(k)) && (!code || r.code === code));
     if (story) facts.story = story.at + " · " + story.title;
     if (!benchmark && !code && d.quotes?.[id]?.day) facts.benchmark = d.quotes[id].day;
     if (code) {
@@ -135,6 +139,7 @@ export function useFollowingState(following, view) {
   useEffect(() => {
     if (
       view.deskPending ||
+      (view.coveragePending && following.items.some((x) => isAdditional(x.focus))) ||
       view.pending ||
       view.deskError ||
       view.feedError ||
@@ -170,7 +175,7 @@ export function useFollowingState(following, view) {
     following.update([
       {
         ...item,
-        initial: view.deskPending || view.pending,
+        initial: view.deskPending || view.pending || (isAdditional(item.focus) && view.coveragePending),
         seen: snapshot(item, view.model, view.records),
       },
       ...following.items,

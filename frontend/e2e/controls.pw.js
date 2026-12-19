@@ -36,7 +36,20 @@ for (const width of [390, 1440]) {
     await expectSharedCorner(page.locator(".map-status .map-view-toggle"), "button");
     await tabs.locator("#mode-markets").click();
     await expectSharedCorner(page.locator(".mk-tools .map-view-toggle"), "button");
-    if (width === 390) await button(page, "Explore").click();
+    if (width === 390) {
+      const toggle = page.locator(".mk-tools .map-view-toggle");
+      await expect(toggle).toHaveCSS("height", "36px");
+      const modes = toggle.locator("button");
+      await expect(modes).toHaveCount(2);
+      for (const mode of await modes.all()) {
+        await expect.poll(() => mode.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return width >= 44 && [-21.5, 21.5].every((offset) =>
+            document.elementFromPoint(x + width / 2, y + height / 2 + offset)?.closest("button") === el);
+        })).toBe(true);
+      }
+      await button(page, "Explore").click();
+    }
     await expectSharedCorner(page.locator(".mk-sections"), "button");
     await button(page, "Events").click();
     await expectSharedCorner(page.locator(".mk-event-row").first(), "img");

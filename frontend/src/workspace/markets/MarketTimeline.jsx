@@ -197,6 +197,7 @@ export default function MarketTimeline({
   showLatest,
   timing,
   showComparison,
+  mini,
   plotOpen,
   setPlotOpen,
 }) {
@@ -275,11 +276,28 @@ export default function MarketTimeline({
     <section
       className="mk-time"
       aria-label="Market timeline"
+      data-mini={mini || undefined}
       data-expanded={plotOpen}
       data-overview={!event}
       data-full-quote={showLatest && !event}
     >
       <div className="mk-line">
+        {mini && (
+          <svg
+            className="mk-overview-spark"
+            viewBox="0 0 1000 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d={graph.line}
+              stroke="currentColor"
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth="1.6"
+            />
+          </svg>
+        )}
         {event ? (
           <>
             {!single && (

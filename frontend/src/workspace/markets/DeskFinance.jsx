@@ -624,7 +624,7 @@ export default function DeskFinance() {
           <button className="md-feature" onClick={() => go("curves")}>
             <div className="md-meta">
               <span>{markets[id][0]}</span>
-              <span>{strip ? "Futures curve" : "Benchmark"} ↗</span>
+              <span>{strip ? "Futures curve" : "Benchmark"} →</span>
             </div>
             {strip ? (
               <>

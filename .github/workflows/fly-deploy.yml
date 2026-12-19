@@ -9,6 +9,14 @@ on:
       - "bin/**"
       - "app.py"
       - "requirements.txt"
+      - "requirements-markets.txt"
+      - "scripts/market_*.py"
+      - "scripts/check_markets.py"
+      - "frontend/public/markets/land-*-3d.png"
+      - "frontend/public/markets/feed.json"
+      - "frontend/public/markets/desk.json"
+      - "frontend/public/markets/universe.json"
+      - "frontend/src/workspace/markets/*.json"
       - "Dockerfile"
       - ".dockerignore"
       - "fly.toml"
@@ -82,3 +90,6 @@ jobs:
           done
           echo "::error::$url did not return 200 within 10 minutes."
           exit 1
+
+      - name: Verify Markets after the first historical backfill
+        run: python scripts/check_markets.py https://nisar-surface-change.fly.dev --wait 300

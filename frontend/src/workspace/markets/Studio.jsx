@@ -1,3 +1,6 @@
+import { NavigationStrip } from "./MobileControls.jsx";
+import AssetPage from "./AssetPage.jsx";
+import { currentProfile, profilePatch, catalog } from "./coverage.js";
 import ReportHeadline from "./ReportHeadline.jsx";
 import MarketSelect from "./MarketSelect.jsx";
 import StudyPanel from "./StudyPanel.jsx";
@@ -7,7 +10,7 @@ import { PanelContext } from "./useDesk.js";
 import { Row, Stat } from "./DeskWidgets.jsx";
 import { Reports } from "./SupplyPanel.jsx";
 import { ContractDetails } from "./ContractDetails.jsx";
-import { useRef, useContext, useLayoutEffect } from "react";
+import { useRef, useContext, useLayoutEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 
 import { useLocation, useNavigationType } from "react-router-dom";
@@ -53,7 +56,7 @@ function Timeline({ view, change, points, open }) {
                 {e.place} · {dateLabel(e.day)}
               </small>
             </span>
-            <span>Replay ↗</span>
+            <span>Replay →</span>
           </button>
         ))}
         {!list.length && <p>No matched event study for this benchmark.</p>}
@@ -90,7 +93,7 @@ function Timeline({ view, change, points, open }) {
       </div>
       <div className="mr-row">
         <button onClick={() => change({ space: null })}>
-          View {dateLabel(day)} on {view.globe ? "globe" : "map"} ↗
+          View {dateLabel(day)} on {view.globe ? "globe" : "map"} →
         </button>
         <small>
           {priceOn(points, day)
@@ -203,9 +206,7 @@ function Evidence({ view, change, open, points, commodity }) {
   const { model, id, code, focus } = view;
   const related = Object.values(model.catalog)
     .filter((r) => r.id === id && (!code || r.code === code || r.destination === code) && r.key !== focus)
-    .sort(
-      (a, b) => Number(a.source === "ports") - Number(b.source === "ports") || b.day.localeCompare(a.day),
-    )
+    .sort((a, b) => Number(a.source === "ports") - Number(b.source === "ports") || b.day.localeCompare(a.day))
     .slice(0, 4);
   const stories = model.news.filter((n) => n.tags.includes(id) && (!code || n.code === code)).slice(0, 4);
   return (
@@ -229,11 +230,8 @@ function Evidence({ view, change, open, points, commodity }) {
                 </button>
               ))}
               {!related.length && (
-                <button
-                  className="mr-item"
-                  onClick={() => change({ ...lensPatch(null, code), space: null })}
-                >
-                  Explore production on the map ↗
+                <button className="mr-item" onClick={() => change({ ...lensPatch(null, code), space: null })}>
+                  Explore production on the map →
                 </button>
               )}
             </>
@@ -241,7 +239,7 @@ function Evidence({ view, change, open, points, commodity }) {
             <h3>Production & trade</h3>
           )}
           <button className="mr-item" onClick={() => change({ ...lensPatch("ports"), space: null })}>
-            Explore ports ↗
+            Explore ports →
           </button>
         </div>
         <div>
@@ -272,9 +270,7 @@ function Physical({ signal, view, change, points }) {
   return (
     <>
       {r.source === "ports" && (
-        <p className="fs-caveat">
-          All cargo · Weekly port estimates cannot identify individual commodities.
-        </p>
+        <p className="fs-caveat">All cargo · Weekly port estimates cannot identify individual commodities.</p>
       )}
       <div className="mr-metrics mr-result">
         <div>
@@ -336,8 +332,7 @@ function Physical({ signal, view, change, points }) {
         <summary>Evidence & historical context</summary>
         {overall != null && (
           <p>
-            Full series · <Day day={all[0][0]} /> to <Day day={rows.at(-1)[0]} /> ·{" "}
-            <Change value={overall} />
+            Full series · <Day day={all[0][0]} /> to <Day day={rows.at(-1)[0]} /> · <Change value={overall} />
           </p>
         )}
         {r.season && (
@@ -488,7 +483,7 @@ function Curve({ view, change }) {
           })
         }
       >
-        Open curve on map ↗
+        Open curve on map →
       </button>
     </>
   );
@@ -502,8 +497,8 @@ function Company({ ticker, series, view, change }) {
     <>
       <div className="mr-row">
         <span>
-          {ticker} · {amount(last?.[1])} USD &nbsp; <Change value={pct(last?.[1], series.at(-2)?.[1])} /> ·
-          1 session
+          {ticker} · {amount(last?.[1])} USD &nbsp; <Change value={pct(last?.[1], series.at(-2)?.[1])} /> · 1
+          session
         </span>
         <small>
           <Day day={last?.[0]} /> · delayed
@@ -527,7 +522,7 @@ function Company({ ticker, series, view, change }) {
               <span>
                 {k} · {share}
               </span>
-              {k !== ticker && "Compare ↗"}
+              {k !== ticker && "Compare →"}
             </button>
           ))}
           <div className="mr-links">
@@ -536,7 +531,7 @@ function Company({ ticker, series, view, change }) {
                 {titleOf(k, view.model)}
               </button>
             ))}
-            <button onClick={() => change({ ...route(key, view), space: null })}>View site ↗</button>
+            <button onClick={() => change({ ...route(key, view), space: null })}>View site →</button>
           </div>
         </details>
       ))}
@@ -660,13 +655,9 @@ function Price({ view, change, open, query, points, story }) {
                     <button
                       key={k}
                       aria-pressed={
-                        ticker
-                          ? Number(k) === n
-                          : !((report || from) && !params.has("range")) && range === k
+                        ticker ? Number(k) === n : !((report || from) && !params.has("range")) && range === k
                       }
-                      onClick={() =>
-                        change(ticker ? { sub: k, date: null } : { range: k, date: null }, true)
-                      }
+                      onClick={() => change(ticker ? { sub: k, date: null } : { range: k, date: null }, true)}
                     >
                       {v}
                     </button>
@@ -674,11 +665,7 @@ function Price({ view, change, open, query, points, story }) {
                 </div>
               )}
               {pair && (
-                <SaveMonitor
-                  name={name + " / " + vs}
-                  comparison={[pair[0], pair[3], pair[4]]}
-                  view={view}
-                />
+                <SaveMonitor name={name + " / " + vs} comparison={[pair[0], pair[3], pair[4]]} view={view} />
               )}
             </div>
           )
@@ -734,15 +721,15 @@ function Price({ view, change, open, query, points, story }) {
                   })
                 }
               >
-                Reporting ↗
+                Reporting →
               </button>
             )}
           </div>
           {report.after && report.before ? (
             <p>
               First later daily close · <Change value={pct(report.after[1], report.before[1])} /> ·{" "}
-              {report.before[0]} ({amount(report.before[1])}) → {report.after[0]} ({amount(report.after[1])}
-              ) {unit}
+              {report.before[0]} ({amount(report.before[1])}) → {report.after[0]} ({amount(report.after[1])}){" "}
+              {unit}
             </p>
           ) : report.before && !report.after && series.at(-1)?.[0] <= report.day ? (
             <p>
@@ -768,7 +755,7 @@ function Price({ view, change, open, query, points, story }) {
       {ticker && instruments[ticker] && <Company {...{ view, change, ticker, series }} />}
       {ticker && (
         <button className="mr-item" onClick={() => change({ ...lensPatch(null), commodity: id })}>
-          Return to {markets[id][1]} ↗
+          ← Return to {markets[id][1]}
         </button>
       )}
       {!ticker && !story && (
@@ -778,7 +765,9 @@ function Price({ view, change, open, query, points, story }) {
   );
 }
 // One underline follows the actual label, including compact mode and font changes.
-function SectionIndicator({ tab, items }) {
+function SectionIndicator({ tab, tabs, compact, select, asset = false }) {
+  const [overflow, setOverflow] = useState([]);
+  const items = Object.keys(tabs).join(",");
   const line = useRef(null);
   useLayoutEffect(() => {
     const bar = line.current;
@@ -786,23 +775,26 @@ function SectionIndicator({ tab, items }) {
     const active = strip.querySelector('button[aria-pressed="true"] span');
     if (!active) return;
     const buttons = Array.from(strip.querySelectorAll("button"));
-    const more = strip.querySelector("select");
+    const more = strip.querySelector(".mk-selector");
     function position() {
       // Keep the active tool visible. Only whole labels fit beside the overflow menu.
       if (more) {
         for (const button of buttons) button.hidden = false;
         more.hidden = false;
-        const widths = buttons.map((button) => button.offsetWidth + 2);
-        const room = strip.clientWidth - buttons[0].offsetLeft;
+        const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
+        const widths = buttons.map((button) => button.offsetWidth + gap);
+        const room = strip.clientWidth + gap - Math.min(0, buttons[0].offsetLeft);
         more.hidden = widths.reduce((total, width) => total + width, 0) <= room;
         if (!more.hidden) {
-          let spare = room - more.offsetWidth - widths[buttons.indexOf(active.parentElement)];
+          let spare = room - more.offsetWidth - gap - widths[buttons.indexOf(active.parentElement)];
           buttons.forEach((button, i) => {
             if (button === active.parentElement) return;
-            spare -= widths[i];
-            button.hidden = spare < 0;
+            button.hidden = widths[i] > spare;
+            if (!button.hidden) spare -= widths[i];
           });
         }
+        const keys = items.split(",").filter((_, i) => buttons[i].hidden);
+        setOverflow((prev) => (prev.join() === keys.join() ? prev : keys));
       }
       const nav = strip.getBoundingClientRect();
       const label = active.getBoundingClientRect();
@@ -819,15 +811,41 @@ function SectionIndicator({ tab, items }) {
       observer.disconnect();
       for (const button of buttons) button.hidden = false;
     };
-  }, [tab, items]);
-  return <i className="mr-indicator" aria-hidden="true" ref={line} />;
+  }, [tab, items, compact]);
+  return (
+    <>
+      {compact && (
+        <MarketSelect
+          caption="More"
+          aria-label={asset ? "More asset research" : "More research tools"}
+          value=""
+          onChange={(e) => select(e.target.value)}
+        >
+          <option disabled value="">
+            More
+          </option>
+          {overflow.map((k) => (
+            <option key={k} value={k}>
+              {tabs[k]}
+            </option>
+          ))}
+        </MarketSelect>
+      )}
+      <i className="mr-indicator" aria-hidden="true" ref={line} />
+    </>
+  );
 }
 
 const returns = new Map();
-export default function Studio({ view, query, change, active, watch, open, compact }) {
+function savePosition(key, top, focus) {
+  if (returns.size >= 30 && !returns.has(key)) returns.delete(returns.keys().next().value);
+  returns.set(key, { top, focus });
+}
+export default function Studio({ view, query, change, active, watch, open, compact, phone }) {
   const { id, params, focus, records, model } = view;
 
   const panel = useContext(PanelContext);
+  const profile = currentProfile(view);
   const briefing = view.space === "briefing";
   const mode = params.get("studyMode");
   const matched = matching(seriesFor(focus, records) ? focus : id);
@@ -843,9 +861,7 @@ export default function Studio({ view, query, change, active, watch, open, compa
       ? id
       : records.strips?.oil?.curve?.length
         ? "oil"
-        : Object.keys(records.strips || {}).find(
-            (key) => markets[key] && records.strips[key]?.curve?.length,
-          );
+        : Object.keys(records.strips || {}).find((key) => markets[key] && records.strips[key]?.curve?.length);
   const standaloneCurve = !hasCurve || !!seriesFor(focus, records) || view.home || !params.has("commodity");
   const tabs = {
     home: "All markets",
@@ -853,10 +869,10 @@ export default function Studio({ view, query, change, active, watch, open, compa
     price: separate ? markets[id][1] + " price" : "Price",
     ...(curveId ? { curve: separate || standaloneCurve ? markets[curveId][1] + " curve" : "Curve" } : {}),
     table: "Table",
-    following: "Following",
-    // Private tools resolve separately. Append them so visible buttons stay put.
-    ...(available || mode === "perp" ? { perp: "Perps" } : {}),
-    ...(available || mode === "weekend" ? { weekend: "Weekends" } : {}),
+    ...(!phone || mode === "following" ? { following: "Following" } : {}),
+    // Reserve both positions during the first fetch. Phone tabs share the row width.
+    ...(available || archive.isPending || mode === "perp" ? { perp: "Perps" } : {}),
+    ...(available || archive.isPending || mode === "weekend" ? { weekend: "Weekends" } : {}),
   };
   const tab = view.home
     ? "home"
@@ -894,22 +910,28 @@ export default function Studio({ view, query, change, active, watch, open, compa
   useLayoutEffect(() => {
     const root = heading.current;
     if (view.deskPending) return;
-    const previous = navigation === "POP" && returns.get(location.key);
+    // Router replaces (sorting, filtering, dates) get a new key without scrolling.
+    if (navigation === "REPLACE") {
+      savePosition(location.key, root.scrollTop);
+      return;
+    }
+    const previous =
+      (navigation === "POP" && returns.get(location.key)) ||
+      (navigation === "PUSH" && returns.get(location.state?.resumeKey));
     if (previous) {
       const target =
         previous.focus && root.querySelector('[data-return="' + CSS.escape(previous.focus) + '"]');
       if (target?.closest("details")) target.closest("details").open = true;
       root.scrollTop = previous.top;
       (target?.matches("tr") ? target.querySelector("button") : target)?.focus({ preventScroll: true });
-    } else if (navigation !== "REPLACE") root.scrollTop = 0;
-  }, [location.key, navigation, view.deskPending]);
+    } else root.scrollTop = 0;
+  }, [location.key, location.state?.resumeKey, navigation, view.deskPending]);
   function remember(e) {
     // A sidebar shortcut can leave the page without a click inside the main article.
     const focus = e.target.closest("[data-return]")?.dataset.return;
     if (!focus && (e.type !== "scroll" || returns.get(location.key)?.top === heading.current.scrollTop))
       return;
-    if (returns.size > 30) returns.delete(returns.keys().next().value);
-    returns.set(location.key, { top: heading.current.scrollTop, focus });
+    savePosition(location.key, heading.current.scrollTop, focus);
   }
   const derivative = tab === "perp" || tab === "weekend";
   const label = view.home
@@ -932,7 +954,10 @@ export default function Studio({ view, query, change, active, watch, open, compa
   const selectTab = (k) => {
     if (k === tab) return;
     if (k === "home") return view.backToResearch ? view.backToResearch() : change(researchHome);
-    if (k === "following") return change({ studyMode: k });
+    if (k === "following")
+      return view.parent?.label === "Following"
+        ? view.parent.go()
+        : change({ studyMode: k }, false, "research");
     const neutral = view.home || (!params.has("commodity") && !focus && !params.has("contract"));
     if (neutral && k === "price") {
       if (params.has("commodity")) return change({ studyMode: k });
@@ -962,6 +987,8 @@ export default function Studio({ view, query, change, active, watch, open, compa
       return change({ studyMode: k, contract: null, inspect: null, weekend: null, group: null });
     change({ studyMode: k, range: signal ? null : params.get("range"), weekend: null });
   };
+  const canProfile = tab === "price" && !story && (!focus || catalog[focus]);
+  const openProfile = () => change(profilePatch(focus || id), false, "price study");
   const subtitle =
     tab === "perp"
       ? "Hyperliquid · Perpetual"
@@ -982,11 +1009,20 @@ export default function Studio({ view, query, change, active, watch, open, compa
                     : "Research · " + markets[id][0];
   return (
     <div className="mr-studio" ref={heading} onScroll={remember} onClickCapture={remember} tabIndex={-1}>
-      <div className="mr-inner">
+      <div
+        className="mr-inner"
+        data-following={(view.space === "research" && tab === "following") || undefined}
+      >
         {view.deskPending ? (
           <p role="status">Loading research…</p>
         ) : briefing ? (
-          <Briefing {...{ view, watch, change, history, reports, active }} />
+          <Briefing {...{ view, watch, change, history, reports, active, phone }} />
+        ) : profile ? (
+          <AssetPage
+            key={profile.key}
+            asset={profile}
+            {...{ view, query, change, watch, compact, SectionIndicator, available }}
+          />
         ) : focus?.startsWith("news-") && !story && tab === "price" ? (
           <>
             <small>Reporting · {markets[id][0]}</small>
@@ -1000,10 +1036,10 @@ export default function Studio({ view, query, change, active, watch, open, compa
                   change({ ...lensPatch(null), space: "briefing", brief: "market", briefView: "reports" })
                 }
               >
-                Current reporting ↗
+                Current reporting →
               </button>
               <button onClick={() => change({ ...lensPatch(null), commodity: id, studyMode: "price" })}>
-                Open {markets[id][1]} price ↗
+                Open {markets[id][1]} price →
               </button>
             </div>
           </>
@@ -1012,6 +1048,14 @@ export default function Studio({ view, query, change, active, watch, open, compa
             <div className="mr-row mr-subject">
               <div className="mr-title">
                 <small>
+                  {phone && tab === "following" && !view.parent && (
+                    <>
+                      <button className="mr-return" onClick={() => change(researchHome)}>
+                        ← Research
+                      </button>{" "}
+                      ·{" "}
+                    </>
+                  )}
                   {view.parent && (
                     <span className="mr-breadcrumb">
                       <button className="mr-return" onClick={view.parent.go}>
@@ -1024,15 +1068,46 @@ export default function Studio({ view, query, change, active, watch, open, compa
                   {derivative && coin ? " · " + coin : ""}
                 </small>
                 <h2 id="mr-heading" tabIndex={-1} aria-live="polite">
-                  <span key={tab} className="mr-page-label">
-                    {label}
-                  </span>
+                  {phone && canProfile ? (
+                    <button
+                      className="fm-profile"
+                      aria-label={"Research profile · " + label}
+                      onClick={openProfile}
+                    >
+                      <span className="mr-page-label">{label}</span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <span key={tab} className="mr-page-label">
+                      {label}
+                    </span>
+                  )}
                 </h2>
               </div>
               <div className="mr-links">
-                {tab === "perp" && coin && !disabled && board?.quotes?.[coin] && (
+                {compact && view.home && (
+                  <button
+                    className="fm-jump"
+                    onClick={() => {
+                      const directory = heading.current.querySelector(".rh-explorer");
+                      directory?.focus({ preventScroll: true });
+                      directory?.scrollIntoView({
+                        block: "start",
+                        behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
+                          ? "instant"
+                          : "smooth",
+                      });
+                    }}
+                  >
+                    Markets ↓
+                  </button>
+                )}
+                {canProfile && !phone && <button onClick={openProfile}>Research profile →</button>}
+                {tab === "perp" && coin && !disabled && (live.isPending || board?.quotes?.[coin]) && (
                   <SaveMonitor
                     key={coin}
+                    pending={live.isPending}
+                    compact={phone}
                     view={view}
                     name={perps[coin][0] + " · " + coin}
                     {...{ coin, board }}
@@ -1042,60 +1117,60 @@ export default function Studio({ view, query, change, active, watch, open, compa
                   <button
                     title={(watch.saved ? "Unfollow " : "Follow ") + watch.current.name}
                     aria-label={(watch.saved ? "Unfollow " : "Follow ") + watch.current.name}
+                    className="mr-follow"
+                    data-port={signal?.source === "ports" || undefined}
                     aria-pressed={watch.saved}
                     onClick={() => watch.toggle()}
                   >
                     {watch.saved
                       ? "Following"
-                      : signal?.source === "ports"
+                      : !phone && signal?.source === "ports"
                         ? "+ Follow port exports"
                         : "+ Follow"}
                   </button>
                 )}
               </div>
             </div>
-            <nav className="mr-sections" aria-label="Research tools">
-              {Object.entries(tabs)
-
-                .map(([k, v]) => (
-                  <button
-                    key={k}
-                    aria-pressed={tab === k}
-                    onClick={() => selectTab(k)}
-                    title={
-                      (k === "curve" && standaloneCurve) || (separate && (k === "price" || k === "curve"))
-                        ? v
-                        : undefined
-                    }
-                  >
-                    <span>{k === "price" ? "Price" : k === "curve" ? "Curve" : v}</span>
-                  </button>
-                ))}
+            <NavigationStrip
+              as="nav"
+              className="mr-sections"
+              aria-label="Research tools"
+              data-tools={phone || undefined}
+            >
+              {Object.entries(tabs).map(([k, v]) => (
+                <button
+                  key={k}
+                  aria-pressed={tab === k}
+                  aria-label={k === "home" ? "All markets" : undefined}
+                  onClick={() => selectTab(k)}
+                  title={
+                    (k === "curve" && standaloneCurve) || (separate && (k === "price" || k === "curve"))
+                      ? v
+                      : undefined
+                  }
+                >
+                  <span>
+                    {k === "price" ? (
+                      "Price"
+                    ) : k === "curve" ? (
+                      "Curve"
+                    ) : phone && k === "home" ? (
+                      <>
+                        All<span className="fm-home-tail"> markets</span>
+                      </>
+                    ) : (
+                      v
+                    )}
+                  </span>
+                </button>
+              ))}
               {separate && derivative && !compact && (
                 <small className="mr-basis">
                   Price{tabs.curve ? " & curve" : ""} · {markets[id][1]}
                 </small>
               )}
-              {compact && (
-                <select
-                  aria-label="More research tools"
-                  value=""
-                  onChange={(e) => selectTab(e.target.value)}
-                >
-                  <option value="" disabled>
-                    More
-                  </option>
-                  {Object.entries(tabs)
-
-                    .map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                </select>
-              )}
-              <SectionIndicator tab={tab} items={Object.keys(tabs).join(",") + compact} />
-            </nav>
+              <SectionIndicator {...{ tab, tabs, compact }} select={selectTab} />
+            </NavigationStrip>
             <div key={tab} className="mr-pane">
               {derivative && <ContractDetails {...{ coin, view, change, board, history, disabled }} />}
               {(tab === "physical" || tab === "price") && focus && focus !== "curves" && (
@@ -1112,7 +1187,7 @@ export default function Studio({ view, query, change, active, watch, open, compa
                 <ResearchHome {...{ view, change, board, history, disabled, watch }} />
               ) : derivative && disabled ? (
                 <>
-                  <p role="status">Private market data is unavailable in this workspace.</p>
+                  <p role="status">Continuous market data is unavailable in this workspace.</p>
                   <button className="mr-item" onClick={() => selectTab("price")}>
                     Open {seriesFor(focus, records) ? focus : markets[id][1]} price →
                   </button>
@@ -1124,7 +1199,11 @@ export default function Studio({ view, query, change, active, watch, open, compa
               ) : tab === "perp" ? (
                 <>
                   {coin ? (
-                    <Pilot {...{ coin, board, history, change, span, view }} />
+                    <Pilot
+                      {...{ coin, board, history, change, span, view }}
+                      loadingBoard={live.isPending}
+                      loadingHistory={archive.isPending}
+                    />
                   ) : (
                     <>
                       <p>
@@ -1136,13 +1215,16 @@ export default function Studio({ view, query, change, active, watch, open, compa
                   )}
                   {separate && (
                     <p>
-                      No matching daily series for {perps[coin][0]}. {markets[id][1]} is a separate
-                      benchmark.
+                      No matching daily series for {perps[coin][0]}. {markets[id][1]} is a separate benchmark.
                     </p>
                   )}
                 </>
               ) : tab === "weekend" ? (
-                <Weekend {...{ coin, history, view, change }} />
+                archive.isPending ? (
+                  <p role="status">Loading weekend sessions…</p>
+                ) : (
+                  <Weekend {...{ coin, history, view, change }} />
+                )
               ) : tab === "curve" ? (
                 <Curve {...{ view, change }} />
               ) : (

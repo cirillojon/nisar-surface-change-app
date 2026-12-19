@@ -1,3 +1,4 @@
+import { NavigationStrip } from "./MobileControls.jsx";
 import { MeasurePanel, FeedStatus } from "./MeasurePanel.jsx";
 import { lazy, Suspense, useState, useRef, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
@@ -382,7 +383,7 @@ export default function MarketPanel({
     );
   return (
     <>
-      <div className="mk-sections segmented" role="group" aria-label="Explore markets">
+      <NavigationStrip className="mk-sections segmented" role="group" aria-label="Explore markets">
         {[
           ["overview", "Overview"],
           ["locations", "Location"],
@@ -405,7 +406,7 @@ export default function MarketPanel({
             {title}
           </button>
         ))}
-      </div>
+      </NavigationStrip>
       <div
         className="sidebar-scroll mk-content"
         ref={list}

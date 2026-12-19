@@ -40,7 +40,7 @@ export default function ReportHeadline({ story, showPublisher = true, grouped = 
           <time dateTime={at} title={at}>
             {via === "GDELT" ? "Indexed" : "Published"} {date.format(new Date(at))} · {at.slice(11, 16)} UTC
           </time>
-          {grouped && section && <span className="fs-window">View price window ↗</span>}
+          {grouped && section && <span className="fs-window">View price window →</span>}
         </small>
       </span>
     </>

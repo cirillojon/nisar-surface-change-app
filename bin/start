@@ -119,6 +119,26 @@ start_inproc_worker() {
   ( exec "$0" loader --loop >/tmp/app-loader.log 2>&1 ) &
 }
 
+# Run once per persistent volume, never once per Gunicorn worker. Release the
+# lock and retry on unexpected exits. Gunicorn remains PID 1 for Fly shutdown.
+start_markets() {
+  if [ -z "${MARKETS_DIR:-}" ]; then return; fi
+  mkdir -p "$MARKETS_DIR"
+  local job
+  for job in worker pilot; do
+    if [ "$job" = pilot ] && [ "${MARKETS_STREAM:-0}" != 1 ]; then continue; fi
+    (
+      export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MALLOC_ARENA_MAX=2
+      if [ "$job" = worker ]; then ulimit -v 917504; fi
+      while true; do
+        flock -n -F "$MARKETS_DIR/.$job.lock" nice -n 5 python -u "scripts/market_$job.py" \
+          || log "Markets $job stopped, retrying in 60s"
+        sleep 60
+      done
+    ) &
+  done
+}
+
 # ─── Mode dispatchers ──
 mode_migrate() {
   with_lock do_migrate
@@ -164,6 +184,7 @@ mode_prod() {
   tune_sqlite
   load_site_data
   start_inproc_worker
+  start_markets
 
   local port="${FLASK_PORT:-8880}"
   local workers="${WEB_CONCURRENCY:-4}"

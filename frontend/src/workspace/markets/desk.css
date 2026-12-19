@@ -480,7 +480,7 @@
   margin-top: 10px;
 }
 @media (hover: hover) {
-  .md-content :is(.md-row, .md-lead, .md-route button):hover,
+  .md-content :is(.md-lead, .md-route button):hover,
   .mk-shell .md-switch:hover,
   .mk-shell .md-nav button:hover {
     background-color: var(--bg-elevated);

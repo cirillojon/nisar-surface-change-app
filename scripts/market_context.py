@@ -439,15 +439,20 @@ def supply():
     import pandas as pd
 
     lookup = {r["FIPS"]: k for k, r in countries().items() if r["FIPS"]}
-    data = pd.read_csv(
+    # Filter in chunks so a full global PSD release fits beside the live API.
+    chunks = pd.read_csv(
         fetch(
             "psd", "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip"
         ),
         compression="zip",
         encoding="latin1",
         usecols=[1, 2, 3, 4, 5, 6, 8, 11],
+        chunksize=50000,
     )
-    data = data[data.Market_Year >= AS_OF.year - 3]
+    data = pd.concat(
+        chunk[(chunk.Market_Year >= AS_OF.year - 3) & chunk.Commodity_Description.isin(PSD.values())]
+        for chunk in chunks
+    )
     result = {}
     for key, name in PSD.items():
         current = data[data.Commodity_Description == name]

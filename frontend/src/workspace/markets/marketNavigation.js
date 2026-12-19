@@ -45,6 +45,8 @@ export function applyMarketPatch(next, patch) {
   ) {
     for (const key of [
       "studyMode",
+      "path",
+      "origin",
       "contract",
       "maturity",
       "vs",

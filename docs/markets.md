@@ -4,7 +4,7 @@ Open `/workspace?mode=markets` or choose Markets in the workspace. Use **Map**, 
 
 Events opens with the selected commodity. Choose **All commodities** to explore the full catalog. An arrow beside a commodity name indicates that opening the event will switch benchmarks. The chart stays on the selected benchmark until you choose an event. A numbered diamond groups events that overlap at the current zoom.
 
-On phones, use the panel button at the top left to open the sidebar. Choose **Done** or press Escape to close it. In landscape the price chart starts collapsed. In 3D, heading and tilt controls temporarily use the chart space. Rotation refits the view until you manually move the map. Use **Fit study area** to restore the frame or **World** to leave a replay.
+On phones, drag the map sheet up or down, or tap its handle to change the height. The sheet keeps its height when you switch between Overview, Location and Events. In Briefing and Research, use the center button in the bottom bar for details. Choose **Done** or press Escape to close them. After opening Following from a study, tap **Research** to return to that study. In landscape the price chart starts collapsed. In 3D, heading and tilt controls temporarily use the chart space. Rotation refits the view until you manually move the map. Use **Fit study area** to restore the frame or **World** to leave a replay.
 
 ## Research and sidebar views
 
@@ -17,7 +17,7 @@ Use **Map details** or **Page details** at the top of the sidebar to browse Worl
 - **Explore** links eight themes to related evidence. Search by ticker, project, commodity, country or event. Try BHP for Escondida or PJM for power plants. Open Field to port for a seven-stop soybean study. Map lines show schematic relationships. US export inspections cover five US regions and identify intended destinations. Brazilian customs exports are monthly. The two sources cannot identify individual voyages.
 - **Following** keeps watchlists, change thresholds and acknowledgements in local browser storage. Select Follow on a commodity, country, company, theme or reading. The next successful feed check can surface changes in the panel. For a numeric reading, set a threshold to compare against the last acknowledged level. News, reports and other linked observations can still signal independently. These are in-app alerts. There is no outbound messaging or brokerage integration.
 
-Research views load a separate `desk.json` on demand. An existing watchlist also requests it to compute unread changes. Each browser checks active bundles every five minutes. The updater uses the same `python -u scripts/market_refresh.py --watch` process for both bundles. The schedule below gives polling intervals. Source publication frequencies differ.
+Research loads `desk.json` and `universe.json` on demand. Following also reads them for updates. The [research guide](FISAR_RESEARCH.md) covers individual profiles, supply chains, production maps and the six additional refresh schedules. Each browser checks active bundles every five minutes. The schedule below gives polling intervals. Source publication frequencies differ.
 
 | Interval | Additional checks | Interpretation |
 |---|---|---|
@@ -66,7 +66,7 @@ The bookmark saves a browser-local copy in **My findings**. It keeps the selecti
 
 ### What the numbers cover
 
-The table describes the December 16, 2026 baseline. The local updater checks publishers on separate schedules. Observation dates and reporting periods differ. Prices use the Markets API. Replays preserve historical evidence. Current balances, economic indicators and trade data are separate from each replay.
+The table describes the December 16, 2026 baseline. The updater checks publishers on separate schedules. Observation dates and reporting periods differ. Prices use the Markets API. Replays preserve historical evidence. Current balances, economic indicators and trade data are separate from each replay.
 
 | Measure | Source and calculation |
 | --- | --- |
@@ -96,9 +96,19 @@ Choose **Explore map layers** in Overview or use the selector on the map. Only r
 | [Regional production](http://127.0.0.1:18982/workspace?mode=markets&commodity=copper&lens=mining&point=Escondida) | [Cochilco](https://boletin.cochilco.cl/) monthly copper production at three Chilean mines, [Norwegian Offshore Directorate](https://factpages.sodir.no/en/field/TableView/Production/Saleable/Monthly) saleable volumes at seven fields, and [Brazil MAPA](https://www.gov.br/agricultura/pt-br/assuntos/sustentabilidade/agroenergia/acompanhamento-da-producao-sucroalcooleira) cumulative sugar output and cane processed by state. Site markers are approximate. |
 | [Retail prices](http://127.0.0.1:18982/workspace?mode=markets&commodity=rice&lens=retail&point=PAK) | [WFP via HDX](https://data.humdata.org/organization/wfp) local-currency medians. Hold markets, product, unit and currency constant across the latest and year-earlier month or the previous available month. Intermediate months require the same markets. Compare median benchmark closes for completed months with at least ten sessions. Prices can move independently. |
 
-### Running the local updater
+### Production updates
 
-The browser checks the local bundle on entering Markets and every five minutes while active. **Data updates** shows the last successful check in UTC and any failed checks. Each reading has its own observation date. The repository includes dated `feed.json` and `desk.json` files. A static deployment serves the last published versions. A local refresh only reaches that deployment after publishing the updated bundles. The current commodity benchmark uses a separate API.
+The Vercel build uses its existing `VITE_API_BASE_URL` for prices, both data bundles and continuous markets. The Fly deployment workflow starts the API and two workers on the existing always-on machine. No workstation, wallet or new market key is required. Keep one machine and one mounted volume. Another independent volume would start another collector.
+
+- `MARKETS_DIR=/app/app-data/markets` enables the scheduler. On first boot it seeds missing bundles from the image. Redeploys preserve the volume. Every 15 minutes the scheduler checks which of 52 source groups are due. It runs one importer at a time, prioritizes frequent checks and limits memory and run time. Cached inputs and revision copies expire after 30 days. Scheduled refreshes pause below 256 MiB of free space.
+- `/api/markets/feed.json`, `/api/markets/desk.json` and `/api/markets/universe.json` support conditional requests. During an outage the browser keeps its last good response or loads the dated Vercel snapshot on a cold start. The 12 benchmark archives in `quotes/` refresh independently of requests to `/api/markets/<slug>`. The image contains the initial fallback series.
+- `MARKETS_STREAM=1` starts one read-only Hyperliquid collector and enables `/api/pilot/board` and `/api/pilot/history`. A new volume needs an initial backfill. Board responses older than 15 seconds are rejected. Hourly bars, weekend comparisons and sampled positions survive a restart. The raw archive, cache and full sample files have no public routes.
+- [Markets status](https://nisar-surface-change.fly.dev/api/markets/status) shows worker ages, source count and failed or overdue checks. The Fly deployment check and hourly **Markets freshness** GitHub workflow verify the stream, recent history and all three bundles. Individual provider failures produce warnings. A stopped worker or unusable stream fails the check independently of NISAR health.
+- For recovery, inspect Fly logs for provider, disk or connection failures. The entrypoint restarts exited workers after 60 seconds. Rerunning **Fly Deploy** on main restarts both and preserves the volume. To intentionally disable continuous data, set `MARKETS_STREAM='0'` and pause the corresponding freshness checks. Remove `MARKETS_DIR` as well to revert to static bundles.
+
+### Optional local updater
+
+The browser checks the local bundle on entering Markets and every five minutes while active. **Data updates** shows the last successful check in UTC and any failed checks. Each reading has its own observation date. The repository includes dated `feed.json`, `desk.json` and `universe.json` files. Local static previews serve those files. Production reads the Fly volume. The current commodity benchmark uses a separate API.
 
 Start a single worker from the repository root in a Python 3.11+ environment.
 
@@ -119,7 +129,7 @@ Omit `--watch` for one pass. Use `--force --only cash storage` to check selected
 | Weekly | WFP prices, field and mine output, JODI crude exports and USDA supply balances |
 | 30 days | Annual crop, energy and mineral production, FAO crop calendars and UN Comtrade for the year two years back |
 
-A check can return the same observation. Interrupted Comtrade batches keep complete commodities for up to seven days within the same trade year. The public bundle changes only after the full set passes validation. The updater validates responses and replaces files atomically. Failed checks retain previous data and retry after an hour, or after a day for weekly and monthly jobs. The worker writes `frontend/public/markets/feed.json` and `frontend/public/markets/desk.json`, the corresponding `frontend/dist` copy if present, and quote archives under `app/data/markets`. An API container with baked-in archives needs a rebuild to use updated fallback files. Direct API quotes continue independently.
+A check can return the same observation. Interrupted Comtrade batches keep complete commodities for up to seven days within the same trade year. The public bundle changes only after the full set passes validation. The updater validates responses and replaces files atomically. Failed checks retain previous data and retry after an hour, or after a day for weekly and monthly jobs. The worker writes all three bundles under `frontend/public/markets`, updates their copies in `frontend/dist` when present and saves quote archives under `app/data/markets`. These file destinations apply to local runs without `MARKETS_DIR`. Direct API quotes continue independently.
 
 Event narratives, selected imagery and historical weather, shutdown and mill examples, site coordinates, boundaries and reference rasters stay tied to their source editions. Updating these requires a deliberate review. Check attribution and redistribution terms for new feeds before publishing.
 
@@ -135,7 +145,7 @@ python scripts/market_observations.py
 
 The first command uses a cache of the source tables and boundaries. The second accepts the earlier research export directory containing `crops.npz` and `oil.json`. The third fetches available imagery and weather, reusing downloaded image files. Review the list of scenes and data coverage after regeneration. The browser requests only the active scene and production layers. Run `python -m pytest tests` at the repository root, then `npm run build`, `npm run lint`, `npm test` and `npm run test:browser` in `frontend` against the local API.
 
-## Private continuous market preview
+## Continuous markets
 
 The world map remains the default. The same workspace URL accepts `space=briefing` or
 `space=research`. The map, price charts and source panel share the subject. Use Ctrl K
@@ -151,7 +161,7 @@ Weekends pairs the selected market with its dated future. If the market or saved
 has no matching session, choose an available replay explicitly. Gaps indicate hours
 without qualifying trades. The difference is measured in percentage points.
 
-The collector is opt-in. With the regular local Flask preview on port 18981, install
+For optional local testing with the regular Flask preview on port 18981, install
 `requirements-markets.txt` and run this in a separate terminal at the repository root.
 
 ```powershell
@@ -168,7 +178,7 @@ $env:PORT = "18983"
 npm run review
 ```
 
-Only the preview process with this setting serves the two private files via
+This preview setting serves the two local snapshots via
 `/api/pilot/board` and `/api/pilot/history`. Keep one collector per checkout.
 Stop it with Ctrl C. Use `--once` for a historical refresh without streaming.
 The ignored `.cache/market-feeds/pilot` directory stays outside the static build.
@@ -193,8 +203,7 @@ The regular frontend and Flask API work without the collector.
   A report or satellite pass marks timing only. The HIP-4 WTI panel displays the Yes book
   of a separate outcome tied to the XYZ perpetual. It supplies no independent confirmation.
 
-Verify an actual reference roll, instrument specifications, retention and display permissions
-before public distribution. The local smoke checks and historical replay do not certify them.
+Review specifications, roll behavior and display permissions before adding new contracts. Where a reference cannot be verified, month-dependent alerts stay paused.
 See [Hyperliquid streaming](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions),
 [XYZ specifications](https://docs.trade.xyz/perpetuals/specifications-and-schedules/specification-index/),
 [roll schedules](https://docs.trade.xyz/perpetuals/specifications-and-schedules/roll-schedules/) and

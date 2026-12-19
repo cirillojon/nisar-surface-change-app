@@ -13,8 +13,8 @@ function Outcomes({ rows, now }) {
     <details className="mr-note">
       <summary>Experimental · WTI outcome contracts</summary>
       <p>
-        HIP-4 · Yes bids and offers in cents for a threshold on the XYZ perpetual. These prices depend on
-        the same oil contract. Wide spreads indicate limited liquidity.
+        HIP-4 · Yes bids and offers in cents for a threshold on the XYZ perpetual. These prices depend on the
+        same oil contract. Wide spreads indicate limited liquidity.
       </p>
       {available?.length ? (
         available.map((r) => (
@@ -36,7 +36,7 @@ function Outcomes({ rows, now }) {
     </details>
   );
 }
-export function Pilot({ coin, board, history, change, span, view }) {
+export function Pilot({ coin, board, history, change, span, view, loadingBoard, loadingHistory }) {
   const r = board?.quotes?.[coin];
   const [, unit] = perps[coin];
   const flag = status(board, coin, board?.received);
@@ -62,21 +62,20 @@ export function Pilot({ coin, board, history, change, span, view }) {
   const quote = view.records.strips?.[related];
   const month = quote?.curve?.find(
     ([m, s]) =>
-      m === r?.month &&
-      s.startsWith({ BRENTOIL: "BZ", NATGAS: "NG", COPPER: "HG" }[coin.slice(4)] || "---"),
+      m === r?.month && s.startsWith({ BRENTOIL: "BZ", NATGAS: "NG", COPPER: "HG" }[coin.slice(4)] || "---"),
   );
 
   const spread = r?.bid && r?.ask ? ((r.ask - r.bid) / ((r.ask + r.bid) / 2)) * 10000 : null;
+  if (loadingBoard) return <ResearchChart loading volume />;
   if (!r)
-    return (
-      <p role="status">No active feed for {coin}. Conventional prices remain available under Price.</p>
-    );
+    return <p role="status">No active feed for {coin}. Conventional prices remain available under Price.</p>;
   return (
     <>
       <div className="mr-perp">
         <ResearchChart
           key={coin + span}
           rows={points}
+          loading={loadingHistory}
           unit={unit}
           series="Completed hour"
           events={events}
@@ -165,9 +164,7 @@ export function Pilot({ coin, board, history, change, span, view }) {
       {headlines.length > 0 && (
         <details className="mr-note">
           <summary>Reporting on this chart · {headlines.length}</summary>
-          <p>
-            Amber marks publication or indexing times. Select a report to inspect the next hourly close.
-          </p>
+          <p>Amber marks publication or indexing times. Select a report to inspect the next hourly close.</p>
           {headlines.map((n) => (
             <div key={n.key}>
               <button className="mr-news" onClick={() => change({ inspect: Date.parse(n.at) }, true)}>
@@ -196,9 +193,9 @@ export function Pilot({ coin, board, history, change, span, view }) {
         </small>
         <p>Hourly closes use completed UTC hours. Bars show trade counts.</p>
         <p>
-          The mark is the risk price. The oracle is the reference price and may use internal trades and
-          quotes outside underlying sessions. Continuous futures and perpetual histories stay separate.
-          Alerts pause when data is stale, thin or rolling.
+          The mark is the risk price. The oracle is the reference price and may use internal trades and quotes
+          outside underlying sessions. Continuous futures and perpetual histories stay separate. Alerts pause
+          when data is stale, thin or rolling.
         </p>
         {r.month && (
           <a

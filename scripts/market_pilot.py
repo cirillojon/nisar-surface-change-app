@@ -1,10 +1,12 @@
-"""Private, read-only Markets preview. Never write feeds into the public build."""
+"""Read-only Hyperliquid collector. Serve only the board and bounded history."""
 
 import argparse
 import json
+import os
 import re
 import threading
 import time
+from collections import deque
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -13,14 +15,14 @@ import requests
 import websocket
 
 ET = ZoneInfo("America/New_York")
-ROOT = Path(__file__).resolve().parents[1] / ".cache/market-feeds/pilot"
+ROOT = Path(os.getenv("MARKETS_DIR") or Path(__file__).resolve().parents[1] / ".cache/market-feeds") / "pilot"
 ROLL_URL = (
     "https://docs.trade.xyz/perpetuals/specifications-and-schedules/roll-schedules.md"
 )
 # A new contract requires a reviewed reference and unit, even if a symbol is reused.
 TRACK = {
     "xyz": "BRENTOIL CL NATGAS COPPER GOLD SILVER PLATINUM PALLADIUM HO "
-    "NVDA TSM INTC MSFT CVX SMH XLE AMD AVGO ASML JP225 KR200 SP500 XYZ100 EUR JPY GBP",
+    "NVDA TSM INTC MSFT CVX SMH XLE AMD AVGO ASML TSLA GOOGL MU ORCL META AMZN RIVN QCOM AMAT GEV LRCX URNM JP225 KR200 SP500 XYZ100 EUR JPY GBP",
     "para": "2Y 10Y 30Y",
 }
 FUTURES = {"BRENTOIL": "BZ", "CL": "CL", "NATGAS": "NG", "COPPER": "HG", "HO": "HO"}
@@ -57,7 +59,28 @@ def get(url, **params):
     return response
 
 
+# All REST requests run on the collector's main thread. Reserve weight before
+# each request, including the additional per-60-candle cost on a cold start.
+_requests = deque()
+
+
+def reserve(kind, args):
+    weight = 2 if kind == "l2Book" else 20
+    if kind == "candleSnapshot":
+        req = args["req"]
+        weight += 1 + (req["endTime"] - req["startTime"]) // (60 * HOUR)
+    while True:
+        now = time.monotonic()
+        while _requests and now - _requests[0][0] >= 61:
+            _requests.popleft()
+        if sum(w for _, w in _requests) + weight <= 1000:
+            _requests.append((now, weight))
+            return
+        time.sleep(61 - (now - _requests[0][0]))
+
+
 def info(kind, **args):
+    reserve(kind, args)
     res = requests.post(
         "https://api.hyperliquid.xyz/info", json={"type": kind, **args}, timeout=12
     )
@@ -119,7 +142,12 @@ def catalog():
         if not dex or not dex["name"]:
             continue
         name = dex["name"]
-        meta, contexts = info("metaAndAssetCtxs", dex=name)
+        try:
+            meta, contexts = info("metaAndAssetCtxs", dex=name)
+        except (OSError, ValueError, TypeError):
+            if name in TRACK:
+                raise
+            continue
         available[name] = []
         for asset, ctx in zip(meta["universe"], contexts):
             coin = asset["name"]
@@ -257,7 +285,7 @@ def histories(listed, rolls, old, full):
         symbol = coin.split(":")[1]
         prior = old.get(coin, {})
         bars = prior.get("bars", [])
-        start = bars[-1][0] if bars else end - 24 * 88 * HOUR
+        start = max(bars[-1][0] if bars else 0, end - 24 * 88 * HOUR)
         try:
             fresh = candles(coin, start, end)
             by_time = {b[0]: b for b in bars + fresh if b[0] > end - HOUR * 24 * 89}
@@ -272,6 +300,8 @@ def histories(listed, rolls, old, full):
             print("History unavailable", coin, exc, flush=True)
             result[coin] = prior
         time.sleep(0.15)
+    if not any(item.get("bars") for item in result.values()):
+        raise ValueError("No usable contract history")
     save("archive", result)
     save(
         "history",
@@ -399,25 +429,39 @@ def stream(state):
 def collect(once):
     state = {"listed": {}, "rolls": {}, "outcomes": [], "verified": 0, "available": {}}
     if not once:
-        threading.Thread(target=stream, args=(state,), daemon=True).start()
+        socket = threading.Thread(target=stream, args=(state,), daemon=True)
+        socket.start()
     last_hour = None
-    last_day = None
+    last_day = roll_day = None
     while True:
+        if not once and not socket.is_alive():
+            raise RuntimeError("Market stream stopped")
         try:
             listed, available = catalog()
+            if not listed:
+                raise ValueError("No tracked contracts")
             state.update(listed=listed, available=available, verified=now_ms())
             now = datetime.now(ET)
-            if last_day != now.date():
-                state["rolls"] = schedule(get(ROLL_URL).text)
+            refresh_rolls = roll_day != now.date()
+            if refresh_rolls:
+                try:
+                    state["rolls"] = schedule(get(ROLL_URL).text)
+                    roll_day = now.date()
+                except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
+                    state["rolls"] = {}
+                    print("Reference months unverified", exc, flush=True)
             print(now.isoformat(), len(listed), "tracked", flush=True)
-            if now.hour != last_hour or last_day != now.date():
+            if (
+                now.hour != last_hour or last_day != now.date()
+                or (refresh_rolls and roll_day == now.date())
+            ):
                 histories(
-                    listed, state["rolls"], read("archive"), last_day != now.date()
+                    listed, state["rolls"], read("archive"), last_day != now.date() or refresh_rolls
                 )
                 last_day, last_hour = now.date(), now.hour
-            state["outcomes"] = outcomes()
             if once:
                 return
+            state["outcomes"] = outcomes()
         except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
             if once:
                 raise

@@ -1,3 +1,4 @@
+import { isAdditional, profilePatch, observations } from "./coverage.js";
 import { useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, MapPin, Plus } from "lucide-react";
 import DeskNav from "./DeskNav.jsx";
@@ -25,7 +26,10 @@ function WatchList({ watch, view, inspect, manage, browse }) {
       />
       {watch.rows.length > 0 && <h3>Markets{watch.unread ? " · " + watch.unread + " updated" : ""}</h3>}
       {watch.rows.map(({ item, latest, move, unread }) => {
-        const history = seriesFor(item.focus, view.records) || view.model.catalog[item.focus]?.series;
+        const history =
+          (isAdditional(item.focus)
+            ? observations(item.focus, view.records)
+            : seriesFor(item.focus, view.records)) || view.model.catalog[item.focus]?.series;
         return (
           <Row
             key={item.key}
@@ -82,11 +86,7 @@ function WatchList({ watch, view, inspect, manage, browse }) {
 // Browse the existing compact market screens without editing the main URL or its back stack.
 function BrowserPanel({ view: page, params, update, promote, active, watch }) {
   const { model, records, sources } = page;
-  const local = deskView(
-    contextView(marketView(params), params, { data: records, sources }),
-    params,
-    model,
-  );
+  const local = deskView(contextView(marketView(params), params, { data: records, sources }), params, model);
   const view = {
     ...local,
     model,
@@ -249,6 +249,10 @@ export default function StudioSidebar({
     );
   }
   function inspect({ focus, code, id, desk }) {
+    if (isAdditional(focus)) {
+      setSideMode("details");
+      return change(profilePatch(focus));
+    }
     const mode = !focus ? "world" : ["explore", "briefing"].includes(desk) ? desk : "markets";
     choose(
       mode,
@@ -271,9 +275,7 @@ export default function StudioSidebar({
           manage={(item) =>
             promote(
               new URLSearchParams(item?.search),
-              item
-                ? { space: "research" }
-                : { space: "research", desk: "following", studyMode: "following" },
+              item ? { space: "research" } : { space: "research", desk: "following", studyMode: "following" },
             )
           }
         />

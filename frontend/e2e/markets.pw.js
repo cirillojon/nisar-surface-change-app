@@ -176,7 +176,10 @@ test("Markets chart, layers and map controls stay separated at compact widths", 
         return box && box.y >= toggle.y + toggle.height && box.y + box.height <= toolbar.y;
       })
       .toBe(true);
-    expect(Math.abs(map.y + map.height - clock.y)).toBeLessThan(1);
+    const summary = page.locator("[data-phone] .fm-summary");
+    const dock = (await summary.isVisible()) ? await summary.boundingBox() : clock;
+    expect(Math.abs(map.y + map.height - dock.y)).toBeLessThan(1);
+    if (dock !== clock) expect(Math.abs(dock.y + dock.height - clock.y)).toBeLessThan(1);
     expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(width);
     expect(plot.y).toBeGreaterThan(toggle.y + toggle.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -461,7 +464,9 @@ for (const [width, height] of [
     await expect(page.getByRole("img", { name: "FISAR" })).toBeVisible();
     await expect(page.locator(".workspace-modes")).toHaveCount(0);
     const position = await picker.boundingBox();
-    if (height <= 510) await button(page, "Expand chart").click();
+    const phone = width <= 760 && height >= width;
+    if (phone) await expect(page.locator(".mk-overview-spark")).toBeVisible();
+    if (phone || height <= 510) await button(page, "Expand chart").click();
     await expect(page.locator(".mk-level").first()).toBeVisible();
     expect(
       await page.locator(".map-header").evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -471,9 +476,16 @@ for (const [width, height] of [
     const anchor = await toggle.boundingBox();
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", String(width <= 760));
-    expect(await toggle.boundingBox()).toEqual(anchor);
+    if (phone) {
+      // The handle and Done move with the sheet. The main destinations stay anchored.
+      const moved = await toggle.boundingBox();
+      expect(moved.x).toBe(anchor.x);
+      expect(moved.y).toBeLessThan(anchor.y);
+      await expect(toggle).toBeInViewport();
+    } else expect(await toggle.boundingBox()).toEqual(anchor);
     expect(await picker.boundingBox()).toEqual(position);
     await toggle.click();
+    expect(await toggle.boundingBox()).toEqual(anchor);
     await picker.press("ArrowDown");
     await expect(page.getByRole("link", { name: "Stories" })).toBeFocused();
     await page.keyboard.press("Enter");
@@ -486,6 +498,7 @@ for (const [width, height] of [
 test("Markets keeps range, chart and replay controls anchored as data changes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(markets + "&commodity=rice");
+  await button(page, "Expand chart").click();
   await expect(page.locator(".mk-level").first()).toBeVisible();
   const all = button(page, "All");
   const anchor = await all.boundingBox();

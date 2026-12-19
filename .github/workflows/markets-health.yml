@@ -1,0 +1,19 @@
+name: Markets freshness
+on:
+  schedule:
+    - cron: "27 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify the production scheduler, stream and chart history
+        run: python3 scripts/check_markets.py https://nisar-surface-change.fly.dev

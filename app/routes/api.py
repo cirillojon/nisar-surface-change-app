@@ -20,7 +20,7 @@ import requests
 from flask import Blueprint, abort, jsonify, request, send_from_directory
 from sqlalchemy import func
 
-from app import auto, chains, db, drivers, geocode, limiter, market_quotes
+from app import auto, chains, db, drivers, geocode, limiter, market_data, market_quotes
 from app.bundled import cached_bundle
 from app.change_types import CHANGE_TYPES, change_type_list
 from app.loader import SCENES_DIR
@@ -32,6 +32,24 @@ logger = logging.getLogger(__name__)
 api_blueprint = Blueprint('api', __name__)
 
 _SITE_ROW_CAP = 500
+
+
+@api_blueprint.get('/markets/<name>.json')
+@limiter.limit("30 per minute")
+def market_bundle(name):
+    return market_data.serve(market_data.snapshot(name))
+
+
+@api_blueprint.get('/pilot/<name>')
+@limiter.limit("60 per minute")
+def market_stream(name):
+    return market_data.serve(market_data.snapshot(name, stream=True))
+
+
+@api_blueprint.get('/markets/status')
+@limiter.limit("10 per minute")
+def market_status():
+    return market_data.status()
 
 
 @api_blueprint.get('/markets/<slug>')

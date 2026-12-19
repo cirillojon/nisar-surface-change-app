@@ -140,7 +140,10 @@ test("Market navigation keeps room for replay labels and actions when the panel 
     expect(Math.min(...padding), width + "px").toBeGreaterThanOrEqual(8);
     await expect(panel).toBeInViewport();
     const position = await panel.boundingBox();
-    expect(position.x).toBeLessThan(20);
+    if (mobile && height >= width) {
+      expect(position.x + position.width / 2).toBeCloseTo(width / 2, 0);
+      expect(position.y).toBeGreaterThan(height - 80);
+    } else expect(position.x).toBeLessThan(20);
     await expect(page.locator(".mr-save-view")).toBeHidden();
     await toggle.click();
     await expect(nav).toBeHidden();
@@ -189,15 +192,16 @@ for (const [width, height] of [
   });
 }
 
-test("every market has price history and a reporting basis for its trade and port views", async ({
+test("each trade-enabled market has price history and a reporting basis for trade and port views", async ({
   page,
 }) => {
   await page.goto(path);
-  await expect(page.getByLabel("Commodity", { exact: true }).locator("option")).toHaveCount(12);
+  await expect(page.getByLabel("Commodity", { exact: true }).locator("option")).toHaveCount(46);
   const ids = await page
     .getByLabel("Commodity", { exact: true })
-    .locator("option")
+    .locator(":scope > option")
     .evaluateAll((opts) => opts.map((o) => o.value));
+  expect(ids).toHaveLength(12);
   for (const id of ids) {
     await page.getByLabel("Commodity", { exact: true }).selectOption(id);
     await expect(page.locator(".mk-quote-price strong")).toContainText(/\d/);

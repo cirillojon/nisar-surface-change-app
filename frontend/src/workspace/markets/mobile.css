@@ -1,0 +1,1127 @@
+/* Phone chrome. Short landscape retains the single horizontal desktop bar. */
+.fm-summary {
+  display: contents;
+}
+.fm-nearby {
+  pointer-events: auto;
+  width: min(94vw, 360px);
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--fg);
+  box-shadow: var(--mk-ring);
+  border: none;
+}
+.fm-nearby::backdrop {
+  background: #0008;
+}
+.fm-nearby header,
+.fm-nearby button,
+.fm-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fm-nearby header,
+.fm-context {
+  justify-content: space-between;
+}
+.fm-nearby button,
+.fm-context button,
+.fm-latest {
+  background: none;
+  color: var(--accent);
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.fm-nearby div > button {
+  width: 100%;
+  color: var(--fg);
+  font-size: 14px;
+}
+.fm-nearby .mk-country-flag {
+  width: 21px;
+  height: 15px;
+}
+.fm-context {
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.fm-icon {
+  width: 23px;
+  height: 23px;
+  display: block;
+}
+.fm-icon .fm-accent {
+  stroke-width: 2;
+}
+.fm-unread {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 12px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mk-shell button.fm-handle {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  margin-bottom: -12px;
+  padding: 0 0 10px;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: ns-resize;
+  background: none;
+  border: 0;
+}
+.fm-handle span {
+  width: 36px;
+  height: 4px;
+  border-radius: 6px;
+  background: var(--fg-muted);
+  opacity: 0.6;
+}
+.fm-handle:active span {
+  opacity: 1;
+}
+.mk-shell .app-body[data-phone] {
+  --fm-panel-height: min(43dvh, 480px);
+  --fm-dock: calc(59px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  padding-bottom: var(--fm-dock);
+}
+#root .app-shell.mk-shell .app-body[data-phone][data-sidebar-open] > .map-header {
+  grid-template-areas: "product subject utilities";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 44px;
+  gap: 7px;
+  padding: calc(2px + env(safe-area-inset-top, 0px)) 6px 2px 12px;
+  background: var(--paper);
+  z-index: 10;
+}
+[data-phone] .mr-product {
+  gap: 0;
+}
+.mk-shell [data-phone] .map-header .mk-selector {
+  width: min(100%, 185px);
+  min-width: 0;
+  gap: 8px;
+  padding-inline: 11px 8px;
+  height: 34px;
+  overflow: visible;
+}
+.mk-shell [data-phone] .map-header .mr-menu-trigger {
+  width: 44px;
+}
+[data-phone] .mr-workspace-switch img {
+  width: clamp(57px, 18vw, 80px);
+}
+[data-phone] .mr-workspace-switch {
+  gap: 0;
+}
+#root .mk-shell [data-phone] .map-header .mr-destinations {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  width: 100%;
+  height: var(--fm-dock);
+  padding: 3px 6px calc(3px + env(safe-area-inset-bottom, 0px));
+  gap: 2px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: linear-gradient(180deg, var(--paper), var(--bg));
+  box-shadow: inset 0 1px var(--border);
+}
+#root .mk-shell [data-phone] .mr-destinations :is(.mr-label, .fm-panel-toggle) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  height: 100%;
+  font-size: clamp(11px, 3.2vw, 12px);
+  line-height: 1;
+  color: var(--fg-muted);
+  box-shadow: none;
+  background: none;
+  text-shadow: none;
+}
+#root
+  .mk-shell
+  [data-phone]
+  .mr-destinations
+  :is(.mr-label[aria-pressed="true"], .fm-panel-toggle[aria-expanded="true"]) {
+  color: var(--fg);
+}
+.mr-label[aria-pressed="true"] .fm-icon {
+  color: var(--mk-choice-fg);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--mk-chart) 38%, transparent));
+}
+.mr-label[aria-pressed="true"] .fm-accent {
+  stroke: var(--mk-chart);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fm-nearby[open] {
+    animation: fm-reveal 170ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  @keyframes fm-reveal {
+    from {
+      opacity: 0.45;
+      transform: translateY(5px);
+    }
+  }
+  .fm-icon {
+    transition:
+      transform 160ms ease-out,
+      color 140ms ease;
+  }
+  .mr-destinations button:active .fm-icon {
+    transform: scale(0.91);
+  }
+  .mr-label[aria-pressed="true"]:not(:active) .fm-icon {
+    transform: translateY(-1px);
+  }
+}
+@media (pointer: coarse) {
+  #root
+    .mk-shell
+    .map-header
+    :is(.mr-menu-trigger, .mr-label, .panel-action, .mr-utilities button, .pf-brand),
+  #root .mk-shell .mr-inner :is(.mr-sections button, .mr-sections .mk-selector, .mr-subject button),
+  #root
+    .mk-shell
+    [data-phone]
+    .sidebar-panel
+    :is(.mk-rank, .mp-tools button, .fs-section .mk-back, .mk-sections button) {
+    min-height: 44px;
+  }
+  #root .mk-shell .map-header :is(.mr-menu-trigger, .panel-action, .mr-utilities button) {
+    min-width: 44px;
+  }
+  #root .mk-shell .map-header .mr-label {
+    min-width: 44px;
+  }
+  #root .mk-shell .mr-inner :is(.fs-table-tools > .mk-selector, .mr-table th button, .mr-table td button) {
+    min-height: 44px;
+  }
+  .mk-shell :is(button, summary, a):active {
+    opacity: 0.8;
+  }
+  .mk-shell .mr-inner :is(.mr-tabs, .rh-title .mr-tabs) button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mk-shell .mr-inner .rh-caption {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  #root .mk-shell .mr-inner .mr-values .fm-reading {
+    min-height: 44px;
+  }
+  #root .mk-shell .mr-inner .mr-values .fm-reading > button {
+    min-height: 44px;
+  }
+  .mk-shell .mr-inner .rh-caption {
+    min-height: 44px;
+  }
+  .mk-shell .mr-inner .rh-caption .fm-latest {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .mk-shell .mr-studio {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  [data-phone] .mr-studio {
+    padding-bottom: 0;
+  }
+  .mk-shell [data-details-sheet] .sidebar-scroll {
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #root .app-shell.mk-shell .app-body[data-sidebar-open] {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+}
+.mk-shell:has([data-phone]) .mk-feedback {
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+/* The map, summary and open list get real layout space. Both renderers can
+   project into the visible rectangle without translating the map canvas. */
+#root .app-shell.mk-shell .app-body[data-phone][data-space="map"][data-sidebar-open] {
+  grid-template-areas: "controls" "map" "list";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#root .app-shell.mk-shell .app-body[data-phone][data-space="map"][data-sidebar-open] > .sidebar {
+  grid-area: list;
+  align-self: stretch;
+  block-size: var(--fm-panel-height);
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+#root .app-shell.mk-shell .app-body[data-phone][data-space="map"][data-sidebar-open] > .sidebar.fm-map-sheet {
+  container: market / inline-size;
+  display: flex;
+  flex-direction: column;
+  block-size: auto;
+  min-height: 0;
+  background: var(--bg);
+  overflow: visible;
+}
+/* Block flow lets the returning chart reclaim its full height on rotation.
+   Only the open sheet needs flex sizing for the scrollable panel. */
+#root
+  .app-shell.mk-shell
+  .app-body[data-phone][data-space="map"][data-sidebar-open="false"]
+  > .sidebar.fm-map-sheet {
+  display: block;
+}
+.mk-shell .fm-map-sheet > .sidebar-panel {
+  flex: none;
+  block-size: var(--fm-panel-height);
+  min-height: 0;
+}
+#root .app-shell.mk-shell .app-body[data-phone][data-space="map"][data-reading][data-sidebar-open="true"] {
+  grid-template-rows: auto 0 minmax(0, 1fr);
+}
+.mk-shell [data-reading] .fm-map-sheet > .sidebar-panel {
+  flex: 1;
+  block-size: auto;
+}
+/* Keep the map behind the sheet while it follows a downward swipe. */
+#root
+  .mk-shell
+  .app-body[data-phone][data-space="map"]:is([data-reading], :has(.fm-map-sheet[data-dragging="down"]))
+  > .workspace {
+  grid-row: 2/-1;
+}
+.mk-shell .fm-map-sheet[data-dragging] > .sidebar-panel[hidden] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100dvh;
+  pointer-events: none;
+}
+/* Reveal the next rows during a pull from half height, without resizing the map. */
+.mk-shell .app-body:not([data-reading]) .fm-map-sheet[data-dragging="up"] > .sidebar-panel:not([hidden]) {
+  block-size: 100dvh;
+  margin-bottom: calc(var(--fm-panel-height) - 100dvh);
+}
+.mk-shell .fm-map-sheet[data-dragging]::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100dvh;
+  background: var(--bg);
+  z-index: -1;
+}
+.mk-shell [data-phone] :is(.fm-summary, .fs-sheet-header) {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mk-shell [data-phone][data-space="map"][data-sidebar-open="true"] .map-canvas {
+  translate: none;
+}
+#root
+  .mk-shell
+  [data-phone][data-space="map"][data-sidebar-open="true"]
+  :is(
+    .mk-tools,
+    .globe-controls,
+    .mk-time,
+    .mk-camera-slot,
+    .leaflet-control:not(.leaflet-control-attribution)
+  ) {
+  display: none;
+}
+.mk-shell [data-phone][data-space="map"][data-sidebar-open="true"] .leaflet-control-container {
+  visibility: visible;
+}
+.mk-shell [data-phone] .fm-summary {
+  display: block;
+  position: relative;
+  flex: none;
+  z-index: 2;
+  background: linear-gradient(176deg, var(--paper), var(--bg));
+  border-radius: 18px 18px 0 0;
+  box-shadow: inset 0 1px var(--control-border);
+  overflow: hidden;
+}
+.mk-shell [data-phone] .mk-summary {
+  min-height: 54px;
+  padding: 0 14px 8px;
+  border: 0;
+  position: relative;
+}
+.mk-shell [data-phone] .mk-summary:has(.mk-country-map) {
+  gap: 6px;
+  background: transparent;
+}
+[data-phone] .mk-summary:has(.mk-country-map)::before,
+[data-phone] .mk-summary .mk-country-map .mk-neighbors {
+  display: none;
+}
+[data-phone] .mk-summary .mk-country-map {
+  position: static;
+  order: 1;
+  z-index: auto;
+  flex: 0 0 clamp(36px, 12vw, 54px);
+  height: 42px;
+  overflow: hidden;
+}
+[data-phone] .mk-summary .mk-details {
+  order: 2;
+}
+
+.mk-shell [data-phone] .mk-time {
+  --pad-y: 4px;
+  --plot-height: clamp(92px, 11dvh, 110px);
+  background: var(--bg);
+}
+.mk-shell [data-phone] .mk-camera-slot .camera-panel {
+  padding-block: 6px;
+}
+.mk-shell .camera-angle,
+.mk-shell [data-phone] .globe-controls .tilt-action {
+  display: none;
+}
+.mk-shell [data-phone] .camera-panel .camera-angle {
+  display: block;
+}
+.mk-shell [data-phone] .camera-panel div button {
+  padding-inline: 5px;
+  font-size: 13px;
+}
+.mk-shell [data-phone] .mk-time[data-overview="true"]:has(.mk-flags[data-stagger="true"]) .mk-plot {
+  height: calc(var(--plot-height) - var(--mk-hit));
+}
+.mk-shell [data-phone] .mk-time[data-mini] .mk-line {
+  display: flex;
+  gap: 10px;
+  padding-right: 52px;
+}
+.mk-shell [data-phone] .mk-time[data-mini] .mk-line .mk-comparison {
+  font-size: 12px;
+}
+.mk-shell [data-phone] .mk-time[data-mini] .mk-line .mk-value {
+  display: flex;
+  padding: 0;
+  justify-content: flex-start;
+}
+.mk-shell [data-phone] .mk-time[data-mini] .mk-line :is(.mk-series, .mk-range) {
+  display: none;
+}
+.mk-shell [data-phone] .mk-time[data-mini] .mk-base-date {
+  display: inline;
+}
+.mk-shell [data-phone] .mk-time[data-mini] .mk-base-start {
+  display: none;
+}
+.mk-shell [data-phone] .mr-inner[data-following] .mr-sections {
+  display: none;
+}
+
+.mk-shell [data-phone] .fm-map-sheet .mk-time {
+  box-shadow: none;
+}
+#root
+  .app-shell.mk-shell
+  .app-body[data-phone][data-space="map"][data-sidebar-open="false"]:has(.mk-camera-slot:not(:empty))
+  > .sidebar.fm-map-sheet {
+  display: none;
+}
+.mk-shell [data-phone] .mk-time[data-expanded="false"] .mk-line {
+  min-height: 48px;
+}
+.mk-shell [data-phone] .mk-time[data-expanded="false"] .mk-overview-spark {
+  width: 76px;
+  height: 30px;
+  color: var(--mk-chart);
+}
+
+/* The finder stays inside the visible viewport as the keyboard opens. */
+.fm-result {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#root .mk-shell #mr-hits .fm-result button[role="option"] {
+  flex: 1;
+  min-width: 0;
+}
+#root .mk-shell #mr-hits .fm-quick {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  padding: 0;
+  color: var(--fg-muted);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+#root .mk-shell #mr-hits .fm-quick[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.fm-section {
+  padding: 11px 10px 5px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .mk-shell .mr-finder[open] {
+    --pad: max(9px, env(safe-area-inset-top, 0px));
+    display: flex;
+    flex-direction: column;
+    margin: calc(var(--fm-offset, 0px) + var(--pad)) auto auto;
+    max-height: calc(var(--fm-height, 100dvh) - var(--pad) - max(10px, env(safe-area-inset-bottom, 0px)));
+  }
+  .mr-finder > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .mk-shell .mr-finder header {
+    gap: 5px;
+    padding: 2px 4px 2px 10px;
+  }
+  .mk-shell .mr-finder header button {
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 5px;
+  }
+  .mk-shell .mr-finder header button:last-child {
+    color: var(--accent);
+  }
+  .mk-shell #mr-hits {
+    max-height: 70dvh;
+    overscroll-behavior: contain;
+  }
+  .mk-shell #mr-hits .fm-result {
+    margin-bottom: 4px;
+  }
+  #root .mk-shell #mr-hits .fm-result button[role="option"] {
+    display: grid;
+    text-align: left;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 3px 9px;
+    overflow-wrap: anywhere;
+    padding: 10px;
+  }
+  #mr-hits .fm-result small {
+    grid-column: 2;
+    text-align: left;
+    max-width: none;
+  }
+  #mr-hits .fm-result .mr-hit-icon {
+    grid-row: 1/3;
+    width: 22px;
+  }
+}
+
+/* Directory tools share the same width threshold as the stacked records. */
+.fm-directory {
+  container: records / inline-size;
+  margin-inline: -8px;
+  padding-inline: 0;
+}
+.fm-directory .fs-table-tools {
+  margin-inline: 8px;
+}
+.fm-directory .fs-table-tools > .mk-selector {
+  width: 172px;
+}
+.fm-filter {
+  display: contents;
+}
+.fm-filter :is(svg, small),
+.fm-periods {
+  display: none;
+}
+.fm-directory .mr-sort[hidden] {
+  display: none;
+}
+@container records (width < 620px) {
+  #root .mr-inner .fm-directory .fs-table-tools {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .mk-shell .fm-directory .fs-table-tools > .mk-selector {
+    flex: 1 1 0;
+    width: 0;
+  }
+  .mk-shell .fm-directory .fs-table-tools .mk-selector {
+    height: 44px;
+    font-size: 13px;
+    padding-inline: 7px 5px;
+    gap: 2px;
+  }
+  #root .mr-inner .fm-directory .mr-sort {
+    gap: 4px;
+    margin: 0;
+    flex: none;
+  }
+  .mk-shell .fm-directory .mr-sort .mk-selector {
+    width: clamp(79px, 25cqi, 124px);
+  }
+  .fm-directory .fs-table-tools {
+    margin-inline: 0;
+  }
+  .fm-directory .mr-sort button span {
+    display: none;
+  }
+  .fm-directory .mr-sort button {
+    font-size: 18px;
+    min-width: 44px;
+    height: 44px;
+    background: var(--paper);
+    box-shadow: var(--mk-ring);
+  }
+  .fm-filter {
+    display: flex;
+    position: relative;
+    flex: 0 0 44px;
+    align-items: center;
+    min-width: 0;
+  }
+  .fm-filter:is(:focus-within, [data-filtered]) {
+    flex-basis: 100%;
+  }
+  .fm-filter svg {
+    display: block;
+    position: absolute;
+    left: 13px;
+    pointer-events: none;
+    color: var(--fg-muted);
+  }
+  #root .mr-inner .fm-filter input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px 0 38px;
+  }
+  #root .mr-inner .fm-filter:not(:focus-within, [data-filtered]) input {
+    padding: 0;
+    cursor: pointer;
+  }
+  .fm-filter:not(:focus-within) input::placeholder {
+    color: transparent;
+  }
+  .fm-filter small {
+    display: block;
+    position: absolute;
+    right: 39px;
+    pointer-events: none;
+  }
+  #root .mr-inner .fm-filter[data-filtered] input {
+    padding-right: 92px;
+  }
+  .fm-filter[data-filtered] input::-webkit-search-cancel-button {
+    margin-right: -80px;
+  }
+}
+[data-phone] .mr-inner .mr-row .fm-jump {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: none;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.rh-explorer {
+  scroll-margin-top: 12px;
+}
+.mk-shell [data-phone] .mr-inner .rh-hero {
+  margin-block: 12px 18px;
+  padding-bottom: 4px;
+}
+.mk-shell [data-phone] .rh-comparison {
+  margin-top: 10px;
+  gap: 9px;
+}
+.mk-shell [data-phone] .mr-inner .rh-caption {
+  padding-top: 0;
+}
+.mk-shell [data-phone] .mr-inner .rh-legend button {
+  min-height: 44px;
+}
+@container studio (width<540px) {
+  .mr-values[data-tools] > .fm-reading .fm-day {
+    flex: 1 0 60%;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .mr-values[data-tools] > .fm-reading:not(:has(> button))::after {
+    content: "";
+    width: 64px;
+  }
+}
+.mk-shell [data-phone] .mr-brief-title {
+  margin-bottom: 10px;
+}
+.mk-shell [data-phone] .mr-inner .mr-lead {
+  padding: 13px 15px 8px;
+  margin-bottom: 4px;
+}
+.mk-shell [data-phone] .mr-lead .mr-row {
+  gap: 4px 12px;
+}
+.mk-shell [data-phone] .mr-inner .mr-lead > button {
+  gap: 4px;
+}
+.mk-shell [data-phone] .mr-inner .mr-lead .mr-links {
+  margin: 8px 0 1px;
+}
+.mk-shell [data-phone] .mr-inner .mr-lead .mr-links button {
+  flex: 1;
+  min-height: 44px;
+  padding-inline: 5px;
+}
+.mk-shell [data-phone] .mr-inner .mr-matched {
+  margin: 8px 0 3px;
+}
+[data-phone] .fm-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+[data-phone] .fm-more {
+  display: none;
+}
+[data-phone] .mr-brief .mr-development summary {
+  min-height: 44px;
+}
+.mk-shell .fm-digest {
+  background: var(--mk-surface);
+  box-shadow: var(--mk-ring);
+  padding: 10px 15px 14px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.mk-shell .fm-digest > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mk-shell .fm-digest strong {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.mk-shell .fm-digest button {
+  color: var(--accent);
+  font-size: 14px;
+  padding: 0 7px;
+  min-height: 44px;
+}
+.mk-shell .mr-inner .fm-digest h3 {
+  margin: 7px 0;
+  font-size: 14px;
+  color: var(--fg-muted);
+}
+.mk-shell .mr-inner .fm-digest .fs-release {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  background: var(--bg);
+  border-radius: 10px;
+  text-decoration: none;
+}
+.mk-shell .mr-inner .fm-digest .fs-release small {
+  display: block;
+}
+
+/* Compact faces over finger-size targets. */
+#root .mk-shell [data-phone] .map-header .mk-selector select {
+  position: absolute;
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  height: 44px;
+}
+[data-phone] .fm-panel-toggle .fm-icon {
+  color: var(--mk-choice-fg);
+}
+[data-phone] .fm-panel-toggle .fm-accent {
+  stroke: var(--mk-chart);
+}
+[data-phone] .fm-panel-toggle[aria-expanded="true"] .fm-icon {
+  fill: var(--accent-soft);
+}
+.mk-shell [data-phone] .fs-sheet-header {
+  margin-bottom: 15px;
+}
+.mk-shell [data-phone] .mk-time .mk-expand {
+  border: 5px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.mk-shell [data-phone] :is(.fs-sheet-header .mr-sheet-close, .mk-summary .mk-details) {
+  min-height: 44px;
+  width: auto;
+  min-width: 70px;
+  flex: none;
+  padding: 0 7px;
+  font-size: 13px;
+  line-height: 1;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  position: relative;
+  isolation: isolate;
+}
+.mk-shell [data-phone] :is(.fs-sheet-header .mr-sheet-close, .mk-summary .mk-details)::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 9px;
+  background: var(--mk-control);
+  box-shadow: inset 0 0 0 1px var(--border);
+  z-index: -1;
+}
+
+/* Keep reading vertical. Scrubbing is handled by each chart. */
+.mk-shell [data-phone] .mr-studio {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+[data-phone][data-research-home] .mr-studio {
+  touch-action: pan-y pinch-zoom;
+}
+@media (max-width: 550px) {
+  .mk-shell [data-phone] .mr-scroll-table {
+    overflow-x: clip;
+  }
+}
+#root [data-phone] .mr-inner .mr-sections {
+  --tab-inset: 2px;
+  gap: 0;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+#root [data-phone] .mr-inner .mr-sections button {
+  min-width: 44px;
+  flex: none;
+  min-height: 44px;
+}
+#root [data-phone] .mr-inner .mr-sections .mk-selector {
+  margin-left: 0;
+  padding-inline: 5px 1px;
+  gap: 2px;
+}
+@media (max-width: 383px) {
+  .fm-home-tail {
+    display: none;
+  }
+  #root [data-phone] .mr-inner .mr-sections {
+    --tab-inset: 0px;
+  }
+}
+.mk-shell [data-phone] .mr-inner .mr-subject:has(.mr-follow, .mr-save) {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.mk-shell [data-phone] .mr-subject .mr-title:has(.fm-profile) {
+  flex: 1;
+}
+.mk-shell [data-phone] .mr-subject .mr-links:has(.mr-follow, .mr-save) {
+  flex: none;
+}
+#root [data-phone] .mr-inner .mr-subject .fm-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-block: -8px;
+  padding: 8px 0;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  box-shadow: none;
+  background: none;
+  border: none;
+}
+.fm-profile svg {
+  color: var(--fg-muted);
+  flex: none;
+}
+/* Keep both action labels in the same footprint, including the pressed state. */
+#root [data-phone] .mr-inner .mr-subject :is(.mr-follow, .mr-save) {
+  min-width: 8.25em;
+  justify-content: center;
+  font-size: 13px;
+  padding: 0 8px;
+  min-height: 44px;
+  border: 6px solid transparent;
+  border-radius: 15px;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  box-shadow: none;
+  margin-inline: -6px;
+}
+@media (max-width: 359px) {
+  #root [data-phone] .mr-inner .mr-subject .mr-follow {
+    min-width: 7em;
+  }
+  [data-phone] .mr-subject .mr-follow::before {
+    display: none;
+  }
+}
+
+/* Reporting keeps the filters together, with the return action by the heading. */
+.mk-shell [data-phone] .mr-inner .mr-brief-title .mr-title:has(> .mr-return) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 6px;
+  align-items: center;
+}
+.mk-shell [data-phone] .mr-brief-title .mr-title > .mr-return {
+  grid-area: 1/1/3/2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-left: -10px;
+  color: var(--fg);
+  background: transparent;
+  border: none;
+}
+.mk-shell [data-phone] .mr-brief-title .mr-return svg {
+  width: 20px;
+  height: 20px;
+}
+.mk-shell [data-phone] .mr-inner .mr-edit-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  align-items: center;
+  margin-block: 10px 14px;
+  background: var(--paper);
+  box-shadow: var(--mk-ring);
+  border-radius: 12px;
+}
+.mk-shell [data-phone] .mr-edit-tools .mr-topic-picker {
+  flex: none;
+  max-width: 46%;
+  display: block;
+}
+.mk-shell [data-phone] .mr-edit-tools .mr-topic-picker .mk-selector {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  gap: 5px;
+  font-size: 13px;
+  padding: 0 10px;
+  box-shadow: none;
+  background: none;
+}
+.mk-shell [data-phone] .mr-inner .mr-report-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  order: -1;
+  min-width: 0;
+  height: 44px;
+  gap: 7px;
+  box-shadow: none;
+  background: none;
+  border: none;
+  padding-inline: 10px 0;
+}
+[data-phone] .mr-topic-picker + .mr-report-search::after {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: 21px;
+  background: var(--control-border);
+}
+.mk-shell [data-phone] .mr-edit-tools .mr-report-search input {
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mk-shell [data-phone] .mr-report-search svg {
+  position: static;
+  transform: none;
+  flex: none;
+}
+.mk-shell [data-phone] .mr-edit-tools:focus-within {
+  box-shadow: inset 0 0 0 1px var(--control-border);
+}
+/* A compact control surface with a full-size touch area around the glyph. */
+#root [data-phone] .map-frame .leaflet-top.leaflet-left {
+  display: flex;
+  gap: 2px;
+  margin: 6px;
+}
+#root [data-phone] .map-frame .leaflet-top .leaflet-bar {
+  display: flex;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+#root [data-phone] .map-frame .leaflet-top .leaflet-bar :is(a, .map-btn) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+  border: 4px solid transparent;
+  border-radius: 13px;
+  background: var(--paper) padding-box;
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  font-size: 19px;
+}
+#root [data-phone] .map-frame .leaflet-top .leaflet-bar a:first-child {
+  border-right-width: 0;
+  border-radius: 13px 0 0 13px;
+}
+#root [data-phone] .map-frame .leaflet-top .leaflet-bar a:last-child {
+  border-left-width: 0;
+  border-radius: 0 13px 13px 0;
+  box-shadow:
+    inset -1px 0 var(--control-border),
+    inset 0 1px var(--control-border),
+    inset 0 -1px var(--control-border);
+}
+#root [data-phone] .mk-navigation .map-view-toggle {
+  --segment-radius: 10px;
+  --segment-inset: 2px;
+  --segment-height: 32px;
+  gap: 0;
+}
+#root [data-phone] .mk-navigation .map-view-toggle button {
+  position: relative;
+  height: var(--segment-height);
+  box-shadow: none;
+  font-size: 12px;
+}
+/* Keep a 44px touch target without stretching the painted segment past the frame. */
+#root [data-phone] .mk-navigation .map-view-toggle button::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.mk-shell [data-phone] .mi-layer-control {
+  flex-flow: row wrap;
+  gap: 0 6px;
+  align-items: center;
+}
+#root [data-phone] .mi-layer-control .mk-selector {
+  min-width: 0;
+  max-width: min(195px, 63vw);
+  width: auto;
+  height: 34px;
+  padding: 0 9px;
+  color: var(--fg);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  font-size: 13px;
+  gap: 7px;
+  border-radius: 8px;
+  overflow: visible;
+}
+#root [data-phone] .mi-layer-control .mk-selector select {
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  height: 44px;
+  width: 100%;
+}
+#root [data-phone] .mk-tools .mk-world {
+  min-width: 44px;
+  min-height: 44px;
+  border: 4px solid transparent;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  background: var(--paper) padding-box;
+}
+#root [data-phone] .mk-navigation:has(.mk-world) {
+  top: 6px;
+  gap: 4px;
+}
+.mk-shell [data-phone] .mi-layer-control .mk-region-key summary {
+  min-height: 44px;
+  background-clip: padding-box;
+  border: 5px solid transparent;
+  border-inline-width: 0;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.mk-shell [data-phone] .mk-tools .mi-layer-control > small {
+  min-height: 34px;
+  padding: 0 9px;
+  font-size: 12px;
+  background-color: var(--bg);
+}
+
+/* Move the globe controls off the globe itself on portrait phones. */
+#root [data-phone] .globe-map .globe-controls {
+  inset: 6px auto auto 6px;
+  display: flex;
+  flex-direction: row;
+  overflow: visible;
+  inline-size: auto;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+#root [data-phone] .globe-controls > button {
+  inline-size: 44px;
+  grid-column: auto;
+  background: var(--paper) padding-box;
+  border: 4px solid transparent;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px var(--control-border);
+}
+#root [data-phone] .globe-controls > button[aria-expanded="true"] {
+  color: var(--mk-choice-fg);
+  background-color: var(--mk-control);
+}
+@media (max-width: 345px) {
+  #root [data-phone] .map-canvas:has(.mk-world) .globe-controls {
+    display: grid;
+    grid-template-columns: 44px 44px;
+  }
+  #root [data-phone] .mr-inner .mr-sections[data-tools] {
+    margin-inline: -5px;
+  }
+}

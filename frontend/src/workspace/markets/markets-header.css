@@ -59,7 +59,8 @@
   letter-spacing: -0.02em;
 }
 .mk-shell .map-header .mr-label[aria-pressed="true"] {
-  color: var(--accent);
+  color: var(--mk-choice-fg);
+  text-shadow: var(--mk-choice-shine);
   background: var(--mk-choice-bg);
   box-shadow:
     var(--mk-choice-gloss),

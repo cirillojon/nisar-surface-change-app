@@ -1,3 +1,4 @@
+import { catalog } from "./coverage.js";
 import StudyPanel from "./StudyPanel.jsx";
 import { Row } from "./DeskWidgets.jsx";
 import { PanelContext } from "./useDesk.js";
@@ -10,7 +11,7 @@ import { calendar, status, perps, replayStats, route } from "./research.js";
 import { lensPatch } from "./intelligence.js";
 
 import { monitorStore as store, savedMonitors as saved, followedMarkets, seriesFor } from "./research.js";
-export function SaveMonitor({ name, view, coin, board, comparison }) {
+export function SaveMonitor({ name, view, coin, board, comparison, pending = false, compact = false }) {
   const [items, set] = useState(saved);
   const [error, fail] = useState(false);
   const search = marketLink(view.params.toString()).split("?")[1];
@@ -46,16 +47,21 @@ export function SaveMonitor({ name, view, coin, board, comparison }) {
         (exists ? "Remove from Following · " : coin ? "Monitor contract · " : "Save comparison · ") + name
       }
       className="mr-save"
+      disabled={pending}
       aria-pressed={exists}
       onClick={toggle}
     >
       {error
         ? "Storage unavailable"
-        : exists
-          ? "Saved to Following"
-          : coin
-            ? "Monitor contract"
-            : "Save comparison"}
+        : compact && coin
+          ? exists
+            ? "Monitoring"
+            : "Monitor"
+          : exists
+            ? "Saved to Following"
+            : coin
+              ? "Monitor contract"
+              : "Save comparison"}
     </button>
   );
 }
@@ -145,7 +151,7 @@ export function Schedule({ view, change, ids, nextOnly, title = "Global calendar
         {reading && (
           <button onClick={() => change(patch)}>
             <small>On file · {reading[0]}</small>
-            {reading[1]} ↗
+            {reading[1]} →
           </button>
         )}
       </div>
@@ -188,7 +194,7 @@ function Comparison({ item, view, remove }) {
   return (
     <div className="mr-data">
       <Link to={marketLink(item.search)} state={{ marketParent: { label: "Following" } }}>
-        {item.name} ↗
+        {item.name} →
       </Link>
       <button onClick={remove} aria-label={"Remove " + item.name}>
         Remove
@@ -235,6 +241,7 @@ export function Monitor({ view, board, history, watch, change }) {
   const alerts = [...subjects, ...contracts];
   const suggested = view.followOrigin || watch.current;
   const empty = !items.length && !watch.rows.length;
+  const ids = followedMarkets(watch, items);
   const filters = {
     Everything: watch.rows.length + items.length,
     Updated: watch.unread,
@@ -333,6 +340,98 @@ export function Monitor({ view, board, history, watch, change }) {
       </StudyPanel>
       {watch.error && <p role="alert">Storage unavailable. Changes last for this tab only.</p>}
       {error && <p role="alert">Could not save changes.</p>}
+      {sheet && !empty && activeFilter === "Everything" && (
+        <section className="fm-digest">
+          <div>
+            <strong>
+              {watch.unread
+                ? watch.unread + " updated"
+                : view.feedError || view.deskError
+                  ? "Updates unavailable"
+                  : "Up to date"}
+            </strong>
+            <button
+              onClick={() =>
+                change({ ...lensPatch(null), space: "briefing", brief: "saved" }, false, "Following")
+              }
+            >
+              Briefing →
+            </button>
+          </div>
+          <Schedule {...{ view, change, ids }} nextOnly />
+        </section>
+      )}
+      {(visible("Markets") || visible("Updated")) && watch.rows.length > 0 && (
+        <div className="mr-row">
+          <h3>Markets{!sheet && " · " + watch.unread + " updated"}</h3>
+          {watch.unread > 0 && <button onClick={watch.mark}>Mark all read</button>}
+        </div>
+      )}
+      {watch.rows
+        .filter((r) => visible("Markets") || (visible("Updated") && r.unread))
+        .sort((a, b) => Number(b.unread) - Number(a.unread))
+        .map(({ item, latest, updates, unread, move }) => (
+          <div key={item.key} className="mr-data">
+            <button
+              onClick={() =>
+                change(
+                  item.focus
+                    ? route(item.focus, view)
+                    : {
+                        ...lensPatch(null, item.code),
+                        commodity: item.id,
+                        space: item.code ? null : "research",
+                      },
+                  false,
+                  "Following",
+                )
+              }
+            >
+              {item.name} →
+            </button>
+            <span>
+              {latest.value != null ? (
+                <>
+                  {item.seen?.value != null &&
+                    item.seen.value !== latest.value &&
+                    amount(item.seen.value) + " → "}
+                  {amount(latest.value)}{" "}
+                  {item.focus
+                    ? catalog[item.focus]?.unit ||
+                      view.model.catalog[item.focus]?.unit ||
+                      (view.records.securities?.[item.focus] ? "USD" : "")
+                    : markets[item.id][2]}{" "}
+                  {move != null && unread ? signed(move, 2) + "%" : ""}
+                </>
+              ) : (
+                markets[item.id][0]
+              )}
+            </span>
+            <small>
+              {latest.day && latest.day + " · "}
+              {!item.focus && !item.code && view.records.quotes?.[item.id]?.fetched && (
+                <span>Snapshot {view.records.quotes[item.id].fetched.slice(11, 16)} UTC · </span>
+              )}
+              {unread
+                ? updates
+                    .map((k) => (k === "story" ? "New reporting" : k === "reading" ? "New reading" : k))
+                    .join(" · ")
+                : "Up to date"}
+            </small>
+            {latest.value != null && (
+              <button
+                aria-label={"Edit alert for " + item.name}
+                onClick={(e) => settings(item.key, e.currentTarget)}
+              >
+                Alert · {item.threshold ? item.threshold + "%" : "Any change"}
+              </button>
+            )}
+            <button aria-label={"Unfollow " + item.name} onClick={() => watch.remove(item.key)}>
+              Unfollow
+            </button>
+            {unread && <button onClick={() => watch.edit(item.key, { seen: latest })}>Mark read</button>}
+          </div>
+        ))}
       {visible("Comparisons") && items.some((r) => !r.coin) && <h3>Comparisons</h3>}
       {items
         .filter((r) => visible("Comparisons") && !r.coin)
@@ -360,7 +459,7 @@ export function Monitor({ view, board, history, watch, change }) {
           return (
             <div key={r.search} className="mr-data">
               <Link to={marketLink(r.search)} state={{ marketParent: { label: "Following" } }}>
-                {r.name} ↗
+                {r.name} →
               </Link>
               <button onClick={() => edit(r, null)} aria-label={"Remove " + r.name}>
                 Remove
@@ -409,73 +508,6 @@ export function Monitor({ view, board, history, watch, change }) {
             </div>
           );
         })}
-      {(visible("Markets") || visible("Updated")) && watch.rows.length > 0 && (
-        <div className="mr-row">
-          <h3>Markets · {watch.unread} updated</h3>
-          {watch.unread > 0 && <button onClick={watch.mark}>Mark all read</button>}
-        </div>
-      )}
-      {watch.rows
-        .filter((r) => visible("Markets") || (visible("Updated") && r.unread))
-        .sort((a, b) => Number(b.unread) - Number(a.unread))
-        .map(({ item, latest, updates, unread, move }) => (
-          <div key={item.key} className="mr-data">
-            <button
-              onClick={() =>
-                change(
-                  item.focus
-                    ? route(item.focus, view)
-                    : {
-                        ...lensPatch(null, item.code),
-                        commodity: item.id,
-                        space: item.code ? null : "research",
-                      },
-                  false,
-                  "Following",
-                )
-              }
-            >
-              {item.name} ↗
-            </button>
-            <span>
-              {latest.value != null ? (
-                <>
-                  {item.seen?.value != null &&
-                    item.seen.value !== latest.value &&
-                    amount(item.seen.value) + " → "}
-                  {amount(latest.value)}{" "}
-                  {item.focus
-                    ? view.model.catalog[item.focus]?.unit ||
-                      (view.records.securities?.[item.focus] ? "USD" : "")
-                    : markets[item.id][2]}{" "}
-                  {move != null && unread ? signed(move, 2) + "%" : ""}
-                </>
-              ) : (
-                markets[item.id][0]
-              )}
-            </span>
-            <small>
-              {latest.day}{" "}
-              {unread
-                ? updates
-                    .map((k) => (k === "story" ? "New reporting" : k === "reading" ? "New reading" : k))
-                    .join(" · ")
-                : "Up to date"}
-            </small>
-            {latest.value != null && (
-              <button
-                aria-label={"Edit alert for " + item.name}
-                onClick={(e) => settings(item.key, e.currentTarget)}
-              >
-                Alert · {item.threshold ? item.threshold + "%" : "Any change"}
-              </button>
-            )}
-            <button aria-label={"Unfollow " + item.name} onClick={() => watch.remove(item.key)}>
-              Unfollow
-            </button>
-            {unread && <button onClick={() => watch.edit(item.key, { seen: latest })}>Mark read</button>}
-          </div>
-        ))}
       {empty && (
         <div className="fs-empty">
           <div>
@@ -488,9 +520,7 @@ export function Monitor({ view, board, history, watch, change }) {
           <button onClick={() => watch.toggle(suggested)}>+ Follow {suggested.name}</button>
         </div>
       )}
-      {!empty && (
-        <Schedule {...{ view, change }} ids={followedMarkets(watch, items)} title="Followed releases" />
-      )}
+      {!empty && <Schedule {...{ view, change }} ids={ids} title="Followed releases" />}
       <details className="mr-note">
         <summary>Global calendar</summary>
         <Schedule {...{ view, change }} title="All releases" />

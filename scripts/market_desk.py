@@ -998,12 +998,19 @@ def headlines(today, cache):
                 items.append(row)
         return sorted(items, key=lambda r: r["at"], reverse=True)[:9]
 
-    out = {r["url"]: r for group in gather(SEARCHES, read, workers=2) for r in group}
+    # Space out the RSS requests. Stop the batch on a rate limit rather than
+    # continuing queued searches and replacing a complete edition with a subset.
+    out = {}
+    for index, query in enumerate(SEARCHES):
+        if index:
+            time.sleep(2)
+        for row in read(query):
+            out[row["url"]] = row
     require(len(out) >= 12, "incomplete headlines")
     return sorted(out.values(), key=lambda r: r["at"], reverse=True)
 
 
-def harvest(today, cache):
+def harvest(today, cache, crop="Soybeans"):
     import zipfile
 
     from lxml import html
@@ -1028,7 +1035,7 @@ def harvest(today, cache):
         for row in csv.reader(io.StringIO(raw)):
             if len(row) < 3:
                 continue
-            if row[1] == "t" and row[2].startswith("Soybeans Harvested"):
+            if row[1] == "t" and row[2].startswith(crop + " Harvested"):
                 key = row[0]
                 week = stamp = None
             if row[0] != key or len(row) != 7:

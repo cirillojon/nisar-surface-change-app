@@ -20,6 +20,8 @@ const keys = [
   "desk",
   "focus",
   "sub",
+  "path",
+  "origin",
   "event",
   "country",
   "date",
